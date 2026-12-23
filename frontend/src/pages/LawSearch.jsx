@@ -17,11 +17,30 @@ const IDEAS = [
   ["Consumer refund", "उपभोक्ता रिफंड", "ਖਪਤਕਾਰ ਰਿਫੰਡ"],
 ];
 
+const SEARCH_CATEGORIES = [
+  ["", ["All Categories", "सभी श्रेणियाँ", "ਸਾਰੀਆਂ ਸ਼੍ਰੇਣੀਆਂ"]],
+  ["criminal", ["Criminal Law", "आपराधिक कानून", "ਫੌਜਦਾਰੀ ਕਾਨੂੰਨ"]],
+  ["constitutional", ["Constitutional", "संवैधानिक", "ਸੰਵਿਧਾਨਕ"]],
+  ["family", ["Marriage & Family", "विवाह और परिवार", "ਵਿਆਹ ਅਤੇ ਪਰਿਵਾਰ"]],
+  ["consumer", ["Consumer", "उपभोक्ता", "ਖਪਤਕਾਰ"]],
+  ["cyber", ["Cyber & IT", "साइबर और आईटी", "ਸਾਈਬਰ ਅਤੇ ਆਈਟੀ"]],
+  ["commercial", ["Commercial & Cheque", "व्यापार और चेक", "ਵਪਾਰ ਅਤੇ ਚੈੱਕ"]],
+  ["motor_vehicle", ["Traffic & Motor Vehicles", "ट्रैफिक और वाहन", "ਟ੍ਰੈਫਿਕ ਅਤੇ ਵਾਹਨ"]],
+  ["evidence", ["Evidence", "साक्ष्य", "ਸਬੂਤ"]],
+  ["property", ["Property & Tenancy", "संपत्ति और किराया", "ਜਾਇਦਾਦ ਅਤੇ ਕਿਰਾਇਆ"]],
+  ["legal_aid", ["Legal Aid", "विधिक सहायता", "ਕਾਨੂੰਨੀ ਸਹਾਇਤਾ"]],
+  ["administrative", ["RTI & Admin", "आरटीआई", "ਆਰਟੀਆਈ"]],
+  ["workplace_safety", ["Workplace (POSH)", "कार्यस्थल (POSH)", "ਕੰਮ ਦੀ ਥਾਂ (POSH)"]],
+  ["child_safety", ["Child Safety (POCSO)", "बाल सुरक्षा (POCSO)", "ਬਾਲ ਸੁਰੱਖਿਆ (POCSO)"]],
+  ["civil", ["Civil Procedure", "दीवानी कानून", "ਦੀਵਾਨੀ ਕਾਨੂੰਨ"]],
+];
+
 export default function LawSearch() {
   const { tr } = useLang();
   const nav = useNavigate();
   const [q, setQ] = useState("");
   const [act, setAct] = useState("");
+  const [category, setCategory] = useState("");
   const [k, setK] = useState(4);
   const [actList, setActList] = useState([]);
   const [res, setRes] = useState(null);
@@ -67,6 +86,7 @@ export default function LawSearch() {
     try {
       let url = "/api/search?q=" + encodeURIComponent(query) + "&k=" + k;
       if (act) url += "&act=" + encodeURIComponent(act);
+      if (category) url += "&category=" + encodeURIComponent(category);
       const d = await getJSON(url);
       const rows = list(d, "results", "hits", "items", "sources").map((r) => {
         const m = flat(r);
@@ -138,6 +158,18 @@ export default function LawSearch() {
               <SlidersHorizontal size={14} className="text-accent" />
               {tr("Filters", "फ़िल्टर", "ਫਿਲਟਰ")}
             </span>
+            <select
+              className="input w-auto"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              aria-label={tr("Category", "श्रेणी", "ਸ਼੍ਰੇਣੀ")}
+            >
+              {SEARCH_CATEGORIES.map(([id, labels]) => (
+                <option key={id || "all"} value={id}>
+                  {tr(...labels)}
+                </option>
+              ))}
+            </select>
             <select
               className="input w-auto"
               value={act}

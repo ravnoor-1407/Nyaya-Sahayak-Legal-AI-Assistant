@@ -106,7 +106,7 @@ const BOOKS = [
     steps: [
       ["Keep the bill, warranty card, photos and messages as proof.", "बिल, वारंटी कार्ड, फ़ोटो और संदेश सबूत के तौर पर रखिए।", "ਬਿੱਲ, ਵਾਰੰਟੀ ਕਾਰਡ, ਫੋਟੋਆਂ ਅਤੇ ਸੁਨੇਹੇ ਸਬੂਤ ਵਜੋਂ ਰੱਖੋ।"],
       ["Send a written notice to the seller or service provider giving them a chance to fix it.", "विक्रेता या सेवा प्रदाता को लिखित नोटिस देकर सुधार का मौक़ा दीजिए।", "ਵੇਚਣ ਵਾਲੇ ਨੂੰ ਲਿਖਤੀ ਨੋਟਿਸ ਦੇ ਕੇ ਠੀਕ ਕਰਨ ਦਾ ਮੌਕਾ ਦਿਓ।"],
-      ["Still unresolved? File online at edaakhil.nic.in with the District Commission.", "बात न बने? edaakhil.nic.in पर ज़िला आयोग में ऑनलाइन शिकायत दर्ज कीजिए।", "ਮਸਲਾ ਹੱਲ ਨਾ ਹੋਵੇ? edaakhil.nic.in 'ਤੇ ਜ਼ਿਲ੍ਹਾ ਕਮਿਸ਼ਨ ਕੋਲ ਆਨਲਾਈਨ ਸ਼ਿਕਾਇਤ ਦਰਜ ਕਰੋ।"],
+      ["Still unresolved? File online at e-jagriti.gov.in with the District Commission.", "बात न बने? e-jagriti.gov.in पर ज़िला आयोग में ऑनलाइन शिकायत दर्ज कीजिए।", "ਮਸਲਾ ਹੱਲ ਨਾ ਹੋਵੇ? e-jagriti.gov.in 'ਤੇ ਜ਼ਿਲ੍ਹਾ ਕਮਿਸ਼ਨ ਕੋਲ ਆਨਲਾਈਨ ਸ਼ਿਕਾਇਤ ਦਰਜ ਕਰੋ।"],
     ],
     ask: ["How do I file a case in the Consumer Forum?", "उपभोक्ता फोरम में केस कैसे दर्ज करें?", "ਖਪਤਕਾਰ ਫੋਰਮ ਵਿੱਚ ਕੇਸ ਕਿਵੇਂ ਦਰਜ ਕਰੀਏ?"],
   },

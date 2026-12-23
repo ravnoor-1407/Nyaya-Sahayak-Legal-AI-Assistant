@@ -382,7 +382,7 @@ NyayaSahayak is governed by a **Safety Charter** grounded in the Constitution of
 1. **Article 21 & 39A Realization:** Built to support the constitutional guarantees of speedy justice, undertrial liberty, and free legal aid.
 2. **Statutory Non-Advocacy Notice:** Does not establish an advocate-client relationship and does not provide legal representation. Prominent notices advise citizens to seek certified counsel for formal litigation.
 3. **Strict Criminal Refusal Guardrails:** Explicitly refuses requests involving the evasion of law enforcement, tampering with evidence, or unlawful conduct.
-4. **Client-Side PII Scrubbing:** Sensitive personal identification numbers (Aadhaar, PAN, phone numbers) are scrubbed client-side before transmission.
+4. **Privacy Scrubbing & Local Photo Redaction:** Sensitive identifiers (Aadhaar, PAN, phone, email, bank account/UPI) are scrubbed server-side before LLM/embedding calls, and the Doc Risk Scanner includes local in-browser photo black-out redaction and 1-click text masking before upload.
 5. **Mental Health Emergency Intervention:** Detects signs of severe distress or self-harm and immediately provides crisis hotlines including **Tele-MANAS (`14416`)** and KIRAN (`1800-599-0019`).
 
 ---

@@ -4,14 +4,14 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import {
   Sparkles, Search, Library, FileText, BookOpen, HeartHandshake, Phone,
   ShieldCheck, Mail, Languages, Scale, TrendingUp, Lock, RotateCcw, LogIn, UserPlus,
-  Bookmark, Calendar, Trash2, Copy, Check,
+  Bookmark, Calendar, Trash2, Copy, Check, Printer, Download, Eye, X,
 } from "lucide-react";
 import { useLang } from "../LangContext";
 import { useAuth } from "../AuthContext";
 import { getJSON } from "../api";
 import {
   getBookmarks, removeBookmark,
-  getSavedDrafts, removeSavedDraft,
+  getSavedDrafts, saveDraftLocal, removeSavedDraft,
   getDeadlines, removeDeadline,
   downloadIcsReminder,
 } from "../lib/storage";
@@ -106,6 +106,31 @@ export default function Dashboard() {
   const [savedDrafts, setSavedDrafts] = useState(() => getSavedDrafts());
   const [savedDeadlines, setSavedDeadlines] = useState(() => getDeadlines());
   const [copiedDraftId, setCopiedDraftId] = useState(null);
+  const [editingDraft, setEditingDraft] = useState(null);
+
+  const printSavedDraft = (d) => {
+    const win = window.open("", "_blank", "width=850,height=1000");
+    if (!win) return;
+    const esc = String(d.text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    win.document.write(`<!DOCTYPE html><html><head><title>${d.title}</title><style>@page{size:A4;margin:25mm 20mm}body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.6;color:#111}h2{text-align:center;font-size:13pt;border-bottom:2px solid #222;padding-bottom:8px}pre{font-family:'Times New Roman',serif;font-size:11.5pt;white-space:pre-wrap;word-wrap:break-word}</style></head><body><h2>${d.title}</h2><pre>${esc}</pre></body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); win.close(); }, 250);
+  };
+
+  const downloadSavedDraftDoc = (d) => {
+    const esc = String(d.text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const html = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${d.title}</title><style>body{font-family:'Times New Roman',serif;font-size:12pt;margin:1in}pre{font-family:'Times New Roman',serif;white-space:pre-wrap}</style></head><body><pre>${esc}</pre></body></html>`;
+    const blob = new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(d.docType || "draft")}_saved.doc`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
   useEffect(() => {
     const syncLocal = () => {
@@ -329,10 +354,24 @@ export default function Dashboard() {
               <ul className="space-y-2 max-h-56 overflow-y-auto pr-1">
                 {savedDrafts.map((d) => (
                   <li key={d.id} className="rounded-lg border border-line bg-surface p-2.5 text-xs space-y-1.5">
-                    <div className="font-bold text-ink line-clamp-1">{d.title}</div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingDraft({ ...d })}
+                      className="font-bold text-ink hover:text-accent text-left line-clamp-1 block w-full"
+                    >
+                      {d.title}
+                    </button>
                     <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
                       <span>{new Date(d.savedAt).toLocaleDateString("en-IN")}</span>
                       <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditingDraft({ ...d })}
+                          className="p-1 rounded hover:bg-surface-2 text-ink"
+                          title={tr("Open / Edit / Print draft", "प्रारूप खोलें / संपादित करें / प्रिंट करें", "ਡਰਾਫਟ ਖੋਲ੍ਹੋ / ਸੋਧੋ / ਪ੍ਰਿੰਟ ਕਰੋ")}
+                        >
+                          <Eye size={13} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -566,6 +605,70 @@ export default function Dashboard() {
           </div>
         )}
       </div>
+
+      {/* SAVED DRAFT VIEW / EDIT / PRINT MODAL */}
+      {editingDraft && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setEditingDraft(null)}>
+          <div className="card bg-surface border-2 border-line max-w-3xl w-full max-h-[90vh] overflow-auto p-5 sm:p-6 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
+              <div className="flex-1">
+                <input
+                  type="text"
+                  value={editingDraft.title}
+                  onChange={(e) => setEditingDraft((d) => ({ ...d, title: e.target.value }))}
+                  className="input input-sm w-full font-bold text-sm"
+                />
+                <p className="text-[11px] text-muted mt-1">
+                  {tr("Edit freely, then save, download Word (.doc), or print A4 PDF.", "बदलाव करें, फिर सहेजें, वर्ड (.doc) डाउनलोड या प्रिंट करें।", "ਸੋਧ ਕਰੋ, ਫਿਰ ਸੰਭਾਲੋ, ਵਰਡ ਜਾਂ ਪੀਡੀਐਫ ਪ੍ਰਿੰਟ ਕਰੋ।")}
+                </p>
+              </div>
+              <button type="button" onClick={() => setEditingDraft(null)} className="p-1.5 rounded-lg hover:bg-surface-2 text-muted hover:text-ink">
+                <X size={18} />
+              </button>
+            </div>
+            <textarea
+              rows={16}
+              value={editingDraft.text}
+              onChange={(e) => setEditingDraft((d) => ({ ...d, text: e.target.value }))}
+              className="w-full p-4 rounded-xl border-2 border-line bg-surface-2 font-mono text-xs sm:text-sm text-ink leading-relaxed focus:outline-none focus:border-accent"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => downloadSavedDraftDoc(editingDraft)}
+                  className="btn btn-sm btn-ghost border border-line text-xs font-bold flex items-center gap-1.5"
+                >
+                  <Download size={13} /> {tr("Word (.doc)", "वर्ड (.doc)", "ਵਰਡ (.doc)")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => printSavedDraft(editingDraft)}
+                  className="btn btn-sm btn-ghost border border-line text-xs font-bold flex items-center gap-1.5"
+                >
+                  <Printer size={13} /> {tr("Print / PDF", "प्रिंट / पीडीएफ", "ਪ੍ਰਿੰਟ / ਪੀਡੀਐਫ")}
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setEditingDraft(null)} className="btn btn-sm btn-ghost text-xs">
+                  {tr("Close", "बंद करें", "ਬੰਦ ਕਰੋ")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveDraftLocal(editingDraft);
+                    setSavedDrafts(getSavedDrafts());
+                    setEditingDraft(null);
+                  }}
+                  className="btn btn-sm btn-primary text-xs font-bold"
+                >
+                  {tr("Save Changes", "बदलाव सहेजें", "ਤਬਦੀਲੀਆਂ ਸੰਭਾਲੋ")}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

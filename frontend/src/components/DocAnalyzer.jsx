@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Search, AlertTriangle, ShieldCheck, Clock, Check, RefreshCw, FileText, Sparkles, UploadCloud, File, X, AlertOctagon, CheckCircle2, Trash2, Camera, Image as ImageIcon, EyeOff, Calendar, Undo2 } from "lucide-react";
 import { useLang } from "../LangContext";
 import { analyzeDocument, analyzeDocumentFile } from "../api";
@@ -360,6 +360,83 @@ export default function DocAnalyzer() {
     if (/deposit|tenancy|rent/.test(txt)) return "Security Deposit / Tenancy Notice Deadline";
     return "Legal Notice Response Deadline";
   };
+
+  // Auto-detect explicit notice date (e.g. "20th November 2026" or "02/11/2026") to pre-fill reminder
+  const extractNoticeDeadline = (rawText) => {
+    const t = String(rawText || "");
+    const MONTHS = {
+      jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2, apr: 3, april: 3,
+      may: 4, jun: 5, june: 5, jul: 6, july: 6, aug: 7, august: 7,
+      sep: 8, sept: 8, september: 8, oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11,
+    };
+    const toIso = (y, m, d) => {
+      const dt = new Date(y, m, d);
+      if (Number.isNaN(dt.getTime()) || dt.getFullYear() < 2020 || dt.getFullYear() > 2035) return null;
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    };
+    const addDaysIso = (iso, days) => {
+      const dt = new Date(iso + "T00:00:00");
+      dt.setDate(dt.getDate() + days);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    };
+    const parseDateIn = (chunk) => {
+      let m = chunk.match(/(\d{1,2})(?:st|nd|rd|th)?\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s*,?\s*(\d{4})/i);
+      if (m) return toIso(Number(m[3]), MONTHS[m[2].toLowerCase()], Number(m[1]));
+      m = chunk.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+      if (m) return toIso(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+      m = chunk.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+      if (m) return toIso(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return null;
+    };
+    // 1. Prefer explicit "appear ... on <DATE>" or "hearing ... on <DATE>"
+    const appearM = t.match(/(?:appear|hearing|present|attend)[^.\n]{0,80}?on\s+([^\n.,;]{6,25})/i);
+    if (appearM) {
+      const iso = parseDateIn(appearM[1]);
+      if (iso) return { iso, label: "Police / Court Appearance Date" };
+    }
+    // 2. For 15-day statutory notices, add +15 days from return memo/notice date if found
+    const is15Day = /15\s*\(?fifteen\)?\s*days|section\s*138|sec\.?\s*138/i.test(t);
+    if (is15Day) {
+      const memoM = t.match(/(?:return\s+memo\s+dated|dishonoured\s+on|dated)\s*:?\s*([^\n.,;]{6,25})/i);
+      const baseIso = memoM ? parseDateIn(memoM[1]) : parseDateIn(t);
+      if (baseIso) {
+        return { iso: addDaysIso(baseIso, 15), label: "15-Day Statutory Notice Deadline (Verify Receipt Date)" };
+      }
+    }
+    const anyIso = parseDateIn(t);
+    return anyIso ? { iso: anyIso, label: "" } : null;
+  };
+
+  // Auto-scrub sensitive identifiers locally in the text box before uploading
+  const scrubSensitiveText = () => {
+    if (!docText) return;
+    const cleaned = docText
+      .replace(/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g, "[AADHAAR REDACTED]")
+      .replace(/\b[A-Z]{5}\d{4}[A-Z]\b/g, "[PAN REDACTED]")
+      .replace(/(?:\+91[\s-]?)?[6-9]\d{9}\b/g, "[PHONE REDACTED]")
+      .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[EMAIL REDACTED]");
+    if (cleaned !== docText) {
+      setDocText(cleaned);
+      setExtractionMsg(
+        tr(
+          "Masked Aadhaar, PAN, phone, and email locally before analysis.",
+          "आधार, पैन, फ़ोन और ईमेल आपके डिवाइस पर ही सुरक्षित रूप से छिपा दिए गए।",
+          "ਆਧਾਰ, ਪੈਨ, ਫ਼ੋਨ ਅਤੇ ਈਮੇਲ ਤੁਹਾਡੇ ਡਿਵਾਈਸ 'ਤੇ ਹੀ ਲੁਕਾ ਦਿੱਤੇ ਗਏ।"
+        )
+      );
+    }
+  };
+
+  useEffect(() => {
+    if (!result || !result.is_legal_document || result.is_safe) return;
+    const extracted = extractNoticeDeadline(`${docText}\n${result.analysis || ""}`);
+    if (extracted?.iso) {
+      setDlDate(extracted.iso);
+      if (extracted.label && !dlTitle.trim()) {
+        setDlTitle(extracted.label);
+      }
+    }
+  }, [result]);
 
   const handleLoadDemoPhoto = async (demo) => {
     try {
@@ -1031,7 +1108,15 @@ Standard civil rights and contract law protections apply.
                 )}
               </label>
               {docText.length > 0 && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={scrubSensitiveText}
+                    className="text-[11px] font-bold text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1"
+                    title={tr("Mask Aadhaar, PAN, phone, email locally", "आधार, पैन, फ़ोन, ईमेल स्थानीय रूप से छिपाएँ", "ਆਧਾਰ, ਪੈਨ, ਫ਼ੋਨ, ਈਮੇਲ ਲੁਕਾਓ")}
+                  >
+                    <EyeOff size={12} /> {tr("Mask Aadhaar / Phone", "आधार / फ़ोन छिपाएँ", "ਆਧਾਰ / ਫ਼ੋਨ ਲੁਕਾਓ")}
+                  </button>
                   <span className="text-[11px] text-muted">
                     {docText.length.toLocaleString()} {tr("characters", "अक्षर", "ਅੱਖਰ")}
                   </span>

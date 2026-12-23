@@ -50,6 +50,62 @@ const PRESETS = {
       description: "Purchased laptop on 10/10/2026 (Invoice No. ET-8841). Motherboard failed within 10 days. Authorized service center refused replacement or repair citing unreasonable pretexts, constituting gross deficiency in service.",
     },
   },
+  sp: {
+    doc_type: "sp_complaint",
+    label: "Sample: FIR Refusal (Sec 173(4) BNSS)",
+    data: {
+      complainant_name: "Vikram Singh",
+      contact: "+91 9815012345",
+      address: "H.No. 18, Civil Lines, Ludhiana",
+      police_station: "PS Model Town, Ludhiana",
+      date: "18/12/2026",
+      location: "Ludhiana, Punjab",
+      description: "Approached PS Model Town on 18/12/2026 regarding theft of my motorcycle (PB-10-AB-4321). The SHO refused to register an FIR or issue a receipt. Kindly direct registration under Section 173(4) BNSS.",
+    },
+  },
+  rti: {
+    doc_type: "rti_application",
+    label: "Sample: RTI Application (Sec 6(1))",
+    data: {
+      complainant_name: "Meera Devi",
+      contact: "+91 9876098760",
+      address: "Sector 22, Chandigarh",
+      opposite_party: "Public Information Officer, Municipal Corporation",
+      date: "Jan 2026 to Dec 2026",
+      location: "Chandigarh",
+      description: "Please provide: (1) Certified copy of approved road repair tender for Sector 22, (2) Name of contractor and completion deadline, and (3) Total funds released to date.",
+    },
+  },
+  bank: {
+    doc_type: "bank_fraud",
+    label: "Sample: UPI Fraud Dispute (RBI Norms)",
+    data: {
+      complainant_name: "Ankit Joshi",
+      contact: "+91 9911223344",
+      address: "Malviya Nagar, Jaipur",
+      bank_name: "State Bank of India, Malviya Nagar Branch",
+      date: "22/12/2026",
+      location: "Jaipur, Rajasthan",
+      amount: "28,500",
+      description: "Unauthorized UPI debit of Rs. 28,500 (UTR: 635789123456) occurred without my consent. Reported immediately to helpline 1930 (Ack No. 221226001234). Kindly freeze beneficiary funds and initiate provisional reversal.",
+    },
+  },
+  reply: {
+    doc_type: "cheque_reply",
+    label: "Sample: Reply to Sec 138 Notice",
+    data: {
+      complainant_name: "Rohan Mehta",
+      contact: "+91 9822001122",
+      address: "Kothrud, Pune",
+      opposite_party: "Adv. K. Deshmukh (for M/s Sunrise Traders)",
+      date: "15/12/2026",
+      location: "Pune, Maharashtra",
+      cheque_number: "331045",
+      bank_name: "ICICI Bank, Kothrud Branch, Pune",
+      amount: "1,20,000",
+      description: "The said cheque was issued solely as an undated blank security cheque against an already settled invoice dated 02/08/2026 (bank receipt attached). No legally enforceable debt exists.",
+    },
+  },
 };
 
 export default function FirDraftStudio() {
@@ -282,11 +338,23 @@ export default function FirDraftStudio() {
             <button type="button" onClick={() => loadPreset("theft")} className="btn btn-sm btn-ghost text-xs">
               {tr("Theft FIR", "चोरी एफआईआर", "ਚੋਰੀ ਐਫ਼ਆਈਆਰ")}
             </button>
+            <button type="button" onClick={() => loadPreset("sp")} className="btn btn-sm btn-ghost text-xs">
+              {tr("SP Complaint", "एसपी शिकायत", "ਐਸਪੀ ਸ਼ਿਕਾਇਤ")}
+            </button>
             <button type="button" onClick={() => loadPreset("cheque")} className="btn btn-sm btn-ghost text-xs">
               {tr("Cheque Bounce", "चेक बाउंस", "ਚੈੱਕ ਬਾਊਂਸ")}
             </button>
+            <button type="button" onClick={() => loadPreset("reply")} className="btn btn-sm btn-ghost text-xs">
+              {tr("138 Reply", "138 जवाब", "138 ਜਵਾਬ")}
+            </button>
             <button type="button" onClick={() => loadPreset("consumer")} className="btn btn-sm btn-ghost text-xs">
               {tr("Consumer Notice", "उपभोक्ता नोटिस", "ਖਪਤਕਾਰ ਨੋਟਿਸ")}
+            </button>
+            <button type="button" onClick={() => loadPreset("rti")} className="btn btn-sm btn-ghost text-xs">
+              {tr("RTI", "आरटीआई", "ਆਰਟੀਆਈ")}
+            </button>
+            <button type="button" onClick={() => loadPreset("bank")} className="btn btn-sm btn-ghost text-xs">
+              {tr("UPI Fraud", "यूपीआई फ्रॉड", "UPI ਫਰਾਡ")}
             </button>
             {Object.keys(formData).length > 0 && (
               <button
@@ -449,33 +517,39 @@ export default function FirDraftStudio() {
           {(docType === "cheque_notice" || docType === "cheque_reply") && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-xs font-semibold text-muted block mb-1">Cheque Number *</label>
+                <label className="text-xs font-semibold text-muted block mb-1">
+                  {tr("Cheque Number *", "चेक संख्या *", "ਚੈੱਕ ਨੰਬਰ *")}
+                </label>
                 <input
                   type="text"
                   className="input w-full text-sm"
                   value={formData.cheque_number || ""}
                   onChange={(e) => handleField("cheque_number", e.target.value)}
-                  placeholder="e.g. 482019 (6-digit cheque number from leaf)"
+                  placeholder={tr("e.g. 482019 (6-digit number)", "उदा. 482019 (6 अंक)", "ਉਦਾ. 482019 (6 ਅੰਕ)")}
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-muted block mb-1">Bank Name *</label>
+                <label className="text-xs font-semibold text-muted block mb-1">
+                  {tr("Bank Name & Branch *", "बैंक का नाम व शाखा *", "ਬੈਂਕ ਦਾ ਨਾਮ ਅਤੇ ਸ਼ਾਖਾ *")}
+                </label>
                 <input
                   type="text"
                   className="input w-full text-sm"
                   value={formData.bank_name || ""}
                   onChange={(e) => handleField("bank_name", e.target.value)}
-                  placeholder="e.g. HDFC Bank, Civil Lines Branch, Jalandhar"
+                  placeholder={tr("e.g. HDFC Bank, Civil Lines", "उदा. एचडीएफसी बैंक, सिविल लाइन्स", "ਉਦਾ. HDFC ਬੈਂਕ, ਸਿਵਲ ਲਾਈਨਜ਼")}
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-muted block mb-1">Amount (Rs.) *</label>
+                <label className="text-xs font-semibold text-muted block mb-1">
+                  {tr("Amount (Rs.) *", "राशि (₹) *", "ਰਕਮ (₹) *")}
+                </label>
                 <input
                   type="text"
                   className="input w-full text-sm"
                   value={formData.amount || ""}
                   onChange={(e) => handleField("amount", e.target.value)}
-                  placeholder="e.g. 2,50,000 (Exact cheque amount in Rs.)"
+                  placeholder={tr("e.g. 2,50,000", "उदा. 2,50,000", "ਉਦਾ. 2,50,000")}
                 />
               </div>
             </div>
@@ -602,12 +676,27 @@ export default function FirDraftStudio() {
             </div>
           </div>
 
-          {/* Printable Letterhead Format */}
-          <div
-            id="printable-legal-draft"
-            className="p-6 sm:p-8 border-2 border-line bg-surface-2 rounded-xl font-mono text-xs sm:text-sm text-ink whitespace-pre-wrap leading-relaxed selection:bg-amber-500/20 shadow-inner"
-          >
-            {draft}
+          {/* Directly Editable Printable Letterhead Format */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] text-muted print:hidden">
+              <span>
+                {tr(
+                  "Click inside to edit any name, date, amount, or wording before saving, copying, or printing.",
+                  "सहेजने, कॉपी या प्रिंट करने से पहले आप नीचे सीधे नाम, तिथि या शब्द बदल सकते हैं।",
+                  "ਸੰਭਾਲਣ, ਕਾਪੀ ਜਾਂ ਪ੍ਰਿੰਟ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਤੁਸੀਂ ਸਿੱਧਾ ਇੱਥੇ ਸੋਧ ਕਰ ਸਕਦੇ ਹੋ।"
+                )}
+              </span>
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                {tr("Editable", "संपादन योग्य", "ਸੋਧਣ ਯੋਗ")}
+              </span>
+            </div>
+            <textarea
+              id="printable-legal-draft"
+              rows={18}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              className="w-full p-5 sm:p-7 border-2 border-line bg-surface-2 rounded-xl font-mono text-xs sm:text-sm text-ink leading-relaxed selection:bg-amber-500/20 shadow-inner focus:outline-none focus:border-accent resize-y"
+            />
           </div>
         </div>
       )}

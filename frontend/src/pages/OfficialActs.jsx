@@ -165,7 +165,7 @@ const ACTS = [
     enacted: ["25 December 2023 (assent)", "25 दिसंबर 2023 (स्वीकृति)", "25 ਦਸੰਬਰ 2023 (ਮਨਜ਼ੂਰੀ)"],
     effective: ["1 July 2024", "1 जुलाई 2024", "1 ਜੁਲਾਈ 2024"],
     version: ["In force", "लागू", "ਲਾਗੂ"],
-    href: "https://www.indiacode.nic.in/simple-search?query=Bharatiya+Nagarik+Suraksha+Sanhita+2023",
+    href: "https://indiacode.gov.in/act/72592ac7-d084-4545-95d3-0c98dc49fac3/sections",
     q: ["What are my arrest and bail rights under BNSS?", "बीएनएसएस के तहत मेरी गिरफ्तारी और जमानत के अधिकार क्या हैं?", "ਬੀਐਨਐਸਐਸ ਅਧੀਨ ਮੇਰੇ ਗ੍ਰਿਫ਼ਤਾਰੀ ਅਤੇ ਜ਼ਮਾਨਤ ਅਧਿਕਾਰ ਕੀ ਹਨ?"],
   },
   {
@@ -176,7 +176,7 @@ const ACTS = [
     enacted: ["25 December 2023 (assent)", "25 दिसंबर 2023 (स्वीकृति)", "25 ਦਸੰਬਰ 2023 (ਮਨਜ਼ੂਰੀ)"],
     effective: ["1 July 2024", "1 जुलाई 2024", "1 ਜੁਲਾਈ 2024"],
     version: ["In force", "लागू", "ਲਾਗੂ"],
-    href: "https://www.indiacode.nic.in/simple-search?query=Bharatiya+Sakshya+Adhiniyam+2023",
+    href: "https://www.indiacode.nic.in/handle/123456789/20063",
     q: ["How are electronic records proved under BSA 2023?", "बीएसए 2023 में इलेक्ट्रॉनिक रिकॉर्ड कैसे साबित होते हैं?", "ਬੀਐਸਏ 2023 ਵਿੱਚ ਇਲੈਕਟ੍ਰਾਨਿਕ ਰਿਕਾਰਡ ਕਿਵੇਂ ਸਾਬਤ ਹੁੰਦੇ ਹਨ?"],
   },
   {
