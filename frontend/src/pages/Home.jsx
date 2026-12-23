@@ -212,7 +212,7 @@ export default function Home() {
   const cells = [
     [stats ? stats.corpus.acts : "–", tr("Acts indexed", "अधिनियम शामिल", "ਸ਼ਾਮਲ ਐਕਟ"), "var(--c-gold)"],
     [stats ? stats.corpus.sections : "–", tr("Passages indexed", "शामिल अंश", "ਸ਼ਾਮਲ ਅੰਸ਼"), "var(--c-green)"],
-    [3, tr("Languages", "भाषाएँ", "ਭਾਸ਼ਾਵਾਂ"), "var(--c-blue)"],
+    [13, tr("Languages", "भाषाएँ", "ਭਾਸ਼ਾਵਾਂ"), "var(--c-blue)"],
     [tr("Free", "निःशुल्क", "ਮੁਫ਼ਤ"), tr("Cost to use", "उपयोग का शुल्क", "ਵਰਤੋਂ ਦੀ ਫੀਸ"), "var(--c-purple)"],
   ];
 
