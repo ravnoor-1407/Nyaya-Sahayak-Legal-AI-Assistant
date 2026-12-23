@@ -6,17 +6,12 @@ import {
   LogIn, LogOut, LayoutDashboard, GitFork, ArrowLeftRight, Clock, Briefcase, Shield, Globe,
 } from "lucide-react";
 import { useLang } from "../LangContext";
+import { LANGUAGES } from "../data/languages";
 import { useTheme } from "../ThemeContext";
 import { useAuth } from "../AuthContext";
 import { useBackendStatus } from "../hooks";
 
-const LANGS = [
-  ["en", "EN · English"],
-  ["hi", "हिं · हिंदी"],
-  ["pa", "ਪੰ · ਪੰਜਾਬੀ"],
-  ["mr", "म · मराठी"],
-  ["bn", "বা · বাংলা"],
-];
+const LANGS = LANGUAGES.map((l) => [l.code, `${l.short} · ${l.native}${l.code !== "en" ? ` (${l.name})` : ""}`]);
 
 // Inline styles on purpose: nothing in the stylesheet can override them.
 const ICON_BOX = {
@@ -293,7 +288,7 @@ export default function Navbar() {
                 aria-label="Language"
                 value={lang}
                 onChange={(e) => setLang(e.target.value)}
-                className="bg-transparent text-xs font-bold text-ink focus:outline-none cursor-pointer pr-1"
+                className="bg-transparent text-xs font-bold text-ink focus:outline-none cursor-pointer pr-1 max-w-[7.5rem] sm:max-w-[9.5rem]"
               >
                 {LANGS.map(([code, label]) => (
                   <option key={code} value={code} className="bg-surface text-ink">

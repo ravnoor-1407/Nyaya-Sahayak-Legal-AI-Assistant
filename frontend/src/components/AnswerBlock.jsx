@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import { Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, ShieldCheck, AlertTriangle, Share2, Sparkles, MessageCircle, ExternalLink, X } from "lucide-react";
 import { useLang } from "../LangContext";
 import { sendFeedback } from "../api";
+import { VOICE_MAP } from "../data/languages";
 
 const SHORT = {
   "Bharatiya Nyaya Sanhita": "BNS",
@@ -108,7 +109,7 @@ function buildWhatsAppMessage({ text, question, sources, lang }) {
   return parts.join("\n\n");
 }
 
-const VOICE = { en: "en-IN", hi: "hi-IN", pa: "pa-IN", mr: "mr-IN", bn: "bn-IN" };
+const VOICE = VOICE_MAP;
 
 export default function AnswerBlock({
   text,

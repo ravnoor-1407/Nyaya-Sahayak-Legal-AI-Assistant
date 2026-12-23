@@ -17,7 +17,7 @@
 
 > 🌐 **Live Production URL:** [https://nyaya-sahayak-legal-ai-assistant.vercel.app](https://nyaya-sahayak-legal-ai-assistant.vercel.app)
 
-**NyayaSahayak (न्याय सहायक)** is an intelligent, grounded multilingual legal empowerment platform designed to make India's criminal, civil, and constitutional legal framework accessible to every citizen. Developed under university course **AI Foundations (CSE276 CA1 — Project P14)** and aligned with Smart India Hackathon problem statement **SIH1700**, the platform bridges the justice accessibility gap by combining statutory Retrieval-Augmented Generation (RAG), automated document risk auditing, undertrial bail calculations, court-ready complaint drafting, and emergency helpline dispatch in **English, हिन्दी (Hindi), and ਪੰਜਾਬੀ (Punjabi)**.
+**NyayaSahayak (न्याय सहायक)** is an intelligent, grounded multilingual legal empowerment platform designed to make India's criminal, civil, and constitutional legal framework accessible to every citizen. Developed under university course **AI Foundations (CSE276 CA1 — Project P14)** and aligned with Smart India Hackathon problem statement **SIH1700**, the platform bridges the justice accessibility gap by combining statutory Retrieval-Augmented Generation (RAG), automated document risk auditing, undertrial bail calculations, court-ready complaint drafting, old↔new criminal law conversion, filing deadline tracking, private case briefs, printable emergency rights cards, and emergency helpline dispatch across **13 prominent Indian languages** — defaulting to **English** on initial load and switchable anytime to **हिन्दी (Hindi), বাংলা (Bengali), मराठी (Marathi), తెలుగు (Telugu), தமிழ் (Tamil), ગુજરાતી (Gujarati), ಕನ್ನಡ (Kannada), മലയാളം (Malayalam), ਪੰਜਾਬੀ (Punjabi), ଓଡ଼ିଆ (Odia), অসমীয়া (Assamese), and اردو (Urdu, with RTL layout)**.
 
 Unlike generic conversational chatbots, NyayaSahayak operates on a strictly audited, hallucination-resistant architecture: every statutory citation is verified against official Ministry of Law & Justice gazette notifications with an automated **Statutory Audit Grounding Score**.
 
@@ -56,7 +56,7 @@ Unlike generic conversational chatbots, NyayaSahayak operates on a strictly audi
 - **Automated Statutory Audit Score:** Every generated answer displays an automated verification pill (e.g. `Statutory Audit: 80% verified citations against official gazettes`) verifying that citations correspond directly to authenticated legal gazettes.
 - **Landmark Supreme Court Guidelines (Article 141 Judicial Law):** Enriches statutory text with binding constitutional rulings (*Arnesh Kumar* on Sec 35 BNSS arrest notices, *Lalita Kumari* on mandatory FIR registration, *Satender Kumar Antil* on bail categories, *D.K. Basu* on arrestee rights, *K.S. Puttaswamy* on privacy, and *Dashrath Rupsingh Rathod* on cheque bounce jurisdiction).
 - **Interactive Citation Pills:** Clicking any cited provision opens an official snippet card displaying the authentic section text, enactment year, and issuing authority.
-- **Voice Readout (TTS):** Integrated speech synthesis reads out legal remedies in English, Hindi, or Punjabi for accessible public use.
+- **Voice Readout (TTS) & 13-Language Auto-Detection:** Integrated speech synthesis (`en-IN`, `hi-IN`, `bn-IN`, `mr-IN`, `te-IN`, `ta-IN`, `gu-IN`, `kn-IN`, `ml-IN`, `pa-IN`, `or-IN`, `as-IN`, `ur-IN`), automatic Unicode script detection across all 13 prominent Indian languages (including Urdu RTL layout), topic-anchored follow-up chips (*Explain simply*, *Action checklist*, *Where do I file?*), and a formatted WhatsApp Share Sheet.
 
 ### 2. Citizen Legal Action Hub (Citizen Empowerment Tools)
 
@@ -77,6 +77,19 @@ Unlike generic conversational chatbots, NyayaSahayak operates on a strictly audi
   - 🟢 **Safe / Low Risk:** Mutual settlements, discharge vouchers, and full No-Objection Certificates (NOC).
 - **1-Click Demo Photos Gallery:** Built-in interactive drawer featuring 5 authentic demo legal documents with 1-click loading (`⚡ Test This Photo`) and high-resolution camera test links.
 - **Academic & Non-Legal Guardrail Banner:** Automatically recognizes and rejects university assignments, resumes, or code with an informative warning, preventing false criminal risk flags.
+- **Local Photo Redaction & 1-Click Drafting Bridge:** Draw black-out boxes over Aadhaar/PAN/bank numbers locally in the browser before cloud Vision OCR, auto-extract notice deadlines into `.ics` calendar reminders, and click **"Draft Reply to This Notice →"** to pre-fill the Drafting Studio.
+
+#### E. Old ↔ New Criminal Law Converter (`/converter`)
+- **100% Offline Concordance Search:** Instant lookup across **578 official IPC ↔ BNS rows** plus core **CrPC ↔ BNSS** and **IEA ↔ BSA** mappings with quick pills (`420`, `302`, `498A`, `41A`, `154`, `436A`, `65B`), *Ask AI*, and *Bail Calc* links.
+
+#### F. Limitation Period & Filing Deadline Calculator (`/deadlines`)
+- **10 Statutory Windows:** Cheque bounce Sec 138 (30d notice / 15d pay / 30d complaint), Consumer (2 yrs), RTI reply & first appeal, POSH (3m), MACT (6m), Civil recovery (3 yrs), and Defamation (1 yr) — with days remaining, `.ics` calendar download, and Save to Dashboard.
+
+#### G. Private Case Locker & Lawyer Handover Brief (`/cases`)
+- **Offline-First Case Timeline:** Create private device-local case files, log chronological events, tick off an 8-item Indian legal evidence checklist, and export a formatted **Word (`.doc`) / A4 Print Handover Brief** for an advocate or DLSA panel lawyer.
+
+#### H. 1-Tap Emergency Rights Pocket Card (`/rights-card`)
+- **Wallet-Ready & Phone Wallpaper:** Personalized card with emergency contact, tap-to-call `112 / 15100 / 1930 / 181 / 1098`, exact polite BNSS phrases to say to police, **PNG image download**, and **foldable A4 print layout**.
 
 #### C. AI Legal Drafting Studio (`/drafting`)
 - **Structured Legal Notice & Complaint Drafting:** Instant generation of formal legal instruments with step-by-step instructional placeholders:
@@ -343,25 +356,37 @@ The application will be accessible at:
 
 ## 📊 Evaluation, Retrieval Benchmarks & Safety Testing
 
-The system includes a labelled evaluation benchmark (`backend/data/eval.csv`) measuring retrieval accuracy and refusal behaviour across 45 evaluated in-scope legal queries (7 skipped) and 9 out-of-scope queries (latest run `backend/data/eval_results.json`, dated `2026-12-23`, executed in `LOW_MEM` hybrid lexical+synonym+concordance mode matching Render Free Tier):
+The system includes a labelled evaluation benchmark (`backend/data/eval.csv`) measuring retrieval accuracy and refusal behaviour across **59 evaluated in-scope legal queries** (7 skipped) and **12 out-of-scope queries** spanning all **13 prominent Indian languages** (latest run `backend/data/eval_results.json`, dated `2026-12-23`, executed in `LOW_MEM` hybrid lexical+synonym+concordance mode matching Render Free Tier).
+
+> *Note on sample size:* Core benchmarks cover English (31), Hindi (8), and Punjabi (6); the 10 newly added regional languages currently include 1–2 smoke-test queries each in `eval.csv` and should be expanded further for statistically broad per-language reporting.
 
 ### Retrieval Performance Matrix
 
 | Metric | Result | Description |
 | :--- | :---: | :--- |
-| **Hit@1** | **91.1%** | Relevant statutory provision returned as the top result |
+| **Hit@1** | **93.2%** | Relevant statutory provision returned as the top result |
 | **Hit@3** | **100.0%** | Relevant provision present within the top 3 passages (0 failures) |
 | **Hit@5** | **100.0%** | Relevant provision present within the top 5 passages |
-| **Mean Reciprocal Rank (MRR)** | **0.944** | High-precision reciprocal rank score |
-| **Out-of-Scope Refusal Rate** | **9 / 9 (100.0%)** | Zero false refusals on in-scope queries (`MIN_LEX_SIM=0.145` + statutory-ref guard) |
+| **Mean Reciprocal Rank (MRR)** | **0.958** | High-precision reciprocal rank score |
+| **Out-of-Scope Refusal Rate** | **12 / 12 (100.0%)** | Zero false refusals on in-scope queries (`MIN_LEX_SIM=0.145` + statutory-ref guard) |
 
-### Hit@3 Accuracy by Language
+### Hit@3 Accuracy by Language (All 13 Prominent Indian Languages)
 
-| Language | Correct / Total | Performance |
-| :--- | :---: | :---: |
-| **English** | 31 / 31 | **100.0%** |
-| **Hindi (हिन्दी)** | 8 / 8 | **100.0%** |
-| **Punjabi (ਪੰਜਾਬੀ)** | 6 / 6 | **100.0%** |
+| Language | Code | Correct / Total | Hit@3 |
+| :--- | :---: | :---: | :---: |
+| **English** *(initial default)* | `en` | 31 / 31 | **100.0%** |
+| **Hindi (हिन्दी)** | `hi` | 8 / 8 | **100.0%** |
+| **Punjabi (ਪੰਜਾਬੀ)** | `pa` | 6 / 6 | **100.0%** |
+| **Bengali (বাংলা)** | `bn` | 2 / 2 | **100.0%** |
+| **Marathi (मराठी)** | `mr` | 2 / 2 | **100.0%** |
+| **Telugu (తెలుగు)** | `te` | 2 / 2 | **100.0%** |
+| **Tamil (தமிழ்)** | `ta` | 2 / 2 | **100.0%** |
+| **Gujarati (ગુજરાતી)** | `gu` | 1 / 1 | **100.0%** |
+| **Kannada (ಕನ್ನಡ)** | `kn` | 1 / 1 | **100.0%** |
+| **Malayalam (മലയാളം)** | `ml` | 1 / 1 | **100.0%** |
+| **Odia (ଓଡ଼ିଆ)** | `or` | 1 / 1 | **100.0%** |
+| **Assamese (অসমীয়া)** | `as` | 1 / 1 | **100.0%** |
+| **Urdu (اردو)** *(RTL)* | `ur` | 1 / 1 | **100.0%** |
 
 ### Component Ablation Study
 

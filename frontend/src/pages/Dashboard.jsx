@@ -9,6 +9,7 @@ import {
 import { useLang } from "../LangContext";
 import { useAuth } from "../AuthContext";
 import { getJSON } from "../api";
+import { LANG_NAMES } from "../data/languages";
 import {
   getBookmarks, removeBookmark,
   getSavedDrafts, saveDraftLocal, removeSavedDraft,
@@ -19,8 +20,6 @@ import CountUp from "../components/CountUp";
 import Reveal from "../components/Reveal";
 
 const COLORS = ["var(--c-gold)", "var(--c-blue)", "var(--c-green)", "var(--c-purple)", "var(--c-rose)"];
-
-const LANG_NAMES = { en: "English", hi: "हिंदी", pa: "ਪੰਜਾਬੀ" };
 
 const ACT_SHORT = {
   "Bharatiya Nyaya Sanhita": "BNS",

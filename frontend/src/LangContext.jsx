@@ -1,26 +1,36 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { LANG_MAP } from "./data/languages";
 
 const Ctx = createContext(null);
 const KEY = "ns-lang";
 
 export function LangProvider({ children }) {
-  const [lang, setLang] = useState(() => {
+  // Always default to English ("en") on first visit; persist user's explicit selection thereafter.
+  const [lang, setLangState] = useState(() => {
     try {
-      return localStorage.getItem(KEY) || "en";
+      const saved = localStorage.getItem(KEY);
+      return saved && LANG_MAP[saved] ? saved : "en";
     } catch (e) {
       return "en";
     }
   });
 
+  const setLang = (next) => {
+    if (LANG_MAP[next]) setLangState(next);
+  };
+
   useEffect(() => {
-    document.documentElement.lang = lang;
+    const meta = LANG_MAP[lang] || LANG_MAP.en;
+    document.documentElement.lang = meta.code;
+    document.documentElement.dir = meta.dir || "ltr";
     try {
-      localStorage.setItem(KEY, lang);
+      localStorage.setItem(KEY, meta.code);
     } catch (e) {
       /* ignore */
     }
   }, [lang]);
 
+  // Native copy where provided (en, hi, pa, mr, bn); graceful English fallback for all other languages.
   const tr = (en, hi, pa, mr, bn) => {
     if (lang === "hi") return hi || en;
     if (lang === "pa") return pa || en;

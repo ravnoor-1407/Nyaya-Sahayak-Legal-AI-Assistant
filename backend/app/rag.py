@@ -166,8 +166,72 @@ def act_hint(texts: list[str]) -> str:
     return "Bharatiya Nyaya"
 
 
-LANGS = {"en": "English", "hi": "Hindi", "pa": "Punjabi", "bn": "Bengali",
-         "ta": "Tamil", "te": "Telugu", "mr": "Marathi", "gu": "Gujarati"}
+LANGS = {
+    "en": "English",
+    "hi": "Hindi",
+    "bn": "Bengali",
+    "mr": "Marathi",
+    "te": "Telugu",
+    "ta": "Tamil",
+    "gu": "Gujarati",
+    "kn": "Kannada",
+    "ml": "Malayalam",
+    "pa": "Punjabi",
+    "or": "Odia",
+    "as": "Assamese",
+    "ur": "Urdu",
+}
+
+
+def detect_script(text: str, fallback: str = "en") -> str:
+    """Detect the dominant Indian script from Unicode code points across all 13 supported languages."""
+    counts = {
+        "hi": 0,  # Devanagari (Hindi / Marathi)
+        "bn": 0,  # Bengali / Assamese
+        "pa": 0,  # Gurmukhi
+        "gu": 0,  # Gujarati
+        "or": 0,  # Odia
+        "ta": 0,  # Tamil
+        "te": 0,  # Telugu
+        "kn": 0,  # Kannada
+        "ml": 0,  # Malayalam
+        "ur": 0,  # Urdu (Arabic block)
+    }
+    has_assamese_char = False
+    for ch in text:
+        code = ord(ch)
+        if 0x0900 <= code <= 0x097F:
+            counts["hi"] += 1
+        elif 0x0980 <= code <= 0x09FF:
+            counts["bn"] += 1
+            if ch in ("ৰ", "ৱ"):
+                has_assamese_char = True
+        elif 0x0A00 <= code <= 0x0A7F:
+            counts["pa"] += 1
+        elif 0x0A80 <= code <= 0x0AFF:
+            counts["gu"] += 1
+        elif 0x0B00 <= code <= 0x0B7F:
+            counts["or"] += 1
+        elif 0x0B80 <= code <= 0x0BFF:
+            counts["ta"] += 1
+        elif 0x0C00 <= code <= 0x0C7F:
+            counts["te"] += 1
+        elif 0x0C80 <= code <= 0x0CFF:
+            counts["kn"] += 1
+        elif 0x0D00 <= code <= 0x0D7F:
+            counts["ml"] += 1
+        elif 0x0600 <= code <= 0x06FF:
+            counts["ur"] += 1
+    best_lang = max(counts, key=lambda k: counts[k])
+    if counts[best_lang] == 0:
+        return fallback
+    if best_lang == "bn" and (has_assamese_char or fallback == "as"):
+        return "as"
+    if best_lang == "hi" and fallback == "mr":
+        return "mr"
+    return best_lang
+
+
 NOT_FOUND = {
     "en": "I couldn't find this in my legal sources. Please rephrase your "
           "question or consult a lawyer or the free legal aid helpline 15100.",
@@ -181,6 +245,22 @@ NOT_FOUND = {
           "पुन्हा लिहा किंवा वकील / मोफत कायदेशीर मदत हेल्पलाइन 15100 वर संपर्क साधा.",
     "bn": "আমার আইনি সূত্রে এই তথ্যটি পাওয়া যায়নি। অনুগ্রহ করে প্রশ্নটি "
           "আবার লিখুন অথবা আইনজীবী / বিনামূল্যে আইনি সহায়তা হেল্পলাইন 15100-এ যোগাযোগ করুন।",
+    "te": "నా చట్టపరమైన వనరులలో ఈ సమాచారం దొరకలేదు. దయచేసి ప్రశ్నను మళ్లీ రాయండి "
+          "లేదా న్యాయవాది / ఉచిత న్యాయ సహాయ హెల్ప్‌లైన్ 15100 ను సంప్రదించండి.",
+    "ta": "எனது சட்ட ஆதாரங்களில் இந்தத் தகவல் கிடைக்கவில்லை. கேள்வியை மீண்டும் எழுதவும் "
+          "அல்லது வழக்கறிஞர் / இலவச சட்ட உதவி எண் 15100-ஐத் தொடர்பு கொள்ளவும்.",
+    "gu": "મારા કાનૂની સ્ત્રોતોમાં આ માહિતી મળી નથી. કૃપા કરીને પ્રશ્ન ફરીથી લખો "
+          "અથવા વકીલ / મફત કાનૂની સહાય હેલ્પલાઇન 15100 નો સંપર્ક કરો.",
+    "kn": "ನನ್ನ ಕಾನೂನು ಮೂಲಗಳಲ್ಲಿ ಈ ಮಾಹಿತಿ ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಪ್ರಶ್ನೆಯನ್ನು ಮತ್ತೊಮ್ಮೆ ಬರೆಯಿರಿ "
+          "ಅಥವಾ ವಕೀಲರು / ಉಚಿತ ಕಾನೂನು ಸಹಾಯವಾಣಿ 15100 ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    "ml": "എന്റെ നിയമ സ്രോതസ്സുകളിൽ ഈ വിവരം കണ്ടെത്താനായില്ല. ദയവായി ചോദ്യം വീണ്ടും എഴുതുക "
+          "അല്ലെങ്കിൽ അഭിഭാഷകനെയോ സൗജന്യ നിയമ സഹായ നമ്പർ 15100-നെയോ ബന്ധപ്പെടുക.",
+    "or": "ମୋର ଆଇନଗତ ଉତ୍ସରେ ଏହି ସୂଚନା ମିଳିଲା ନାହିଁ। ଦୟାକରି ପ୍ରଶ୍ନଟି ପୁଣି ଲେଖନ୍ତୁ "
+          "କିମ୍ବା ଓକିଲ / ମାଗଣା ଆଇନ ସହାୟତା ହେଲ୍ପଲାଇନ 15100 ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।",
+    "as": "মোৰ আইনী উৎসত এই তথ্য পোৱা নগ'ল। অনুগ্ৰহ কৰি প্ৰশ্নটো আকৌ লিখক "
+          "বা উকীল / বিনামূলীয়া আইনী সাহায্য হেল্পলাইন 15100-ত যোগাযোগ কৰক।",
+    "ur": "مجھے اپنے قانونی ذرائع میں یہ معلومات نہیں ملیں۔ براہ کرم اپنا سوال دوبارہ لکھیں "
+          "یا کسی وکیل / مفت قانونی امداد ہیلپ لائن 15100 سے رابطہ کریں۔",
 }
 
 # Title matching
@@ -817,15 +897,9 @@ def answer(
 ) -> tuple[str, list[dict[str, Any]], bool, dict[str, Any]]:
     """Retrieve supporting chunks, generate a grounded answer, and audit sources for hallucination detection."""
     safe_q = scrub(question)
-    # Auto-detect language if question is written in Indic script and lang is default/en
-    hi_count = sum(1 for ch in safe_q if "\u0900" <= ch <= "\u097f")
-    pa_count = sum(1 for ch in safe_q if "\u0a00" <= ch <= "\u0a7f")
-    bn_count = sum(1 for ch in safe_q if "\u0980" <= ch <= "\u09ff")
+    # Auto-detect language across all 13 supported Indian languages when caller passes default/en
     if lang == "en":
-        if bn_count > 0 and bn_count >= hi_count and bn_count >= pa_count:
-            lang = "bn"
-        elif hi_count > 0 or pa_count > 0:
-            lang = "hi" if hi_count >= pa_count else "pa"
+        lang = detect_script(safe_q, fallback="en")
 
     fu_mode = _detect_follow_up_mode(safe_q, follow_up)
     anchor_q = _find_anchor_question(history)

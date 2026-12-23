@@ -5,25 +5,10 @@ import { useLang } from "../LangContext";
 import { useAuth } from "../AuthContext";
 import { chat } from "../api";
 import { FAQ } from "../data/faq";
+import { VOICE_MAP, detectScript } from "../data/languages";
 import AnswerBlock from "../components/AnswerBlock";
 
-const VOICE = { en: "en-IN", hi: "hi-IN", pa: "pa-IN", mr: "mr-IN", bn: "bn-IN" };
-
-function detectScript(text) {
-  if (!text) return null;
-  let hi = 0;
-  let pa = 0;
-  let bn = 0;
-  for (const ch of text) {
-    const code = ch.charCodeAt(0);
-    if (code >= 0x0900 && code <= 0x097f) hi++;
-    else if (code >= 0x0a00 && code <= 0x0a7f) pa++;
-    else if (code >= 0x0980 && code <= 0x09ff) bn++;
-  }
-  if (bn > 0 && bn >= hi && bn >= pa) return "bn";
-  if (hi > 0 || pa > 0) return hi >= pa ? "hi" : "pa";
-  return null;
-}
+const VOICE = VOICE_MAP;
 
 export default function Assistant() {
   const { lang, tr } = useLang();
@@ -136,7 +121,7 @@ export default function Assistant() {
       isFollowUp && anchorQ
         ? `${anchorQ} — ${rawQuestion}`
         : rawQuestion;
-    const effectiveLang = detectScript(anchorQ || rawQuestion) || lang;
+    const effectiveLang = detectScript(anchorQ || rawQuestion, lang) || lang;
     const historyPayload = msgs.slice(-6).map((m) => ({
       role: m.role,
       text: (m.apiText || m.text || "").slice(0, 600),
@@ -386,11 +371,11 @@ export default function Assistant() {
             onChange={(e) => setInput(e.target.value)}
             className="input flex-1"
             placeholder={tr(
-              "Ask any legal question (English, Hindi, Punjabi, Marathi, Bengali, or Hinglish)...",
-              "कोई भी कानूनी प्रश्न पूछिए, जैसे: क्या पुलिस बिना वारंट गिरफ्तार कर सकती है?",
-              "ਕੋਈ ਵੀ ਕਾਨੂੰਨੀ ਸਵਾਲ ਪੁੱਛੋ, ਜਿਵੇਂ: ਕੀ ਪੁਲਿਸ ਬਿਨਾਂ ਵਾਰੰਟ ਗ੍ਰਿਫ਼ਤਾਰ ਕਰ ਸਕਦੀ ਹੈ?",
-              "कोणताही कायदेशीर प्रश्न विचारा (मराठी, इंग्रजी, हिंदी)…",
-              "যেকোনো আইনি প্রশ্ন জিজ্ঞাসা করুন (বাংলা, ইংরেজি, হিন্দি)…"
+              "Ask in any of 13 Indian languages (English, Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese, Urdu)…",
+              "कोई भी कानूनी प्रश्न पूछिए (13 भारतीय भाषाओं में)…",
+              "ਕੋਈ ਵੀ ਕਾਨੂੰਨੀ ਸਵਾਲ ਪੁੱਛੋ (13 ਭਾਰਤੀ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ)…",
+              "कोणताही कायदेशीर प्रश्न विचारा (13 भारतीय भाषांमध्ये)…",
+              "যেকোনো আইনি প্রশ্ন জিজ্ঞাসা করুন (১৩টি ভারতীয় ভাষায়)…"
             )}
           />
           <button type="submit" disabled={busy || !input.trim()} className="btn btn-primary">
