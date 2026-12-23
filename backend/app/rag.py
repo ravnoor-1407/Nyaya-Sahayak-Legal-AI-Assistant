@@ -24,20 +24,24 @@ _DATA_DIR = _BASE_DIR / "data"
 EMBED = os.getenv("EMBED_MODEL", "intfloat/multilingual-e5-base")
 CHROMA_PATH = os.getenv("CHROMA_PATH", str(_DATA_DIR / "chroma"))
 col = chromadb.PersistentClient(path=CHROMA_PATH).get_collection("laws")
-MAX_DIST = float(os.getenv("MAX_DIST", "0.30"))
+MAX_DIST = float(os.getenv("MAX_DIST", "0.21"))
+MIN_LEX_SIM = float(os.getenv("MIN_LEX_SIM", "0.145"))
 
 _local_model: Any = None
+_local_failed: bool = False
+_hf_disabled: bool = False
 
 # Cache the local sentence-transformer model so we don't reload it on every query.
 def _get_local_model() -> Any:
-    global _local_model
-    if os.getenv("RENDER") or os.getenv("LOW_MEM"):
+    global _local_model, _local_failed
+    if os.getenv("RENDER") or os.getenv("LOW_MEM") or _local_failed:
         return None
     if _local_model is None:
         try:
             from sentence_transformers import SentenceTransformer
             _local_model = SentenceTransformer(EMBED)
         except Exception as e:
+            _local_failed = True
             print(f"[RAG] Could not load local model: {e}")
             return None
     return _local_model
@@ -50,8 +54,9 @@ def _get_query_embedding(query_text: str) -> list[float] | None:
     loading the 1.1GB PyTorch model into memory (critical for 512MB RAM environments
     like Render Free Tier). Falls back to local SentenceTransformer if available, or None."""
     # Prefer a hosted embedding API when credentials are available to save memory.
+    global _hf_disabled
     hf_token = os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_API_KEY")
-    if hf_token:
+    if hf_token and not _hf_disabled:
         endpoints = [
             f"https://router.huggingface.co/hf-inference/models/{EMBED}",
             f"https://api-inference.huggingface.co/models/{EMBED}",
@@ -78,6 +83,10 @@ def _get_query_embedding(query_text: str) -> list[float] | None:
                     return [x / norm for x in vec]
             except Exception as e:
                 print(f"[RAG] HF Inference endpoint ({url}) failed: {e}")
+                if "402" in str(e) or "401" in str(e) or "403" in str(e):
+                    _hf_disabled = True
+                    print("[RAG] Disabling HF Inference endpoint for this session; using fallback.")
+                    break
 
     # Fallback to local model when hosted inference is not available or the model is cached.
     local = _get_local_model()
@@ -127,10 +136,11 @@ ARTICLE_WORDS = {"article", "अनुच्छेद", "ਅਨੁਛੇਦ"}
 
 # Which Act a query is talking about (first match wins; default is BNS)
 ACT_HINTS = [
+    ("Constitution of India", r"\barticle\b|constitution|fundamental right|संविधान|अनुच्छेद|ਸੰਵਿਧਾਨ|ਅਨੁਛੇਦ"),
     ("IPC to BNS", r"\bipc\b|indian penal code|आईपीसी"),
     ("Bharatiya Nagarik", r"\bbnss\b|nagarik suraksha|बीएनएसएस"),
-    ("Bharatiya Sakshya", r"\bbsa\b|sakshya|बीएसए"),
-    ("Information Technology", r"\bit act\b|information technology|cyber|hacking|electronic record"),
+    ("Bharatiya Sakshya", r"\bbsa\b|sakshya|बीएसए|admissib.*electronic|electronic record.*(admissib|evidence)"),
+    ("Information Technology", r"\bit act\b|information technology|cyber|hacking"),
     ("Consumer Protection", r"consumer protection|उपभोक्ता संरक्षण|e-commerce|consumer commission|deficiency in service"),
     ("Negotiable Instruments", r"cheque|check bounce|dishonour|138 ni|negotiable instruments|चेक बाउंस|ਚੈੱਕ ਬਾਊਂਸ"),
     ("Protection of Women from Domestic", r"domestic violence|pwdva|dv act|घरेलू हिंसा|ਘਰੇਲੂ ਹਿੰਸਾ|protection officer|shared household"),
@@ -387,6 +397,26 @@ def expand_mapping(c: Chunk) -> list[int]:
         out += INDEX.get((BNS_ACT, num), [])[:1]
     return out
 
+_LEGAL_SYNONYMS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\b(loot|looting|snatch|snatching|mugged|mugging)\b", re.I), "robbery"),
+    (re.compile(r"\b(fraud|scam|scammed|swindle|con|cheated)\b", re.I), "cheating"),
+    (re.compile(r"\b(fir|first information report|zero fir|police report)\b", re.I),
+     "information in cognizable cases BNSS Section 173"),
+    (re.compile(r"\b(electronic|digital|whatsapp|chat|email|cctv|audio|video)\b.*\badmissib|\badmissib.*\b(electronic|digital|whatsapp|chat|email|cctv|audio|video)\b", re.I),
+     "admissibility of electronic records BSA Section 63"),
+    (re.compile(r"\b(fake news|defame|defamed|slander|libel)\b", re.I), "defamation"),
+    (re.compile(r"\b(blackmail|threaten|threatened|intimidate)\b", re.I), "criminal intimidation extortion"),
+]
+
+
+def _expand_legal_synonyms(q_en: str) -> str:
+    extras: list[str] = []
+    for pat, repl in _LEGAL_SYNONYMS:
+        if pat.search(q_en):
+            extras.append(repl)
+    return f"{q_en} {' '.join(extras)}".strip() if extras else q_en
+
+
 # RAG retrieval logic
 def retrieve(question: str, k: int = 8) -> list[Chunk]:
     """Run hybrid retrieval and return the highest-ranked legal chunks.
@@ -395,7 +425,8 @@ def retrieve(question: str, k: int = 8) -> list[Chunk]:
     results. Exact section references, concordance expansions, and title matches add focused signals.
     """
     n = 20
-    q_en = to_english(question)
+    q_en_raw = to_english(question)
+    q_en = _expand_legal_synonyms(q_en_raw)
     queries: list[str] = [question] if q_en == question else [question, q_en]
     scores: dict[int, float] = {}
     dense_dist: dict[int, float] = {}
@@ -447,7 +478,10 @@ def retrieve(question: str, k: int = 8) -> list[Chunk]:
             c_sec = c["section"].upper()
             base_sec = re.sub(r"\(.*?\)", "", c_sec).strip()
             if c_sec in target_sections or base_sec in target_sections:
-                ok = (c["act"].startswith(prefix) or c["act"] == "IPC to BNS Mapping" or c["act"] == BNS_ACT)
+                if prefix in ("Bharatiya Nyaya", "IPC to BNS"):
+                    ok = (c["act"].startswith(prefix) or c["act"] == "IPC to BNS Mapping" or c["act"] == BNS_ACT)
+                else:
+                    ok = c["act"].startswith(prefix)
                 if ok:
                     scores[idx] = scores.get(idx, 0) + 1.2
 
@@ -488,7 +522,7 @@ def retrieve(question: str, k: int = 8) -> list[Chunk]:
                 break
 
     return [dict(CHUNKS[i],
-                 distance=dense_dist[i] if i in dense_dist else max(0.05, 0.15 - min(0.10, scores.get(i, 0) * 0.01)),
+                 distance=dense_dist[i] if i in dense_dist else 1.0,
                  has_dense=(i in dense_dist))
             for i in final[:k]]
 
@@ -550,7 +584,7 @@ SIMPLE EXPLANATION:""",
 Task: Give the user a PRACTICAL, numbered step-by-step ACTION CHECKLIST for what they should do right now regarding their legal question.
 Rules:
 1. Ground legal rights and citations in the CONTEXT and RECENT CONVERSATION below.
-2. Format as 5 to 7 numbered steps grouped logically (Immediate right now -> What to say/ask -> Evidence/records to keep -> Legal protection/next step).
+2. Format as 5 to 7 numbered steps grouped logically (Immediate right now -> What to say/ask -> Evidence/records to keep -> Legal protection/next step). Do NOT use markdown tables.
 3. Make every step concrete and actionable (what to ask for, write down, photograph, or who to call).
 4. Reply in {language}. Keep section numbers in original form.
 5. Mention relevant helpline (112 emergency / 15100 free legal aid / 1930 cyber / 181 women / 1915 consumer) if relevant.
@@ -762,6 +796,15 @@ def audit_grounding(answer_text: str, sources: list[dict[str, Any]]) -> dict[str
     }
 
 
+def passes_lexical_guard(query: str) -> tuple[bool, float]:
+    """Check whether a query is legally in-scope when dense embeddings are unavailable."""
+    q_en_lex = _expand_legal_synonyms(to_english(query))
+    has_explicit_ref = bool(SEC_RE.search(query) or SEC_RE.search(q_en_lex))
+    qv = cast(Any, TFIDF).transform([q_en_lex])
+    top_sim = float(max((cast(Any, MATRIX) @ qv.T).toarray().ravel(), default=0.0))
+    return (has_explicit_ref or top_sim >= MIN_LEX_SIM), top_sim
+
+
 def answer(
     question: str,
     lang: str = "en",
@@ -793,17 +836,15 @@ def answer(
             "total_citations": 0, "verified_citations": [], "unverified_citations": [],
             "grounding_score": 0.0, "is_hallucination_free": True
         }
-    if has_dense and min(h["distance"] for h in hits) > MAX_DIST and not fu_mode:
+    if has_dense and min(h["distance"] for h in hits if h.get("has_dense")) > MAX_DIST and not fu_mode:
         return NOT_FOUND.get(lang, NOT_FOUND["en"]), [], False, {
             "total_citations": 0, "verified_citations": [], "unverified_citations": [],
             "grounding_score": 0.0, "is_hallucination_free": True
         }
     if not has_dense and not fu_mode:
         # Check TF-IDF lexical similarity floor when dense embeddings are unavailable
-        q_en_lex = to_english(retrieval_q)
-        qv = cast(Any, TFIDF).transform([q_en_lex])
-        top_sim = float(max((cast(Any, MATRIX) @ qv.T).toarray().ravel(), default=0.0))
-        if top_sim < 0.08:
+        lex_ok, _ = passes_lexical_guard(retrieval_q)
+        if not lex_ok:
             return NOT_FOUND.get(lang, NOT_FOUND["en"]), [], False, {
                 "total_citations": 0, "verified_citations": [], "unverified_citations": [],
                 "grounding_score": 0.0, "is_hallucination_free": True

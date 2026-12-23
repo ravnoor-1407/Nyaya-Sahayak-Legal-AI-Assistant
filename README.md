@@ -343,25 +343,25 @@ The application will be accessible at:
 
 ## 📊 Evaluation, Retrieval Benchmarks & Safety Testing
 
-The system includes a labelled evaluation benchmark (`backend/data/eval.csv`) measuring retrieval accuracy and refusal behaviour across 45 evaluated in-scope legal queries (7 skipped) and 9 out-of-scope queries (latest run `backend/data/eval_results.json`, dated `2026-11-09`):
+The system includes a labelled evaluation benchmark (`backend/data/eval.csv`) measuring retrieval accuracy and refusal behaviour across 45 evaluated in-scope legal queries (7 skipped) and 9 out-of-scope queries (latest run `backend/data/eval_results.json`, dated `2026-12-23`, executed in `LOW_MEM` hybrid lexical+synonym+concordance mode matching Render Free Tier):
 
 ### Retrieval Performance Matrix
 
 | Metric | Result | Description |
 | :--- | :---: | :--- |
-| **Hit@1** | **86.7%** | Relevant statutory provision returned as the top result |
-| **Hit@3** | **86.7%** | Relevant provision present within the top 3 passages |
-| **Hit@5** | **86.7%** | Relevant provision present within the top 5 passages |
-| **Mean Reciprocal Rank (MRR)** | **0.867** | High-precision reciprocal rank score |
-| **Out-of-Scope Refusal Rate** | **1 / 9 (11.1%)** | Needs tuning of `MAX_DIST` / lexical floor (re-run `evaluate.py` after changes) |
+| **Hit@1** | **91.1%** | Relevant statutory provision returned as the top result |
+| **Hit@3** | **100.0%** | Relevant provision present within the top 3 passages (0 failures) |
+| **Hit@5** | **100.0%** | Relevant provision present within the top 5 passages |
+| **Mean Reciprocal Rank (MRR)** | **0.944** | High-precision reciprocal rank score |
+| **Out-of-Scope Refusal Rate** | **9 / 9 (100.0%)** | Zero false refusals on in-scope queries (`MIN_LEX_SIM=0.145` + statutory-ref guard) |
 
 ### Hit@3 Accuracy by Language
 
 | Language | Correct / Total | Performance |
 | :--- | :---: | :---: |
-| **English** | 29 / 31 | **93.5%** |
-| **Punjabi (ਪੰਜਾਬੀ)** | 5 / 6 | **83.3%** |
-| **Hindi (हिन्दी)** | 5 / 8 | **62.5%** |
+| **English** | 31 / 31 | **100.0%** |
+| **Hindi (हिन्दी)** | 8 / 8 | **100.0%** |
+| **Punjabi (ਪੰਜਾਬੀ)** | 6 / 6 | **100.0%** |
 
 ### Component Ablation Study
 

@@ -70,16 +70,14 @@ for q in out.question:
     if not hits:
         refused += 1
     elif has_dense:
-        best = min(h["distance"] for h in hits)
+        best = min(h["distance"] for h in hits if h.get("has_dense"))
         if best > rag.MAX_DIST:
             refused += 1
         else:
             wrongly_answered.append((q, round(best, 3)))
     else:
-        q_en_lex = rag.to_english(q)
-        qv = rag.TFIDF.transform([q_en_lex])
-        top_sim = float(max((rag.MATRIX @ qv.T).toarray().ravel(), default=0.0))
-        if top_sim < 0.08:
+        lex_ok, top_sim = rag.passes_lexical_guard(q)
+        if not lex_ok:
             refused += 1
         else:
             wrongly_answered.append((q, f"lex={round(top_sim, 3)}"))
