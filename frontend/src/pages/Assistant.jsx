@@ -107,28 +107,58 @@ export default function Assistant() {
     }
   }, [msgs]);
 
-  const send = async (text) => {
-    const question = (text !== undefined ? text : input).trim();
-    if (!question || busy) return;
-    const effectiveLang = detectScript(question) || lang;
+  const findAnchorQuestion = (list) => {
+    for (let idx = list.length - 1; idx >= 0; idx--) {
+      if (list[idx].role === "user" && !list[idx].isFollowUp && list[idx].text) {
+        return list[idx].text;
+      }
+    }
+    return "";
+  };
+
+  const isRefusalText = (txt) =>
+    /(could not find the (relevant|specific)?\s*information|not enough information in the provided context|जानकारी नहीं मिली|ਜਾਣਕਾਰੀ ਨਹੀਂ ਮਿਲੀ)/i.test(
+      txt || ""
+    );
+
+  const send = async (text, followUpMeta = null) => {
+    const rawQuestion = (text !== undefined ? text : input).trim();
+    if (!rawQuestion || busy) return;
+    const isFollowUp = Boolean(followUpMeta && followUpMeta.mode);
+    const anchorQ = findAnchorQuestion(msgs);
+    const displayText = isFollowUp ? followUpMeta.label || rawQuestion : rawQuestion;
+    // Always anchor follow-up queries with the real legal topic so retrieval stays accurate
+    // even across chained chips (Simplify -> Checklist -> Where to file) or older backends.
+    const apiQuestion =
+      isFollowUp && anchorQ
+        ? `${anchorQ} — ${rawQuestion}`
+        : rawQuestion;
+    const effectiveLang = detectScript(anchorQ || rawQuestion) || lang;
     const historyPayload = msgs.slice(-6).map((m) => ({
       role: m.role,
-      text: (m.text || "").slice(0, 400),
+      text: (m.apiText || m.text || "").slice(0, 600),
     }));
-    setMsgs((m) => [...m, { role: "user", text: question }]);
+    setMsgs((m) => [
+      ...m,
+      { role: "user", text: displayText, apiText: apiQuestion, isFollowUp },
+    ]);
     setInput("");
     setBusy(true);
     try {
-      const d = await chat(question, effectiveLang, historyPayload);
+      const d = await chat(apiQuestion, effectiveLang, historyPayload, isFollowUp ? followUpMeta.mode : null);
       const answerLang = d.lang || effectiveLang;
+      const ansText = d.answer || "...";
+      const ok = d.answered !== false && !isRefusalText(ansText);
       setMsgs((m) => [
         ...m,
         {
           role: "assistant",
-          text: d.answer || "...",
+          text: ansText,
           sources: d.sources || [],
           lang: answerLang,
           grounding_audit: d.grounding_audit,
+          answered: ok,
+          questionRef: anchorQ || rawQuestion,
         },
       ]);
     } catch (e) {
@@ -138,6 +168,8 @@ export default function Assistant() {
           role: "assistant",
           lang: effectiveLang,
           sources: [],
+          answered: false,
+          questionRef: anchorQ || rawQuestion,
           text: tr(
             "Could not reach the server. Please check your connection or call 15100 for free legal aid.",
             "सर्वर तक नहीं पहुँच पाए। कृपया कनेक्शन जाँचें या मुफ्त विधिक सहायता के लिए 15100 पर कॉल करें।",
@@ -304,8 +336,17 @@ export default function Assistant() {
                       text={m.text}
                       sources={m.sources}
                       lang={m.lang}
+                      question={m.questionRef || findAnchorQuestion(msgs.slice(0, i))}
                       grounding_audit={m.grounding_audit}
-                      onFollowUp={i === msgs.length - 1 && !busy && m.sources?.length > 0 ? send : null}
+                      onFollowUp={
+                        i === msgs.length - 1 &&
+                        !busy &&
+                        m.answered !== false &&
+                        !isRefusalText(m.text) &&
+                        m.sources?.length > 0
+                          ? (fu) => send(fu.text, fu)
+                          : null
+                      }
                     />
                   </div>
                 </div>

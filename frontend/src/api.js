@@ -40,14 +40,16 @@ export async function getJSON(path) {
   return r.json();
 }
 
-export async function chat(question, lang, history = []) {
+export async function chat(question, lang, history = [], follow_up = null) {
   // Questions from the Home page live preview are not saved to an account.
   const preview =
     typeof window !== "undefined" && window.location.pathname === "/";
+  const payload = { question, lang, history };
+  if (follow_up) payload.follow_up = follow_up;
   const r = await fetch(API_BASE + "/api/chat", {
     method: "POST",
     headers: headers({ "Content-Type": "application/json" }, preview),
-    body: JSON.stringify({ question, lang, history }),
+    body: JSON.stringify(payload),
   });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();

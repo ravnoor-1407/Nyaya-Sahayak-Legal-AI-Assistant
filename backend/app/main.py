@@ -115,6 +115,7 @@ class ChatIn(BaseModel):
     question: str
     lang: str = "en"
     history: list[dict[str, str]] = []
+    follow_up: str | None = None
 
 
 class FeedbackIn(BaseModel):
@@ -207,7 +208,12 @@ def chat(body: ChatIn, request: Request, authorization: str | None = Header(defa
     topic: str = cast(str, CLF.predict([q_safe])[0]) if CLF else "general"
     audit: dict[str, Any] = {}
     try:
-        ans_tuple = rag.answer(q_safe, lang, history=body.history[-6:] if body.history else None)
+        ans_tuple = rag.answer(
+            q_safe,
+            lang,
+            history=body.history[-6:] if body.history else None,
+            follow_up=body.follow_up,
+        )
         if len(ans_tuple) >= 4:
             text, sources, ok, audit = ans_tuple[:4]
         else:

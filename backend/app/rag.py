@@ -458,12 +458,18 @@ def retrieve(question: str, k: int = 8) -> list[Chunk]:
 
     # Keep a small candidate pool so mapping expansion can add the real BNS text.
     pool: list[int] = sorted(
-        scores, key=lambda idx: scores[idx], reverse=True)[:k + 6]
+        scores, key=lambda idx: scores[idx], reverse=True)[:k + 16]
     final: list[int] = []
+    seen_sections: set[tuple[str, str]] = set()
 
-    def push(i: int) -> None:
-        if i not in final:
-            final.append(i)
+    def push(i: int, allow_dup: bool = False) -> None:
+        if i in final:
+            return
+        sec_key = (CHUNKS[i]["act"], re.sub(r"\s+", " ", CHUNKS[i]["section"]).strip().upper())
+        if not allow_dup and sec_key in seen_sections:
+            return
+        seen_sections.add(sec_key)
+        final.append(i)
 
     # If a mapping entry matches, add the corresponding BNS section before the IPC reference.
     for i in pool:
@@ -471,6 +477,15 @@ def retrieve(question: str, k: int = 8) -> list[Chunk]:
             for j in expand_mapping(CHUNKS[i]):
                 push(j)        # the real BNS section first
         push(i)
+        if len(final) >= k:
+            break
+
+    # Only fall back to duplicate sections if fewer than k distinct sections matched.
+    if len(final) < k:
+        for i in pool:
+            push(i, allow_dup=True)
+            if len(final) >= k:
+                break
 
     return [dict(CHUNKS[i],
                  distance=dense_dist[i] if i in dense_dist else max(0.05, 0.15 - min(0.10, scores.get(i, 0) * 0.01)),
@@ -501,6 +516,124 @@ CONTEXT:
 
 QUESTION: {question}
 ANSWER:"""
+
+OFFICIAL_FILING_DIRECTORY = """[VERIFIED INDIAN OFFICIAL PORTALS, OFFICES & HELPLINES]
+- Police / Arrest / FIR / Bail: Local Police Station (or any station for Zero-FIR under Sec 173 BNSS); if refused -> written complaint to SP/DCP (Sec 173(4) BNSS) or Magistrate; Emergency: 112; Free Legal Aid Lawyer: 15100 (NALSA / DLSA at District Court). Documents: ID proof (Aadhaar/Voter ID), written incident facts, photos/videos/medical report (MLR), notice copy if issued.
+- Cyber Crime / UPI / Online Financial Fraud: Call 1930 immediately (Golden Hour); file online at cybercrime.gov.in; notify bank branch / nodal officer in writing. Documents: UTR/transaction ID, bank statement, screenshots, scammer phone/UPI ID.
+- Consumer Dispute / Defective Goods / Refund: National Consumer Helpline 1915; file online at e-jagriti.gov.in (District/State/National Consumer Commission). Documents: Invoice/bill, warranty card, emails/chats, copy of legal notice.
+- RTI (Government Information): File online at rtionline.gov.in (central bodies, Rs 10 fee; BPL free) or submit to department PIO. Documents: Written clear questions, Rs 10 fee/IPO (or BPL card).
+- Free Government Lawyer / Lok Adalat: Call 15100; apply at nalsa.gov.in, your District Legal Services Authority (DLSA Front Office at District Court), or Tele-Law at a nearby CSC. Documents: ID proof, income/caste/disability certificate (if applicable), case papers/notices.
+- Domestic Violence / Women Safety: Women Helpline 181, Emergency 112, One Stop Centre (Sakhi), District Protection Officer / Judicial Magistrate (PWDVA 2005). Documents: ID proof, incident timeline, photos/messages/MLR (if any).
+- Workplace Sexual Harassment (POSH): Company Internal Complaints Committee (ICC) if >=10 staff; District Local Committee (LC) at Collector/DM office if <10 staff or against employer; online at shebox.wcd.gov.in. Documents: Written timeline, emails/chats/screenshots, witness names.
+- Cheque Bounce (Sec 138 NI Act): Judicial Magistrate Court where the payee maintains their bank account (Sec 142(2) NI Act). Documents: Original bounced cheque, bank return memo, 15-day demand notice, Speed Post receipt/tracking proof.
+- Traffic e-Challan: Check/pay/dispute ONLY at echallan.parivahan.gov.in, Virtual Court, or National Lok Adalat. Documents: RC, DL (DigiLocker/mParivahan valid), challan number, photo proof if disputing.
+- Public Grievances (Govt Departments): File online at pgportal.gov.in (CPGRAMS)."""
+
+FOLLOW_UP_PROMPTS = {
+    "simplify": """You are a legal INFORMATION assistant for Indian citizens (not a lawyer).
+Task: Rewrite the legal explanation for the user's original topic in VERY SIMPLE everyday words a layperson can understand immediately. No dense legal jargon.
+Rules:
+1. Base your explanation strictly on the CONTEXT and RECENT CONVERSATION below.
+2. Use 4 to 6 short bullet points with bold simple headings (1–2 easy sentences each).
+3. Keep exact section citations briefly in brackets like [BNSS Section 47(1)] only where supported by CONTEXT.
+4. Reply in {language}.
+5. Never help evade law enforcement. Mention helpline 112 for emergencies and 15100 for free legal aid where relevant.
+6. End with one line saying this is general information, not legal advice.
+
+CONTEXT:
+{context}
+
+{history}
+USER REQUEST: {question}
+SIMPLE EXPLANATION:""",
+    "checklist": """You are a legal INFORMATION assistant for Indian citizens (not a lawyer).
+Task: Give the user a PRACTICAL, numbered step-by-step ACTION CHECKLIST for what they should do right now regarding their legal question.
+Rules:
+1. Ground legal rights and citations in the CONTEXT and RECENT CONVERSATION below.
+2. Format as 5 to 7 numbered steps grouped logically (Immediate right now -> What to say/ask -> Evidence/records to keep -> Legal protection/next step).
+3. Make every step concrete and actionable (what to ask for, write down, photograph, or who to call).
+4. Reply in {language}. Keep section numbers in original form.
+5. Mention relevant helpline (112 emergency / 15100 free legal aid / 1930 cyber / 181 women / 1915 consumer) if relevant.
+6. End with one line saying this is general information, not legal advice.
+
+CONTEXT:
+{context}
+
+{history}
+USER REQUEST: {question}
+ACTION CHECKLIST:""",
+    "where_to_file": """You are a legal INFORMATION assistant for Indian citizens (not a lawyer).
+Task: Tell the user EXACTLY which official government portal, office, authority, or court to approach for their legal issue, plus which documents to carry.
+Rules:
+1. Use the CONTEXT, OFFICIAL FILING DIRECTORY, and RECENT CONVERSATION below. Do NOT invent URLs or phone numbers not listed in the directory.
+2. Structure clearly with short bullet points:
+   - *Where to go / File online* (exact office or portal)
+   - *Helpline(s)* (if applicable)
+   - *Documents to carry / upload*
+   - *Key legal deadline or tip* (if mentioned in context)
+3. Reply in {language}. Keep URLs, portal names, phone numbers, and section citations exact.
+4. End with one line saying this is general information, not legal advice.
+
+CONTEXT:
+{context}
+
+{directory}
+
+{history}
+USER REQUEST: {question}
+FILING GUIDE:""",
+}
+
+_FOLLOW_UP_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("simplify", re.compile(
+        r"(explain (?:this |it )?(?:in )?(?:very )?simple|plain (?:english|language|words)|no jargon|without legal jargon|simpler|easier to understand|"
+        r"सरल भाषा|आसान भाषा|ਸੌਖੀ ਭਾਸ਼ਾ|ਆਸਾਨ ਭਾਸ਼ਾ)",
+        re.I,
+    )),
+    ("checklist", re.compile(
+        r"(action checklist|step[- ]by[- ]step (?:action|checklist|plan|guide)|what (?:should|do) i do (?:right )?now|next steps|"
+        r"कार्रवाई सूची|चरण-दर-चरण|ਕਦਮ-ਦਰ-ਕਦਮ|ਕਾਰਵਾਈ ਸੂਚੀ)",
+        re.I,
+    )),
+    ("where_to_file", re.compile(
+        r"(where do i file|which (?:official )?(?:government )?portal|office,? or court|what documents are needed|where to complain|where should i go|"
+        r"कहाँ शिकायत|किस सरकारी पोर्टल|ਕਿੱਥੇ ਸ਼ਿਕਾਇਤ|ਕਿਹੜੇ ਦਸਤਾਵੇਜ਼)",
+        re.I,
+    )),
+]
+
+
+def _detect_follow_up_mode(q: str, explicit_mode: str | None = None) -> str | None:
+    if explicit_mode in FOLLOW_UP_PROMPTS:
+        return explicit_mode
+    for mode, pat in _FOLLOW_UP_PATTERNS:
+        if pat.search(q):
+            return mode
+    return None
+
+
+def _is_generic_follow_up(text: str) -> bool:
+    if _detect_follow_up_mode(text):
+        return True
+    low = text.strip().lower()
+    return len(low.split()) <= 5 and bool(re.search(r"\b(this|it|that|next|more|details|steps|explain)\b", low))
+
+
+def _find_anchor_question(history: list[dict[str, str]] | None) -> str:
+    if not history:
+        return ""
+    fallback_user = ""
+    for m in reversed(history):
+        if m.get("role") != "user":
+            continue
+        t = scrub(str(m.get("text", ""))).strip()
+        if not t:
+            continue
+        if not fallback_user:
+            fallback_user = t
+        if not _is_generic_follow_up(t):
+            return t[:260]
+    return fallback_user[:260]
 
 def _act_family(text: str) -> str:
     """Normalize an act name or abbreviation into a canonical family key for citation auditing."""
@@ -633,6 +766,7 @@ def answer(
     question: str,
     lang: str = "en",
     history: list[dict[str, str]] | None = None,
+    follow_up: str | None = None,
 ) -> tuple[str, list[dict[str, Any]], bool, dict[str, Any]]:
     """Retrieve supporting chunks, generate a grounded answer, and audit sources for hallucination detection."""
     safe_q = scrub(question)
@@ -642,15 +776,14 @@ def answer(
     if (hi_count > 0 or pa_count > 0) and lang == "en":
         lang = "hi" if hi_count >= pa_count else "pa"
 
-    # Combine last user turn briefly with current query when user asks short follow-up
+    fu_mode = _detect_follow_up_mode(safe_q, follow_up)
+    anchor_q = _find_anchor_question(history)
+
+    # Anchor retrieval to the most recent substantive legal question on follow-up turns
+    # (fixes >10-word follow-up chips and chained chip clicks losing the original topic!).
     retrieval_q = safe_q
-    if history and len(safe_q.split()) <= 10:
-        last_user = next(
-            (m.get("text", "") for m in reversed(history) if m.get("role") == "user" and m.get("text")),
-            "",
-        )
-        if last_user:
-            retrieval_q = f"{scrub(last_user)[:200]} {safe_q}"
+    if anchor_q and (fu_mode is not None or len(safe_q.split()) <= 12):
+        retrieval_q = f"{anchor_q} {safe_q}" if fu_mode is None else anchor_q
 
     hits = retrieve(retrieval_q, k=6)
     has_dense = any(h.get("has_dense", False) for h in hits)
@@ -660,12 +793,12 @@ def answer(
             "total_citations": 0, "verified_citations": [], "unverified_citations": [],
             "grounding_score": 0.0, "is_hallucination_free": True
         }
-    if has_dense and min(h["distance"] for h in hits) > MAX_DIST:
+    if has_dense and min(h["distance"] for h in hits) > MAX_DIST and not fu_mode:
         return NOT_FOUND.get(lang, NOT_FOUND["en"]), [], False, {
             "total_citations": 0, "verified_citations": [], "unverified_citations": [],
             "grounding_score": 0.0, "is_hallucination_free": True
         }
-    if not has_dense:
+    if not has_dense and not fu_mode:
         # Check TF-IDF lexical similarity floor when dense embeddings are unavailable
         q_en_lex = to_english(retrieval_q)
         qv = cast(Any, TFIDF).transform([q_en_lex])
@@ -685,14 +818,25 @@ def answer(
         turns = []
         for m in history[-6:]:
             role = "User" if m.get("role") == "user" else "Assistant"
-            txt = scrub(str(m.get("text", "")))[:400].strip()
+            txt = scrub(str(m.get("text", "")))[:600].strip()
             if txt:
                 turns.append(f"{role}: {txt}")
         if turns:
             hist_block = "RECENT CONVERSATION:\n" + "\n".join(turns) + "\n\n"
 
-    prompt = PROMPT.format(language=LANGS.get(lang, "English"),
-                           context=context, question=hist_block + safe_q)
+    lang_name = LANGS.get(lang, "English")
+    if fu_mode and fu_mode in FOLLOW_UP_PROMPTS:
+        q_with_anchor = f"{safe_q} (Original topic: {anchor_q})" if anchor_q and anchor_q.lower() not in safe_q.lower() else safe_q
+        prompt = FOLLOW_UP_PROMPTS[fu_mode].format(
+            language=lang_name,
+            context=context,
+            directory=OFFICIAL_FILING_DIRECTORY,
+            history=hist_block,
+            question=q_with_anchor,
+        )
+    else:
+        prompt = PROMPT.format(language=lang_name,
+                               context=context, question=hist_block + safe_q)
     text = generate(prompt)
     sources: list[dict[str, Any]] = [{"label": label(h), "act": h["act"], "section": h["section"],
                 "unit": h["unit"], "title": h["title"],
