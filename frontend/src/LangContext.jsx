@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { LANG_MAP } from "./data/languages";
+import { UI_I18N } from "./data/ui_i18n";
 
 const Ctx = createContext(null);
 const KEY = "ns-lang";
@@ -30,13 +31,15 @@ export function LangProvider({ children }) {
     }
   }, [lang]);
 
-  // Native copy where provided (en, hi, pa, mr, bn); graceful English fallback for all other languages.
+  // Resolves explicit native args first, then native UI_I18N dictionary for all 13 Indian languages.
+  // Never silently substitutes Hindi for Marathi or other distinct languages.
   const tr = (en, hi, pa, mr, bn) => {
+    if (lang === "en") return en;
     if (lang === "hi") return hi || en;
     if (lang === "pa") return pa || en;
-    if (lang === "mr") return mr || hi || en;
-    if (lang === "bn") return bn || en;
-    return en;
+    if (lang === "mr") return mr || UI_I18N.mr?.[en] || en;
+    if (lang === "bn") return bn || UI_I18N.bn?.[en] || en;
+    return UI_I18N[lang]?.[en] || en;
   };
   const t = (k) => k; // fallback for any old page that still calls t()
 

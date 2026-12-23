@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Mic, Send, Sparkles, Scale, RotateCcw, Info, Lock, LogIn } from "lucide-react";
+import { Mic, Send, Sparkles, Scale, RotateCcw, Info, Lock, LogIn, Keyboard } from "lucide-react";
 import { useLang } from "../LangContext";
 import { useAuth } from "../AuthContext";
 import { chat } from "../api";
 import { FAQ } from "../data/faq";
-import { VOICE_MAP, detectScript } from "../data/languages";
+import { VOICE_MAP, LANG_MAP, detectScript } from "../data/languages";
 import AnswerBlock from "../components/AnswerBlock";
+import VirtualKeyboard from "../components/VirtualKeyboard";
 
 const VOICE = VOICE_MAP;
 
@@ -24,6 +25,44 @@ export default function Assistant() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [voiceNote, setVoiceNote] = useState("");
+  const [kbOpen, setKbOpen] = useState(false);
+  const inputRef = useRef(null);
+
+  const insertAtCursor = (str) => {
+    const el = inputRef.current;
+    if (!el) {
+      setInput((prev) => prev + str);
+      return;
+    }
+    const start = el.selectionStart ?? input.length;
+    const end = el.selectionEnd ?? input.length;
+    const next = input.slice(0, start) + str + input.slice(end);
+    setInput(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + str.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
+  const backspaceAtCursor = () => {
+    const el = inputRef.current;
+    if (!el) {
+      setInput((prev) => prev.slice(0, -1));
+      return;
+    }
+    const start = el.selectionStart ?? input.length;
+    const end = el.selectionEnd ?? input.length;
+    if (start !== end) {
+      const next = input.slice(0, start) + input.slice(end);
+      setInput(next);
+      requestAnimationFrame(() => { el.focus(); el.setSelectionRange(start, start); });
+    } else if (start > 0) {
+      const next = input.slice(0, start - 1) + input.slice(end);
+      setInput(next);
+      requestAnimationFrame(() => { el.focus(); el.setSelectionRange(start - 1, start - 1); });
+    }
+  };
 
   // Compute layout offsetTop relative to container, ignoring CSS transform animations (e.g. msg-in)
   const getOffsetTopWithin = (child, container) => {
@@ -366,7 +405,19 @@ export default function Assistant() {
           >
             <Mic size={17} />
           </button>
+          <button
+            type="button"
+            onClick={() => setKbOpen((v) => !v)}
+            className={"btn px-3 " + (kbOpen ? "btn-primary" : "btn-ghost")}
+            aria-pressed={kbOpen}
+            aria-label={tr("Toggle virtual keyboard", "वर्चुअल कीबोर्ड खोलें", "ਵਰਚੁਅਲ ਕੀਬੋਰਡ")}
+            title={tr("Virtual keyboard (13 Indian languages)", "वर्चुअल कीबोर्ड (13 भारतीय भाषाएँ)", "ਵਰਚੁਅਲ ਕੀਬੋਰਡ")}
+          >
+            <Keyboard size={17} />
+          </button>
           <input
+            ref={inputRef}
+            dir={LANG_MAP[lang]?.dir || "ltr"}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             className="input flex-1"
@@ -383,6 +434,20 @@ export default function Assistant() {
             <span className="hidden sm:inline">{tr("Consult", "पूछें", "ਪੁੱਛੋ")}</span>
           </button>
         </form>
+        <VirtualKeyboard
+          open={kbOpen}
+          onClose={() => setKbOpen(false)}
+          lang={lang}
+          onInsert={insertAtCursor}
+          onBackspace={backspaceAtCursor}
+          onClear={() => setInput("")}
+          onSubmit={() => {
+            if (input.trim() && !busy) {
+              setKbOpen(false);
+              send();
+            }
+          }}
+        />
         <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
           <Info size={12} className="shrink-0" />
           {tr(

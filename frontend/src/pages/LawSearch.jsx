@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, SlidersHorizontal, Sparkles, ScanSearch, Copy, Check, Bookmark } from "lucide-react";
+import { Search, SlidersHorizontal, Sparkles, ScanSearch, Copy, Check, Bookmark, Keyboard } from "lucide-react";
 import { useLang } from "../LangContext";
 import { getJSON } from "../api";
 import { list, pick, flat } from "../lib/normalize";
 import { getBookmarks, toggleBookmark } from "../lib/storage";
+import { LANG_MAP } from "../data/languages";
+import VirtualKeyboard from "../components/VirtualKeyboard";
 
 const TONES = ["var(--c-gold)", "var(--c-blue)", "var(--c-green)", "var(--c-purple)", "var(--c-rose)"];
 
@@ -36,9 +38,11 @@ const SEARCH_CATEGORIES = [
 ];
 
 export default function LawSearch() {
-  const { tr } = useLang();
+  const { tr, lang } = useLang();
   const nav = useNavigate();
   const [q, setQ] = useState("");
+  const [kbOpen, setKbOpen] = useState(false);
+  const inputRef = useRef(null);
   const [act, setAct] = useState("");
   const [category, setCategory] = useState("");
   const [k, setK] = useState(4);
@@ -133,25 +137,48 @@ export default function LawSearch() {
 
         <form onSubmit={onSubmit} className="rise mt-5 space-y-3" style={{ animationDelay: "180ms" }}>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative flex-1">
-              <Search size={16} className="absolute left-3 top-3.5 text-accent" />
-              <input
-                className="input pl-10"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={tr(
-                  "Search legal topics (e.g. Fundamental Duties, Constitutional Remedies, Legal Aid)",
-                  "कानूनी विषय खोजें (जैसे मौलिक कर्तव्य, संवैधानिक उपचार, विधिक सहायता)",
-                  "ਕਾਨੂੰਨੀ ਵਿਸ਼ੇ ਖੋਜੋ (ਜਿਵੇਂ ਮੌਲਿਕ ਫ਼ਰਜ਼, ਸੰਵਿਧਾਨਕ ਉਪਾਅ, ਕਾਨੂੰਨੀ ਸਹਾਇਤਾ)"
-                )}
-                aria-label={tr("Search the laws", "कानून खोजें", "ਕਾਨੂੰਨ ਖੋਜੋ")}
-              />
+            <div className="relative flex-1 flex gap-2">
+              <div className="relative flex-1">
+                <Search size={16} className="absolute left-3 top-3.5 text-accent" />
+                <input
+                  ref={inputRef}
+                  dir={LANG_MAP[lang]?.dir || "ltr"}
+                  className="input pl-10"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={tr(
+                    "Search legal topics (e.g. Fundamental Duties, Constitutional Remedies, Legal Aid)",
+                    "कानूनी विषय खोजें (जैसे मौलिक कर्तव्य, संवैधानिक उपचार, विधिक सहायता)",
+                    "ਕਾਨੂੰਨੀ ਵਿਸ਼ੇ ਖੋਜੋ (ਜਿਵੇਂ ਮੌਲਿਕ ਫ਼ਰਜ਼, ਸੰਵਿਧਾਨਕ ਉਪਾਅ, ਕਾਨੂੰਨੀ ਸਹਾਇਤਾ)"
+                  )}
+                  aria-label={tr("Search the laws", "कानून खोजें", "ਕਾਨੂੰਨ ਖੋਜੋ")}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setKbOpen((v) => !v)}
+                className={"btn px-3 shrink-0 " + (kbOpen ? "btn-primary" : "btn-ghost border border-line")}
+                aria-pressed={kbOpen}
+                aria-label="Toggle virtual keyboard"
+                title="Virtual keyboard (13 Indian languages)"
+              >
+                <Keyboard size={17} />
+              </button>
             </div>
             <button type="submit" className="btn btn-primary" disabled={busy || !q.trim()}>
               {busy ? tr("Searching…", "खोज रहे हैं…", "ਖੋਜ ਰਹੇ ਹਾਂ…") : tr("Search corpus", "संग्रह खोजें", "ਸੰਗ੍ਰਹਿ ਖੋਜੋ")}
               <Search size={15} />
             </button>
           </div>
+          <VirtualKeyboard
+            open={kbOpen}
+            onClose={() => setKbOpen(false)}
+            lang={lang}
+            onInsert={(str) => setQ((prev) => prev + str)}
+            onBackspace={() => setQ((prev) => prev.slice(0, -1))}
+            onClear={() => setQ("")}
+            onSubmit={() => { if (q.trim() && !busy) { setKbOpen(false); run(); } }}
+          />
 
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span className="inline-flex items-center gap-1.5 font-semibold text-muted">
