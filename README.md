@@ -343,7 +343,7 @@ The application will be accessible at:
 
 ## 📊 Evaluation, Retrieval Benchmarks & Safety Testing
 
-The system includes a labelled evaluation benchmark (`backend/data/eval.csv`) measuring retrieval accuracy and refusal behaviour across 54 multi-domain legal queries:
+The system includes a labelled evaluation benchmark (`backend/data/eval.csv`) measuring retrieval accuracy and refusal behaviour across 45 evaluated in-scope legal queries (7 skipped) and 9 out-of-scope queries (latest run `backend/data/eval_results.json`, dated `2026-11-09`):
 
 ### Retrieval Performance Matrix
 
@@ -353,7 +353,7 @@ The system includes a labelled evaluation benchmark (`backend/data/eval.csv`) me
 | **Hit@3** | **86.7%** | Relevant provision present within the top 3 passages |
 | **Hit@5** | **86.7%** | Relevant provision present within the top 5 passages |
 | **Mean Reciprocal Rank (MRR)** | **0.867** | High-precision reciprocal rank score |
-| **Out-of-Scope Refusal Rate** | **8 / 9 (88.9%)** | Appropriate refusal for non-legal or out-of-jurisdiction queries |
+| **Out-of-Scope Refusal Rate** | **1 / 9 (11.1%)** | Needs tuning of `MAX_DIST` / lexical floor (re-run `evaluate.py` after changes) |
 
 ### Hit@3 Accuracy by Language
 

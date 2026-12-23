@@ -1,12 +1,9 @@
-// In-memory token storage (session resets on page refresh so user has to re-login)
+// Session persists across tab refreshes (sessionStorage), clears when tab closes
 let inMemoryToken = "";
-
-// Clear any stale persistent storage from previous versions
 try {
+  inMemoryToken = sessionStorage.getItem("ns-token") || "";
   localStorage.removeItem("ns-token");
   localStorage.removeItem("ns-user");
-  sessionStorage.removeItem("ns-token");
-  sessionStorage.removeItem("ns-user");
 } catch (_) {}
 
 const API_BASE = (import.meta.env && import.meta.env.VITE_API_URL) ? import.meta.env.VITE_API_URL.replace(/\/$/, "") : "";
@@ -17,6 +14,13 @@ export function getToken() {
 
 export function setToken(token) {
   inMemoryToken = token || "";
+  try {
+    if (inMemoryToken) {
+      sessionStorage.setItem("ns-token", inMemoryToken);
+    } else {
+      sessionStorage.removeItem("ns-token");
+    }
+  } catch (_) {}
 }
 
 function headers(extra, skipAuth) {
@@ -36,14 +40,14 @@ export async function getJSON(path) {
   return r.json();
 }
 
-export async function chat(question, lang) {
+export async function chat(question, lang, history = []) {
   // Questions from the Home page live preview are not saved to an account.
   const preview =
     typeof window !== "undefined" && window.location.pathname === "/";
   const r = await fetch(API_BASE + "/api/chat", {
     method: "POST",
     headers: headers({ "Content-Type": "application/json" }, preview),
-    body: JSON.stringify({ question, lang }),
+    body: JSON.stringify({ question, lang, history }),
   });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
@@ -108,9 +112,7 @@ export const analyzeDocumentFile = async (file, lang = "en") => {
 
   const res = await fetch(API_BASE + "/api/analyze-doc-file", {
     method: "POST",
-    headers: {
-      ...(localStorage.getItem("token") ? { Authorization: `Bearer ${localStorage.getItem("token")}` } : {}),
-    },
+    headers: headers(),
     body: formData,
   });
   if (!res.ok) {
@@ -124,17 +126,17 @@ export const submitContact = async (inquiry) => {
   try {
     return await post("/api/contact", inquiry);
   } catch (err) {
-    // Graceful fallback: ensure the citizen always gets a confirmed ticket even if backend is offline
-    const fallbackTicket = "NYA-2026-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+    // Do not pretend a failed inquiry was delivered to the server — clearly mark as offline draft
+    const draftRef = "LOCAL-" + Math.random().toString(36).substring(2, 6).toUpperCase();
     try {
       const list = JSON.parse(localStorage.getItem("ns_contact_inquiries") || "[]");
-      list.unshift({ ticket_id: fallbackTicket, ...inquiry, ts: Date.now() });
+      list.unshift({ ticket_id: draftRef, ...inquiry, ts: Date.now(), delivered: false });
       localStorage.setItem("ns_contact_inquiries", JSON.stringify(list.slice(0, 20)));
     } catch (_) {}
     return {
-      ok: true,
-      ticket_id: fallbackTicket,
-      message: "Inquiry recorded and queued for grievance dispatch.",
+      ok: false,
+      ticket_id: draftRef,
+      message: "Could not reach the server. Your inquiry was saved only on this device — please send via Gmail/email below.",
       timestamp: Date.now() / 1000,
       offline: true,
     };

@@ -164,7 +164,7 @@ function validateLegalDocument(text, filename = "") {
   }
 
   // Explicit non-legal / academic / student assignment check
-  const isAcademicOrMisc = /\b(assignment|curriculum|syllabus|semester|b\.tech|m\.tech|roll\s*no|uid\s*:\s*\d+|lovely professional university|course code|submitted by|supervision of|faculty supervisor|invention disclosure form|patent application title|annexure 3b|resume|curriculum vitae|homework|class test|practical file)\b/i.test(
+  const isAcademicOrMisc = /\b(university assignment|homework|class test|midterm exam|practical file|course code|faculty supervisor|curriculum vitae|laboratory assignment|semester\s+(?:i|ii|iii|iv|v|vi|vii|viii|\d)|syllabus|b\.tech|m\.tech|roll\s*no\.?|uid\s*:\s*\d+|invention disclosure form|patent application title)\b/i.test(
     combined
   );
 

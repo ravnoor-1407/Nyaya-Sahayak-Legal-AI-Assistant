@@ -1,12 +1,15 @@
 // NyayaSahayak Service Worker for Offline Citizen Empowerment
-const CACHE_NAME = "nyayasahayak-v1";
+const CACHE_NAME = "nyayasahayak-v2";
 const PRECACHE_ASSETS = [
   "/",
   "/index.html",
   "/offline.html",
   "/favicon.svg",
+  "/icon-192.png",
+  "/icon-512.png",
   "/manifest.webmanifest",
 ];
+const OFFLINE_CACHEABLE_API = ["/api/helplines", "/api/acts"];
 
 // Install: Pre-cache essential offline pages & emergency guides
 self.addEventListener("install", (event) => {
@@ -34,7 +37,7 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Fetch: Stale-While-Revalidate for application, fallback to offline.html if no network
+// Fetch: Stale-While-Revalidate for app shell + read-only helplines/acts; fallback to offline.html
 self.addEventListener("fetch", (event) => {
   const { request } = event;
 
@@ -42,9 +45,10 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+  const isCacheableApi = OFFLINE_CACHEABLE_API.some((p) => url.pathname === p);
 
-  // Skip caching for backend API POST/data calls to avoid stale dynamic responses
-  if (url.pathname.startsWith("/api/")) {
+  // Skip caching dynamic/authenticated API calls except static public reference lists
+  if (url.pathname.startsWith("/api/") && !isCacheableApi) {
     return;
   }
 

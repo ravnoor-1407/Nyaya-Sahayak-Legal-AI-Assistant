@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import threading
 import urllib.request
 from pathlib import Path
 from typing import Any, Callable, cast
@@ -10,6 +11,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from dotenv import load_dotenv
 
 from . import llm as _llm
+from .safety import scrub
 
 generate: Callable[[str], str] = cast(
     Callable[[str], str], cast(Any, _llm).generate)
@@ -218,9 +220,14 @@ def title_scores(q_en: str) -> dict[int, float]:
 
 # ---------- query translation (hi / pa -> English) with disk cache ----------
 CACHE_PATH = str(_DATA_DIR / "translation_cache.json")
+_TR_LOCK = threading.Lock()
+_TR_MAX = 1500
 _TR: dict[str, str] = {}
 try:
-    _TR.update(cast(dict[str, str], json.load(open(CACHE_PATH, encoding="utf-8"))))
+    with open(CACHE_PATH, encoding="utf-8") as _cf:
+        _loaded = json.load(_cf)
+        if isinstance(_loaded, dict):
+            _TR.update(cast(dict[str, str], _loaded))
 except Exception:
     pass
 
@@ -229,12 +236,28 @@ def _non_ascii(text: str) -> bool:
     return any(ord(ch) > 127 for ch in text)
 
 
+def _save_tr_cache() -> None:
+    tmp_path = CACHE_PATH + ".tmp"
+    with _TR_LOCK:
+        if len(_TR) > _TR_MAX:
+            for k in list(_TR.keys())[: len(_TR) - _TR_MAX]:
+                _TR.pop(k, None)
+        snapshot = dict(_TR)
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(snapshot, f, ensure_ascii=False)
+        os.replace(tmp_path, CACHE_PATH)
+    except Exception:
+        pass
+
+
 def to_english(text: str) -> str:
     # Translate Hindi/Punjabi legal questions to English before keyword matching.
     if not USE_TRANSLATE or not _non_ascii(text):
         return text
-    if text in _TR:
-        return _TR[text]
+    with _TR_LOCK:
+        if text in _TR:
+            return _TR[text]
     prompt = ("Translate this question about Indian law into a short English "
               "search query. Output ONLY the English text, nothing else.\n\n"
               + text)
@@ -243,12 +266,9 @@ def to_english(text: str) -> str:
         out = out.splitlines()[0][:300] if out else text
     except Exception:
         return text
-    _TR[text] = out
-    try:
-        with open(CACHE_PATH, "w", encoding="utf-8") as f:
-            json.dump(_TR, f, ensure_ascii=False)
-    except Exception:
-        pass
+    with _TR_LOCK:
+        _TR[text] = out
+    _save_tr_cache()
     return out
 
 
@@ -440,51 +460,117 @@ CONTEXT:
 QUESTION: {question}
 ANSWER:"""
 
+def _act_family(text: str) -> str:
+    """Normalize an act name or abbreviation into a canonical family key for citation auditing."""
+    t = text.lower()
+    if re.search(r"bharatiya nyaya|\bbns\b", t):
+        return "bns"
+    if re.search(r"nagarik suraksha|\bbnss\b", t):
+        return "bnss"
+    if re.search(r"bharatiya sakshya|\bbsa\b", t):
+        return "bsa"
+    if re.search(r"indian penal code|\bipc\b", t):
+        return "ipc"
+    if re.search(r"criminal procedure|\bcrpc\b", t):
+        return "crpc"
+    if re.search(r"constitution", t):
+        return "constitution"
+    if re.search(r"negotiable instruments|\bni act\b", t):
+        return "ni"
+    if re.search(r"consumer protection", t):
+        return "consumer"
+    if re.search(r"information technology|\bit act\b|\bit rules\b", t):
+        return "it"
+    if re.search(r"domestic violence|\bpwdva\b|\bdv act\b", t):
+        return "dv"
+    if re.search(r"right to information|\brti\b", t):
+        return "rti"
+    if re.search(r"motor vehicles|\bmv act\b", t):
+        return "mv"
+    if re.search(r"legal services authorities|\bnalsa\b", t):
+        return "lsa"
+    if re.search(r"indian contract|\bcontract act\b", t):
+        return "contract"
+    if re.search(r"civil procedure|\bcpc\b", t):
+        return "cpc"
+    if re.search(r"transfer of property|\btpa\b", t):
+        return "tpa"
+    if re.search(r"hindu marriage|\bhma\b", t):
+        return "hma"
+    if re.search(r"pocso|children from sexual", t):
+        return "pocso"
+    if re.search(r"posh|sexual harassment of women", t):
+        return "posh"
+    if re.search(r"supreme court", t):
+        return "sc"
+    return ""
+
+
 def audit_grounding(answer_text: str, sources: list[dict[str, Any]]) -> dict[str, Any]:
-    """Audit the generated response against retrieved statutory sources for hallucination detection."""
-    source_sections: set[str] = set()
+    """Audit generated citations against retrieved statutory sources using exact (act, section) matching."""
+    source_pairs: set[tuple[str, str]] = set()
+    source_bases: set[tuple[str, str]] = set()
+    source_secs_exact: set[str] = set()
+    source_secs_base: set[str] = set()
+
     for s in sources:
-        sec = s.get("section", "").upper()
-        if sec:
-            source_sections.add(sec)
-            base = re.sub(r"\(.*?\)", "", sec).strip()
+        fam = _act_family(str(s.get("act", "")))
+        sec = str(s.get("section", "")).upper().strip()
+        if not sec:
+            continue
+        base = re.sub(r"\(.*?\)", "", sec).strip()
+        source_secs_exact.add(sec)
+        if base:
+            source_secs_base.add(base)
+        if fam:
+            source_pairs.add((fam, sec))
             if base:
-                source_sections.add(base)
+                source_bases.add((fam, base))
 
-    # 1. Extract explicit Section / Article occurrences with their exact section identifiers
-    found_sections: dict[str, str] = {}
-
-    pattern = re.compile(
+    sec_pat = re.compile(
         r"(?:Section|Sec\.?|धारा|ਧਾਰਾ|Article|अनुच्छेद|ਅਨੁਛੇਦ)\s*(\d{1,3}[A-Za-z]?(?:\([A-Za-z0-9]+\))*)",
-        re.I
+        re.I,
     )
 
-    for m in pattern.finditer(answer_text):
-        sec_num = m.group(1).strip().upper()
-        # Avoid matching years like 2023, 1860, 1973
-        if not re.match(r"^(18|19|20)\d{2}$", sec_num):
-            found_sections[sec_num] = f"Section {sec_num}"
+    found: dict[tuple[str, str], str] = {}
 
-    # Also parse inside brackets like [Bharatiya Nyaya Sanhita, 2023 Section 318(4)]
-    bracket_cites = re.findall(r"\[([^\]]+)\]", answer_text)
-    for b in bracket_cites:
+    # 1. Prefer explicit bracket citations: [Bharatiya Nyaya Sanhita, 2023 Section 318(4)]
+    for b in re.findall(r"\[([^\]]+)\]", answer_text):
         cleaned = b.strip()
         if cleaned.lower().startswith("emergency"):
             continue
-        m = pattern.search(cleaned)
+        m = sec_pat.search(cleaned)
         if m:
             sec_num = m.group(1).strip().upper()
             if not re.match(r"^(18|19|20)\d{2}$", sec_num):
-                found_sections[sec_num] = f"Section {sec_num}"
+                fam = _act_family(cleaned)
+                label_txt = f"{fam.upper()} {sec_num}" if fam else f"Section {sec_num}"
+                found[(fam, sec_num)] = label_txt
+
+    # 2. Check inline Section/Article references not already captured in brackets
+    for m in sec_pat.finditer(answer_text):
+        sec_num = m.group(1).strip().upper()
+        if re.match(r"^(18|19|20)\d{2}$", sec_num):
+            continue
+        ctx_start = max(0, m.start() - 60)
+        ctx_end = min(len(answer_text), m.end() + 40)
+        fam = _act_family(answer_text[ctx_start:ctx_end])
+        already_matched = any(k_sec == sec_num for _, k_sec in found)
+        if not already_matched:
+            label_txt = f"{fam.upper()} {sec_num}" if fam else f"Section {sec_num}"
+            found[(fam, sec_num)] = label_txt
 
     verified: list[str] = []
     unverified: list[str] = []
 
-    for sec_num, display_name in found_sections.items():
+    for (fam, sec_num), display_name in found.items():
         base = re.sub(r"\(.*?\)", "", sec_num).strip()
-        if sec_num in source_sections or base in source_sections:
-            verified.append(display_name)
-        elif any(sec_num in s_sec or base in s_sec for s_sec in source_sections):
+        if fam:
+            ok = (fam, sec_num) in source_pairs or (fam, base) in source_bases
+        else:
+            # Strict exact/base match only (no substring matching like "3" inside "303")
+            ok = sec_num in source_secs_exact or base in source_secs_base
+        if ok:
             verified.append(display_name)
         else:
             unverified.append(display_name)
@@ -497,31 +583,74 @@ def audit_grounding(answer_text: str, sources: list[dict[str, Any]]) -> dict[str
         "verified_citations": sorted(verified),
         "unverified_citations": sorted(unverified),
         "grounding_score": score,
-        "is_hallucination_free": len(unverified) == 0
+        "is_hallucination_free": len(unverified) == 0,
     }
 
 
-# LLM answer generation flow
-def answer(question: str, lang: str = "en") -> tuple[str, list[dict[str, Any]], bool, dict[str, Any]]:
+def answer(
+    question: str,
+    lang: str = "en",
+    history: list[dict[str, str]] | None = None,
+) -> tuple[str, list[dict[str, Any]], bool, dict[str, Any]]:
     """Retrieve supporting chunks, generate a grounded answer, and audit sources for hallucination detection."""
+    safe_q = scrub(question)
     # Auto-detect language if question is written in Indic script and lang is default/en
-    hi_count = sum(1 for ch in question if "\u0900" <= ch <= "\u097f")
-    pa_count = sum(1 for ch in question if "\u0a00" <= ch <= "\u0a7f")
+    hi_count = sum(1 for ch in safe_q if "\u0900" <= ch <= "\u097f")
+    pa_count = sum(1 for ch in safe_q if "\u0a00" <= ch <= "\u0a7f")
     if (hi_count > 0 or pa_count > 0) and lang == "en":
         lang = "hi" if hi_count >= pa_count else "pa"
 
-    hits = retrieve(question, k=6)
+    # Combine last user turn briefly with current query when user asks short follow-up
+    retrieval_q = safe_q
+    if history and len(safe_q.split()) <= 10:
+        last_user = next(
+            (m.get("text", "") for m in reversed(history) if m.get("role") == "user" and m.get("text")),
+            "",
+        )
+        if last_user:
+            retrieval_q = f"{scrub(last_user)[:200]} {safe_q}"
+
+    hits = retrieve(retrieval_q, k=6)
     has_dense = any(h.get("has_dense", False) for h in hits)
-    if not hits or (has_dense and min(h["distance"] for h in hits) > MAX_DIST):
+    # Guard against out-of-scope queries even when running in lexical-only fallback mode
+    if not hits:
         return NOT_FOUND.get(lang, NOT_FOUND["en"]), [], False, {
             "total_citations": 0, "verified_citations": [], "unverified_citations": [],
             "grounding_score": 0.0, "is_hallucination_free": True
         }
+    if has_dense and min(h["distance"] for h in hits) > MAX_DIST:
+        return NOT_FOUND.get(lang, NOT_FOUND["en"]), [], False, {
+            "total_citations": 0, "verified_citations": [], "unverified_citations": [],
+            "grounding_score": 0.0, "is_hallucination_free": True
+        }
+    if not has_dense:
+        # Check TF-IDF lexical similarity floor when dense embeddings are unavailable
+        q_en_lex = to_english(retrieval_q)
+        qv = cast(Any, TFIDF).transform([q_en_lex])
+        top_sim = float(max((cast(Any, MATRIX) @ qv.T).toarray().ravel(), default=0.0))
+        if top_sim < 0.08:
+            return NOT_FOUND.get(lang, NOT_FOUND["en"]), [], False, {
+                "total_citations": 0, "verified_citations": [], "unverified_citations": [],
+                "grounding_score": 0.0, "is_hallucination_free": True
+            }
+
     context = "\n\n".join(
         "[" + label(h) + "] " + h["title"] + "\n" + h["text"][:1200]
         for h in hits)
+
+    hist_block = ""
+    if history:
+        turns = []
+        for m in history[-6:]:
+            role = "User" if m.get("role") == "user" else "Assistant"
+            txt = scrub(str(m.get("text", "")))[:400].strip()
+            if txt:
+                turns.append(f"{role}: {txt}")
+        if turns:
+            hist_block = "RECENT CONVERSATION:\n" + "\n".join(turns) + "\n\n"
+
     prompt = PROMPT.format(language=LANGS.get(lang, "English"),
-                           context=context, question=question)
+                           context=context, question=hist_block + safe_q)
     text = generate(prompt)
     sources: list[dict[str, Any]] = [{"label": label(h), "act": h["act"], "section": h["section"],
                 "unit": h["unit"], "title": h["title"],

@@ -15,8 +15,24 @@ from pydantic import BaseModel
 
 from . import rag, llm
 from .auth import db, router as auth_router, user_from_header
-import os
 from .safety import check_blocked, self_harm, danger_note, scrub  # type: ignore[reportUnknownVariableType]
+
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))  # 10 MB
+MAX_PDF_PAGES = 30
+_RATE_BUCKETS: dict[str, list[float]] = {}
+
+
+def _check_rate_limit(request: Request, scope: str, max_hits: int, window_s: int = 60) -> None:
+    fwd = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    ip = fwd or (request.client.host if request.client else "unknown")
+    key = f"{scope}:{ip}"
+    now = time.time()
+    hits = [t for t in _RATE_BUCKETS.get(key, []) if now - t < window_s]
+    if len(hits) >= max_hits:
+        _RATE_BUCKETS[key] = hits
+        raise HTTPException(status_code=429, detail="Too many requests. Please wait a moment and try again.")
+    hits.append(now)
+    _RATE_BUCKETS[key] = hits
 
 APP_DIR = Path(__file__).resolve().parent
 ROOT_DIR = APP_DIR.parent
@@ -40,30 +56,41 @@ HELPLINES: Any = _load_json(HELPLINES_PATH)
 EVAL_PATH = DATA_DIR / "eval_results.json"
 CLF: Any = joblib.load(DATA_DIR / "topic_clf.joblib") if (DATA_DIR / "topic_clf.joblib").exists() else None
 
+_DEFAULT_ORIGINS = [
+    "https://nyaya-sahayak-legal-ai-assistant.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+]
+_env_origins = os.getenv("ALLOWED_ORIGINS", "")
+ALLOWED_ORIGINS = [o.strip() for o in _env_origins.split(",") if o.strip()] or _DEFAULT_ORIGINS
+
 app = FastAPI(title="Justice Department Assistant API")
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r".*",
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+    expose_headers=[],
 )
 app.include_router(auth_router)
 
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    origin = request.headers.get("origin", "*")
+    print(f"[API ERROR] {request.method} {request.url.path}: {exc}")
+    origin = request.headers.get("origin", "")
+    headers: dict[str, str] = {}
+    if origin in ALLOWED_ORIGINS:
+        headers = {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
+        }
     return JSONResponse(
         status_code=500,
-        content={"detail": str(exc)},
-        headers={
-            "Access-Control-Allow-Origin": origin if origin != "null" else "*",
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Allow-Headers": "*",
-            "Access-Control-Allow-Methods": "*",
-        },
+        content={"detail": "Internal server error. Please try again later."},
+        headers=headers,
     )
 
 
@@ -85,6 +112,7 @@ def health() -> dict[str, str]:
 class ChatIn(BaseModel):
     question: str
     lang: str = "en"
+    history: list[dict[str, str]] = []
 
 
 class FeedbackIn(BaseModel):
@@ -120,18 +148,38 @@ def _log(user: dict[str, Any] | None, q: str, topic: str, lang: str,
                       (now, a, user["id"]))
 
 
+_HINGLISH_HI = re.compile(
+    r"\b(kya|kaise|karu|karun|kare|hoga|hai|hain|mera|meri|mere|mujhe|ne|nahi|"
+    r"nahin|sakhta|sakte|zamanat|thana|chori|dhokha|giraftari|bachav|kanoon|"
+    r"police\s+ne|fir\s+kaise|paisa|kiraya|makan\s+malik)\b",
+    re.I,
+)
+_HINGLISH_PA = re.compile(
+    r"\b(ki|kiven|karan|hona|tusi|mainu|menu|mera|sada|vich|nahi|nai|thana|"
+    r"zamanat|paise|kirayedar|giraftar|kanoon\s+ki)\b",
+    re.I,
+)
+
+
 def detect_query_lang(text: str, fallback: str = "en") -> str:
-    """Auto-detect language from question script (Devanagari -> hi, Gurmukhi -> pa).
-    If no Indic script is detected, falls back to the requested UI language."""
+    """Auto-detect language from script (Devanagari -> hi, Gurmukhi -> pa) or common Hinglish/Punglish markers."""
     hi_count = sum(1 for ch in text if "\u0900" <= ch <= "\u097f")
     pa_count = sum(1 for ch in text if "\u0a00" <= ch <= "\u0a7f")
     if hi_count > 0 or pa_count > 0:
         return "hi" if hi_count >= pa_count else "pa"
+    if fallback == "en":
+        hi_hits = len(_HINGLISH_HI.findall(text))
+        pa_hits = len(_HINGLISH_PA.findall(text))
+        if hi_hits >= 2 and hi_hits >= pa_hits:
+            return "hi"
+        if pa_hits >= 2:
+            return "pa"
     return fallback
 
 
 @app.post("/api/chat")
-def chat(body: ChatIn, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+def chat(body: ChatIn, request: Request, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    _check_rate_limit(request, "chat", max_hits=30, window_s=60)
     user: Any = user_from_header(authorization)
     q = body.question.strip()[:1000]
     requested_lang = body.lang if body.lang in ("en", "hi", "pa") else "en"
@@ -152,17 +200,20 @@ def chat(body: ChatIn, authorization: str | None = Header(default=None)) -> dict
         return {"answer": support, "sources": [], "answered": False,
                 "topic": "support", "lang": lang}
 
-    topic: str = cast(str, CLF.predict([q])[0]) if CLF else "general"
+    # Scrub PII before sending question to external LLM/embedding providers
+    q_safe = scrub(q)
+    topic: str = cast(str, CLF.predict([q_safe])[0]) if CLF else "general"
     audit: dict[str, Any] = {}
     try:
-        ans_tuple = rag.answer(q, lang)
+        ans_tuple = rag.answer(q_safe, lang, history=body.history[-6:] if body.history else None)
         if len(ans_tuple) >= 4:
             text, sources, ok, audit = ans_tuple[:4]
         else:
             text, sources, ok = ans_tuple[:3]
     except Exception as e:
+        print(f"[CHAT ERROR] {e}")
         return {"answer": "The AI service is busy. Please try again.",
-                "sources": [], "answered": False, "error": str(e)[:300], "lang": lang}
+                "sources": [], "answered": False, "lang": lang}
 
     note = danger_note(q, lang)
     if note:
@@ -222,7 +273,7 @@ def acts() -> list[dict[str, Any]]:
 @app.get("/api/acts/sections")
 def act_sections(act: str) -> list[dict[str, str]]:
     return [{"section": c["section"], "unit": c["unit"],
-             "title": c["title"], "text": c["text"][:900]}
+             "title": c["title"], "text": c["text"][:12000]}
             for c in CHUNKS if c["act"] == act]
 
 
@@ -297,8 +348,9 @@ def stats(authorization: str | None = Header(default=None)) -> dict[str, Any]:
 
 
 @app.post("/api/draft")
-def draft_doc(body: DraftIn) -> dict[str, Any]:
-    """Generate legally grounded formal drafts: Zero-FIR, Legal Notices, Bail Memo."""
+def draft_doc(body: DraftIn, request: Request) -> dict[str, Any]:
+    """Generate legally grounded formal drafts: Zero-FIR, Legal Notices, Tenant Refund Notice."""
+    _check_rate_limit(request, "draft", max_hits=15, window_s=60)
     dt = (body.doc_type or "fir").lower()
     inp = body.inputs or {}
     lang = body.lang if body.lang in ("en", "hi", "pa") else "en"
@@ -308,12 +360,14 @@ def draft_doc(body: DraftIn) -> dict[str, Any]:
     c_addr = inp.get("address") or "Residing within Territorial Jurisdiction"
     op_name = inp.get("accused_name") or inp.get("opposite_party") or "Accused / Opposite Party"
     incident_dt = inp.get("date") or inp.get("incident_date") or time.strftime("%d/%m/%Y")
+    cheque_dt = inp.get("cheque_date") or inp.get("date") or "[DATE OF CHEQUE]"
     incident_place = inp.get("location") or inp.get("place") or "Within Jurisdiction"
     desc = inp.get("description") or "Details of the legal grievance as stated herein."
-    amount = inp.get("amount") or inp.get("cheque_amount") or ""
-    chq_num = inp.get("cheque_number") or ""
-    bank = inp.get("bank_name") or ""
+    amount = inp.get("amount") or inp.get("cheque_amount") or "[AMOUNT]"
+    chq_num = inp.get("cheque_number") or "[CHEQUE NO.]"
+    bank = inp.get("bank_name") or "[BANK NAME]"
     police_stn = inp.get("police_station") or "Station House Officer, Concerned Police Station"
+    is_company = bool(re.search(r"\b(pvt|private|ltd|limited|llp|m/s|company|corp|inc|enterprises|firm)\b", op_name, re.I))
 
     # Build prompt for generative LLM
     prompt = f"""You are a senior Indian legal drafting advocate. Generate a formal, professional legal draft under current Indian law.
@@ -345,8 +399,9 @@ REQUIREMENTS:
 
     # Fallback template if LLM is offline or busy
     if dt == "cheque_notice":
+        sec_ref = "Section 138 read with Section 141" if is_company else "Section 138"
         draft_text = f"""LEGAL DEMAND NOTICE
-(UNDER SECTION 138 OF THE NEGOTIABLE INSTRUMENTS ACT, 1881)
+(UNDER {sec_ref.upper()} OF THE NEGOTIABLE INSTRUMENTS ACT, 1881)
 
 REGISTERED A.D. / SPEED POST
 Date: {time.strftime('%d/%m/%Y')}
@@ -366,18 +421,54 @@ Sir/Madam,
 
 Under instructions from and on behalf of my client {c_name}, I hereby serve upon you the following statutory notice:
 
-1. That in discharge of your legally enforceable debt and liability towards my client, you had issued Cheque bearing No. {chq_num} dated {incident_dt} for a sum of Rs. {amount}/- drawn on {bank}.
+1. That in discharge of your legally enforceable debt and liability towards my client, you had issued Cheque bearing No. {chq_num} dated {cheque_dt} for a sum of Rs. {amount}/- drawn on {bank}.
 2. That my client presented the said cheque for encashment through their bankers within the period of its validity.
-3. That the said cheque was returned unpaid and dishonoured by your bankers with the return memo stating reason 'Funds Insufficient' / 'Payment Stopped'.
-4. That the said dishonour of cheque clearly attracts criminal culpability under Section 138 read with Section 141 of the Negotiable Instruments Act, 1881.
+3. That the said cheque was returned unpaid and dishonoured by your bankers with the return memo stating reason 'Funds Insufficient' / 'Payment Stopped' (attach exact return memo date: [RETURN MEMO DATE]).
+4. That the said dishonour of cheque attracts criminal culpability under {sec_ref} of the Negotiable Instruments Act, 1881.
 5. {desc}
 
-NOW THEREFORE, I hereby call upon you to make the payment of the aforesaid cheque amount of Rs. {amount}/- (Rupees {amount} only) to my client within 15 (FIFTEEN) DAYS from the date of receipt of this notice, failing which my client shall be constrained to initiate criminal proceedings against you in the Competent Court of Judicial Magistrate under Section 138 of the Negotiable Instruments Act, 1881, at your sole cost and peril.
+NOW THEREFORE, I hereby call upon you to make the payment of the aforesaid cheque amount of Rs. {amount}/- to my client within 15 (FIFTEEN) DAYS from the date of receipt of this notice, failing which my client shall be constrained to initiate criminal proceedings against you in the Competent Court of Judicial Magistrate under Section 138 of the Negotiable Instruments Act, 1881, at your sole cost and peril.
 
 Copy retained for legal record.
 
 {c_name}
 (Complainant / Payee)"""
+    elif dt in ("tenant_notice", "rent_notice", "security_deposit"):
+        draft_text = f"""LEGAL DEMAND NOTICE FOR REFUND OF SECURITY DEPOSIT
+(UNDER APPLICABLE CONTRACT & TENANCY LAWS)
+
+REGISTERED A.D. / SPEED POST
+Date: {time.strftime('%d/%m/%Y')}
+
+TO,
+{op_name} (Landlord / Owner)
+{incident_place}
+
+FROM,
+{c_name} (Former Tenant)
+{c_addr}
+Contact: {c_contact}
+
+SUBJECT: DEMAND NOTICE FOR REFUND OF REFUNDABLE SECURITY DEPOSIT OF RS. {amount}/-
+
+Sir/Madam,
+
+I, {c_name}, hereby serve upon you this formal legal demand notice:
+
+1. That I occupied your rental premises situated at {incident_place} and peacefully vacated and handed over vacant possession on {incident_dt}, after clearing all agreed rent and utility dues.
+2. That at the commencement of the tenancy, I paid an interest-free refundable security deposit of Rs. {amount}/- subject to refund upon handing over vacant possession.
+3. Particulars & Facts: {desc}
+4. That despite repeated requests and lawful surrender of keys/possession, you have unlawfully withheld the refundable security deposit of Rs. {amount}/- without furnishing itemized proof of legitimate deductions.
+5. That retaining a refundable deposit without lawful justification constitutes breach of contract under the Indian Contract Act, 1872 and violates applicable state tenancy/rent control norms.
+
+NOW THEREFORE, you are hereby called upon to refund the full sum of Rs. {amount}/- (or provide itemized repair bills with the undisputed balance) within 15 (FIFTEEN) DAYS of receipt of this notice, failing which I shall initiate appropriate proceedings before the competent Rent Authority / Civil Court / Consumer Forum (as applicable) for recovery of the deposit along with interest and legal costs.
+
+Copy retained for record.
+
+Yours faithfully,
+
+{c_name}
+(Former Tenant)"""
     elif dt in ("consumer_notice", "consumer"):
         draft_text = f"""LEGAL NOTICE FOR DEFICIENCY IN SERVICE & UNFAIR TRADE PRACTICE
 (UNDER THE CONSUMER PROTECTION ACT, 2019)
@@ -464,12 +555,12 @@ def _validate_legal_document(text: str, filename: str = "") -> tuple[bool, str]:
     if len(text_clean) < 35:
         return False, "The document text is too brief to constitute an official legal notice, court summons, or contract."
 
-    # Explicit exclusion for academic papers, university assignments, curriculum, resumes, code
+    # Explicit exclusion for academic papers, university assignments, curriculum, resumes
     is_academic_or_misc = bool(re.search(
-        r"\b(assignment|curriculum|syllabus|semester|b\.tech|m\.tech|roll\s*no|uid\s*:\s*\d+|"
-        r"lovely professional university|course code|submitted by|supervision of|faculty supervisor|"
-        r"invention disclosure form|patent application title|annexure 3b|resume|curriculum vitae|"
-        r"homework|class test|midterm exam|practical file)\b",
+        r"\b(university assignment|homework|class test|midterm exam|practical file|"
+        r"course code|faculty supervisor|curriculum vitae|laboratory assignment|"
+        r"semester\s+(?:i|ii|iii|iv|v|vi|vii|viii|\d)|syllabus|b\.tech|m\.tech|"
+        r"roll\s*no\.?|uid\s*:\s*\d+|invention disclosure form|patent application title)\b",
         combined, re.I
     ))
 
@@ -527,12 +618,20 @@ def _perform_doc_analysis(text: str, lang: str = "en", filename: str = "") -> di
 
     # Deterministic heuristics for baseline safety/danger classification
     is_benign = bool(re.search(r"\b(receipt|no objection certificate|noc|clearance|satisfaction|full and final|settlement agreement|consent)\b", text_clean, re.I))
-    is_danger = bool(re.search(r"\b(warrant of arrest|summons to accused|notice of appearance|directed to appear|police station|cheque bounce|dishonour of cheque|forfeiture of deposit|criminal complaint|138|35\(3\)|eviction notice)\b", text_clean, re.I))
+    is_danger = bool(re.search(
+        r"\b(warrant of arrest|summons to accused|notice of appearance|directed to appear|"
+        r"police station|cheque bounce|dishonour of cheque|forfeiture of.*deposit|criminal complaint|"
+        r"section\s+138|sec\.?\s*138|138\s+(?:of\s+the\s+)?(?:ni|negotiable)|35\(3\)|eviction notice)\b",
+        text_clean, re.I
+    ))
+
+    # Scrub PII before sending document contents to external LLM
+    scrubbed_text = scrub(text_clean[:4000])
 
     # LLM Prompt with structured output format
     prompt = f"""You are a senior Indian legal analyst assessing a document for an ordinary citizen.
 Analyze the following formal legal document / notice / summons / agreement:
-\"\"\"{text_clean[:4000]}\"\"\"
+\"\"\"{scrubbed_text}\"\"\"
 
 Respond strictly in the following format:
 STATUS: [SAFE or DANGER]
@@ -595,38 +694,82 @@ Provide the text in {lang} language."""
     except Exception as e:
         print(f"[DOC ANALYZER] LLM error fallback: {e}")
 
-    # Deterministic fallback
-    has_138 = bool(re.search(r"138|cheque.*dishonour|dishonour.*cheque", text_clean, re.I))
+    # Deterministic fallback (localized EN/HI/PA)
+    has_138 = bool(re.search(r"section\s+138|sec\.?\s*138|138\s+(?:of\s+the\s+)?(?:ni|negotiable)|cheque.*dishonour|dishonour.*cheque", text_clean, re.I))
     has_bnss_notice = bool(re.search(r"notice of appearance|directed to appear|summons.*police|35\(3\)", text_clean, re.I))
-    
+
     if is_benign and not is_danger:
         is_safe = True
         risk_level = "LOW"
-        summary = "This document appears to be a standard acknowledgment, receipt, or no-objection certificate. It serves as legitimate proof of transaction or clearance without punitive threats."
-        risks = "- Danger / Red Flags Detected: None. No threats of arrest, prosecution, or financial forfeiture found.\n- Critical Deadlines: None. No statutory limitation clock is ticking.\n- Risk Severity: LOW. This is an informational or receipt document."
-        rights = "Standard civil law protections apply. You are entitled to keep this document as valid legal proof of payment or mutual agreement."
-        steps = "1. Verify that all personal details (name, amount, dates) are accurate.\n2. Save a digital copy and file the original safely for future tax or legal records.\n3. No urgent legal action or court appearance required."
+        if lang == "hi":
+            summary = "यह दस्तावेज़ एक सामान्य पावती, रसीद या अनापत्ति प्रमाणपत्र (NOC) प्रतीत होता है। इसमें किसी दंडात्मक खतरे का उल्लेख नहीं है।"
+            risks = "- खतरा / रेड फ्लैग: कोई नहीं। गिरफ्तारी, मुकदमे या ज़ब्ती की कोई धमकी नहीं।\n- समय सीमा: कोई नहीं।\n- जोखिम स्तर: कम (सुरक्षित दस्तावेज़)।"
+            rights = "सामान्य दीवानी कानून के तहत यह भुगतान या आपसी समझौते का वैध प्रमाण है।"
+            steps = "1. नाम, राशि और तारीखों की जांच करें।\n2. डिजिटल और मूल प्रति सुरक्षित रखें।\n3. किसी आपातकालीन कानूनी कार्रवाई की आवश्यकता नहीं।"
+        elif lang == "pa":
+            summary = "ਇਹ ਦਸਤਾਵੇਜ਼ ਇੱਕ ਆਮ ਰਸੀਦ ਜਾਂ NOC ਜਾਪਦਾ ਹੈ। ਇਸ ਵਿੱਚ ਕੋਈ ਗ੍ਰਿਫ਼ਤਾਰੀ ਜਾਂ ਸਜ਼ਾ ਦੀ ਧਮਕੀ ਨਹੀਂ ਹੈ।"
+            risks = "- ਖ਼ਤਰਾ / ਰੈੱਡ ਫਲੈਗ: ਕੋਈ ਨਹੀਂ।\n- ਸਮਾਂ ਸੀਮਾ: ਕੋਈ ਨਹੀਂ।\n- ਜੋਖਮ ਪੱਧਰ: ਘੱਟ (ਸੁਰੱਖਿਅਤ)।"
+            rights = "ਇਹ ਭੁਗਤਾਨ ਜਾਂ ਆਪਸੀ ਸਮਝੌਤੇ ਦਾ ਕਾਨੂੰਨੀ ਸਬੂਤ ਹੈ।"
+            steps = "1. ਨਾਮ, ਰਕਮ ਅਤੇ ਮਿਤੀ ਦੀ ਜਾਂਚ ਕਰੋ।\n2. ਅਸਲੀ ਅਤੇ ਡਿਜੀਟਲ ਕਾਪੀ ਸੁਰੱਖਿਅਤ ਰੱਖੋ।\n3. ਕਿਸੇ ਤੁਰੰਤ ਕਾਰਵਾਈ ਦੀ ਲੋੜ ਨਹੀਂ।"
+        else:
+            summary = "This document appears to be a standard acknowledgment, receipt, or no-objection certificate. It serves as legitimate proof of transaction or clearance without punitive threats."
+            risks = "- Danger / Red Flags Detected: None. No threats of arrest, prosecution, or financial forfeiture found.\n- Critical Deadlines: None. No statutory limitation clock is ticking.\n- Risk Severity: LOW. This is an informational or receipt document."
+            rights = "Standard civil law protections apply. You are entitled to keep this document as valid legal proof of payment or mutual agreement."
+            steps = "1. Verify that all personal details (name, amount, dates) are accurate.\n2. Save a digital copy and file the original safely for future tax or legal records.\n3. No urgent legal action or court appearance required."
     elif has_138:
         is_safe = False
         risk_level = "CRITICAL"
-        summary = "This document is a Statutory Legal Notice under Section 138 of the Negotiable Instruments Act, 1881 regarding dishonour of a cheque."
-        risks = "- Danger / Red Flags Detected: Threat of criminal complaint under Section 138 NI Act with up to 2 years imprisonment or fine up to double the cheque amount.\n- Critical Deadlines: CRITICAL: 15-day statutory cure window from the date of receipt. Failure to pay permits criminal court filing within 30 days thereafter.\n- Risk Severity: CRITICAL DANGER. Do not ignore this document under any circumstances."
-        rights = "You have the right to inspect bank return memos, verify if a legally enforceable debt actually existed, and raise defenses (e.g. stop payment for fraud or advance security cheque)."
-        steps = "1. Immediately check the date this notice was received (day 1 of 15 starts then).\n2. Consult an advocate to prepare a formal reply within 15 days.\n3. If amount is legitimately due, pay and obtain a signed written receipt/acknowledgment."
+        if lang == "hi":
+            summary = "यह चेक बाउंस से संबंधित नेगोशिएबल इंस्ट्रूमेंट्स एक्ट, 1881 की धारा 138 के तहत वैधानिक कानूनी नोटिस है।"
+            risks = "- खतरा / रेड फ्लैग: धारा 138 के तहत 2 साल तक की जेल या दोगुने जुर्माने का जोखिम।\n- समय सीमा: नोटिस मिलने की तारीख से 15 दिन में भुगतान आवश्यक; इसके बाद 30 दिनों में अदालत में केस हो सकता है।\n- जोखिम स्तर: अति गंभीर। इसे नज़रअंदाज़ न करें।"
+            rights = "आप बैंक रिटर्न मेमो की जांच कर सकते हैं और कानूनी देयता न होने का बचाव (जैसे सुरक्षा चेक या धोखाधड़ी) रख सकते हैं।"
+            steps = "1. नोटिस प्राप्ति की सही तारीख नोट करें (15 दिन वहीं से गिने जाते हैं)।\n2. 15 दिनों के भीतर वकील से औपचारिक उत्तर तैयार करवाएँ।\n3. यदि रकम वाजिब है तो भुगतान कर लिखित रसीद लें।"
+        elif lang == "pa":
+            summary = "ਇਹ ਚੈੱਕ ਬਾਊਂਸ ਬਾਰੇ NI ਐਕਟ ਦੀ ਧਾਰਾ 138 ਅਧੀਨ ਕਾਨੂੰਨੀ ਨੋਟਿਸ ਹੈ।"
+            risks = "- ਖ਼ਤਰਾ / ਰੈੱਡ ਫਲੈਗ: 2 ਸਾਲ ਦੀ ਕੈਦ ਜਾਂ ਦੁੱਗਣੇ ਜੁਰਮਾਨੇ ਦਾ ਖ਼ਤਰਾ।\n- ਸਮਾਂ ਸੀਮਾ: ਨੋਟਿਸ ਮਿਲਣ ਤੋਂ 15 ਦਿਨਾਂ ਵਿੱਚ ਭੁਗਤਾਨ ਕਰਨਾ ਜ਼ਰੂਰੀ।\n- ਜੋਖਮ ਪੱਧਰ: ਬਹੁਤ ਗੰਭੀਰ।"
+            rights = "ਤੁਸੀਂ ਬੈਂਕ ਰਿਟਰਨ ਮੈਮੋ ਦੀ ਜਾਂਚ ਕਰਕੇ ਕਾਨੂੰਨੀ ਬਚਾਓ ਕਰ ਸਕਦੇ ਹੋ।"
+            steps = "1. ਨੋਟਿਸ ਮਿਲਣ ਦੀ ਮਿਤੀ ਨੋਟ ਕਰੋ।\n2. 15 ਦਿਨਾਂ ਅੰਦਰ ਵਕੀਲ ਨਾਲ ਜਵਾਬ ਤਿਆਰ ਕਰੋ।\n3. ਜੇ ਰਕਮ ਬਕਾਇਆ ਹੈ ਤਾਂ ਭੁਗਤਾਨ ਕਰਕੇ ਰਸੀਦ ਲਓ।"
+        else:
+            summary = "This document is a Statutory Legal Notice under Section 138 of the Negotiable Instruments Act, 1881 regarding dishonour of a cheque."
+            risks = "- Danger / Red Flags Detected: Threat of criminal complaint under Section 138 NI Act with up to 2 years imprisonment or fine up to double the cheque amount.\n- Critical Deadlines: CRITICAL: 15-day statutory cure window from the date of receipt. Failure to pay permits criminal court filing within 30 days thereafter.\n- Risk Severity: CRITICAL DANGER. Do not ignore this document under any circumstances."
+            rights = "You have the right to inspect bank return memos, verify if a legally enforceable debt actually existed, and raise defenses (e.g. stop payment for fraud or advance security cheque)."
+            steps = "1. Immediately check the date this notice was received (day 1 of 15 starts then).\n2. Consult an advocate to prepare a formal reply within 15 days.\n3. If amount is legitimately due, pay and obtain a signed written receipt/acknowledgment."
     elif has_bnss_notice:
         is_safe = False
         risk_level = "HIGH"
-        summary = "This document is a formal Notice of Appearance issued by the Police under Section 35(3) of the Bharatiya Nagarik Suraksha Sanhita, 2023 (formerly Sec 41A CrPC)."
-        risks = "- Danger / Red Flags Detected: Formal police investigation. Failure to appear can lead to arrest with prior Magistrate permission under Section 35(5) BNSS.\n- Critical Deadlines: Strict date and time of appearance mentioned in the notice.\n- Risk Severity: HIGH DANGER. Immediate legal attention required."
-        rights = "Under Section 35(3) & 35(4) BNSS, as long as you comply with the notice and appear, police CANNOT arrest you without recorded reasons and Magistrate permission. You have the right to legal counsel under Article 22(1)."
-        steps = "1. Note the exact date, time, and police station mentioned.\n2. Do NOT evade the notice. Cooperate in the inquiry.\n3. Take a copy of the notice and get your attendance marked/signed by the investigating officer.\n4. Call 15100 for free legal aid if you cannot afford an advocate."
+        if lang == "hi":
+            summary = "यह बीएनएसएस, 2023 की धारा 35(3) (पूर्व में धारा 41A CrPC) के तहत पुलिस द्वारा जारी उपस्थिति नोटिस है।"
+            risks = "- खतरा / रेड फ्लैग: पुलिस जांच जारी है; अनुपस्थिति पर धारा 35(5) बीएनएसएस में मजिस्ट्रेट की अनुमति से गिरफ्तारी हो सकती है।\n- समय सीमा: नोटिस में दर्ज तारीख और समय।\n- जोखिम स्तर: उच्च खतरा।"
+            rights = "धारा 35(3)/(4) बीएनएसएस के अनुसार सहयोग करने पर पुलिस लिखित कारण बिना गिरफ्तार नहीं कर सकती। अनुच्छेद 22(1) के तहत वकील का अधिकार है।"
+            steps = "1. तारीख, समय और थाना नोट करें।\n2. नोटिस से बचें नहीं, सहयोग करें।\n3. उपस्थिति पर जांच अधिकारी से अपनी कॉपी पर हस्ताक्षर/रसीद लें।\n4. मुफ्त वकील के लिए 15100 पर कॉल करें।"
+        elif lang == "pa":
+            summary = "ਇਹ ਧਾਰਾ 35(3) ਬੀਐਨਐਸਐਸ, 2023 ਅਧੀਨ ਪੁਲਿਸ ਵੱਲੋਂ ਜਾਰੀ ਹਾਜ਼ਰੀ ਨੋਟਿਸ ਹੈ।"
+            risks = "- ਖ਼ਤਰਾ / ਰੈੱਡ ਫਲੈਗ: ਗੈਰ-ਹਾਜ਼ਰੀ 'ਤੇ ਧਾਰਾ 35(5) ਅਧੀਨ ਗ੍ਰਿਫ਼ਤਾਰੀ ਹੋ ਸਕਦੀ ਹੈ।\n- ਸਮਾਂ ਸੀਮਾ: ਨੋਟਿਸ ਵਿੱਚ ਦਰਜ ਮਿਤੀ ਅਤੇ ਸਮਾਂ।\n- ਜੋਖਮ ਪੱਧਰ: ਉੱਚ ਖ਼ਤਰਾ।"
+            rights = "ਸਹਿਯੋਗ ਕਰਨ 'ਤੇ ਪੁਲਿਸ ਬਿਨਾਂ ਲਿਖਤੀ ਕਾਰਨ ਗ੍ਰਿਫ਼ਤਾਰ ਨਹੀਂ ਕਰ ਸਕਦੀ। ਅਨੁਛੇਦ 22(1) ਅਧੀਨ ਵਕੀਲ ਦਾ ਅਧਿਕਾਰ ਹੈ।"
+            steps = "1. ਮਿਤੀ, ਸਮਾਂ ਅਤੇ ਥਾਣਾ ਨੋਟ ਕਰੋ।\n2. ਨੋਟਿਸ ਤੋਂ ਨਾ ਭੱਜੋ।\n3. ਹਾਜ਼ਰੀ 'ਤੇ ਆਪਣੀ ਕਾਪੀ ਉੱਤੇ ਅਫ਼ਸਰ ਦੇ ਦਸਤਖਤ ਲਓ।\n4. ਮੁਫ਼ਤ ਵਕੀਲ ਲਈ 15100 'ਤੇ ਕਾਲ ਕਰੋ।"
+        else:
+            summary = "This document is a formal Notice of Appearance issued by the Police under Section 35(3) of the Bharatiya Nagarik Suraksha Sanhita, 2023 (formerly Sec 41A CrPC)."
+            risks = "- Danger / Red Flags Detected: Formal police investigation. Failure to appear can lead to arrest with prior Magistrate permission under Section 35(5) BNSS.\n- Critical Deadlines: Strict date and time of appearance mentioned in the notice.\n- Risk Severity: HIGH DANGER. Immediate legal attention required."
+            rights = "Under Section 35(3) & 35(4) BNSS, as long as you comply with the notice and appear, police CANNOT arrest you without recorded reasons and Magistrate permission. You have the right to legal counsel under Article 22(1)."
+            steps = "1. Note the exact date, time, and police station mentioned.\n2. Do NOT evade the notice. Cooperate in the inquiry.\n3. Take a copy of the notice and get your attendance marked/signed by the investigating officer.\n4. Call 15100 for free legal aid if you cannot afford an advocate."
     else:
         is_safe = True
         risk_level = "LOW"
-        summary = "This document represents standard legal agreement terms, settlement, or formal correspondence. No coercive arrest summons, criminal complaint, or emergency court deadline was detected."
-        risks = "- Danger / Red Flags Detected: No imminent threat of police detention or criminal prosecution identified.\n- Critical Deadlines: Review any standard contractual notice periods.\n- Risk Severity: LOW / STANDARD."
-        rights = "Standard civil rights, contract law, and constitutional protections apply."
-        steps = "1. Review all terms carefully for your personal records.\n2. If this relates to an ongoing dispute, consult free legal aid at 15100.\n3. No emergency legal action required."
+        if lang == "hi":
+            summary = "यह एक सामान्य कानूनी अनुबंध या पत्राचार प्रतीत होता है। कोई तत्काल गिरफ्तारी वारंट या आपातकालीन न्यायालय सीमा नहीं मिली।"
+            risks = "- खतरा / रेड फ्लैग: कोई तत्काल पुलिस हिरासत या आपराधिक खतरा नहीं मिला।\n- समय सीमा: अनुबंध की नोटिस अवधि की समीक्षा करें।\n- जोखिम स्तर: कम / सामान्य।"
+            rights = "सामान्य दीवानी व अनुबंध कानून के संरक्षण लागू होते हैं।"
+            steps = "1. सभी शर्तों को ध्यान से पढ़ें।\n2. विवाद की स्थिति में NALSA हेल्पलाइन 15100 से संपर्क करें।\n3. किसी आपातकालीन कार्रवाई की आवश्यकता नहीं।"
+        elif lang == "pa":
+            summary = "ਇਹ ਇੱਕ ਆਮ ਕਾਨੂੰਨੀ ਇਕਰਾਰਨਾਮਾ ਜਾਂ ਚਿੱਠੀ ਜਾਪਦਾ ਹੈ। ਕੋਈ ਤੁਰੰਤ ਗ੍ਰਿਫ਼ਤਾਰੀ ਵਾਰੰਟ ਨਹੀਂ ਮਿਲਿਆ।"
+            risks = "- ਖ਼ਤਰਾ: ਕੋਈ ਤੁਰੰਤ ਫੌਜਦਾਰੀ ਖ਼ਤਰਾ ਨਹੀਂ।\n- ਸਮਾਂ ਸੀਮਾ: ਇਕਰਾਰਨਾਮੇ ਦੀ ਮਿਆਦ ਜਾਂਚੋ।\n- ਜੋਖਮ ਪੱਧਰ: ਘੱਟ।"
+            rights = "ਆਮ ਦੀਵਾਨੀ ਅਤੇ ਇਕਰਾਰਨਾਮਾ ਕਾਨੂੰਨ ਲਾਗੂ ਹਨ।"
+            steps = "1. ਸਾਰੀਆਂ ਸ਼ਰਤਾਂ ਧਿਆਨ ਨਾਲ ਪੜ੍ਹੋ।\n2. ਵਿਵਾਦ ਹੋਣ 'ਤੇ 15100 'ਤੇ ਕਾਲ ਕਰੋ।"
+        else:
+            summary = "This document represents standard legal agreement terms, settlement, or formal correspondence. No coercive arrest summons, criminal complaint, or emergency court deadline was detected."
+            risks = "- Danger / Red Flags Detected: No imminent threat of police detention or criminal prosecution identified.\n- Critical Deadlines: Review any standard contractual notice periods.\n- Risk Severity: LOW / STANDARD."
+            rights = "Standard civil rights, contract law, and constitutional protections apply."
+            steps = "1. Review all terms carefully for your personal records.\n2. If this relates to an ongoing dispute, consult free legal aid at 15100.\n3. No emergency legal action required."
 
     fallback_analysis = f"""### 1. Executive Summary (In Plain Words)
 {summary}
@@ -654,21 +797,26 @@ Provide the text in {lang} language."""
 
 
 @app.post("/api/analyze-doc")
-def analyze_document(body: AnalyzeDocIn) -> dict[str, Any]:
+def analyze_document(body: AnalyzeDocIn, request: Request) -> dict[str, Any]:
     """Scan and summarize legal documents, contracts, summons, and notices with risk ratings."""
-    text = (body.text or "").strip()
+    _check_rate_limit(request, "analyze", max_hits=15, window_s=60)
+    text = (body.text or "").strip()[:20000]
     lang = body.lang if body.lang in ("en", "hi", "pa") else "en"
     return _perform_doc_analysis(text, lang)
 
 
 @app.post("/api/analyze-doc-file")
 async def analyze_document_file(
+    request: Request,
     file: UploadFile = File(...),
     lang: str = Form("en"),
 ) -> dict[str, Any]:
     """Extract text from uploaded legal file (.pdf, .docx, .txt, .jpg, .jpeg, .png, .webp) and analyze risks."""
+    _check_rate_limit(request, "analyze_file", max_hits=10, window_s=60)
     filename = (file.filename or "").lower()
-    content_bytes = await file.read()
+    content_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File too large. Maximum allowed size is 10 MB.")
     extracted_text = ""
 
     IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".jfif", ".bmp")
@@ -682,7 +830,7 @@ async def analyze_document_file(
         import pypdf
         try:
             reader = pypdf.PdfReader(io.BytesIO(content_bytes))
-            extracted_text = "\n".join([page.extract_text() or "" for page in reader.pages])
+            extracted_text = "\n".join([page.extract_text() or "" for page in reader.pages[:MAX_PDF_PAGES]])
         except Exception as e:
             return {"error": f"Failed to parse PDF document: {e}", "analyzed": False, "is_legal_document": False}
     elif filename.endswith(".docx"):
@@ -778,7 +926,8 @@ class ContactInquiry(BaseModel):
 
 
 @app.post("/api/contact")
-def submit_contact(req: ContactInquiry) -> dict[str, Any]:
+def submit_contact(req: ContactInquiry, request: Request) -> dict[str, Any]:
+    _check_rate_limit(request, "contact", max_hits=10, window_s=60)
     name = req.name.strip()
     email = req.email.strip()
     msg = req.message.strip()
@@ -804,7 +953,8 @@ def submit_contact(req: ContactInquiry) -> dict[str, Any]:
         conn.commit()
         conn.close()
     except Exception as e:
-        print(f"Notice: database log error: {e}")
+        print(f"[CONTACT DB ERROR] {e}")
+        raise HTTPException(status_code=500, detail="Could not save inquiry. Please retry or email directly.")
 
     return {
         "ok": True,

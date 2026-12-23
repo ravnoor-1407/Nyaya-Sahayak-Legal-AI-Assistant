@@ -100,7 +100,8 @@ export default function Contact() {
         message: msg.trim(),
       });
       setResult({
-        ticket_id: res.ticket_id || "NYA-2026-" + Math.random().toString(36).substring(2, 6).toUpperCase(),
+        ticket_id: res.ticket_id,
+        offline: Boolean(res.offline),
         name: name.trim(),
         email: email.trim(),
         topic: TOPICS[topic][0],
@@ -108,10 +109,9 @@ export default function Contact() {
         date: new Date().toLocaleString(),
       });
     } catch (_) {
-      // Guaranteed fallback ticket so citizen is always serviced
-      const fallbackTicket = "NYA-2026-" + Math.random().toString(36).substring(2, 6).toUpperCase();
       setResult({
-        ticket_id: fallbackTicket,
+        ticket_id: "LOCAL-" + Math.random().toString(36).substring(2, 6).toUpperCase(),
+        offline: true,
         name: name.trim(),
         email: email.trim(),
         topic: TOPICS[topic][0],
@@ -186,27 +186,51 @@ export default function Contact() {
         {/* Left Column: Form or Success State (7 cols) */}
         <div className="lg:col-span-7">
           {result ? (
-            /* SUCCESS CONFIRMATION STATE */
+            /* SUBMISSION CONFIRMATION / OFFLINE DRAFT STATE */
             <div className="card card-accent card-raised p-6 sm:p-8 space-y-6 animate-fadeIn">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <CheckCircle2 size={26} />
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                  result.offline
+                    ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
+                    : "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                }`}>
+                  {result.offline ? <AlertTriangle size={26} /> : <CheckCircle2 size={26} />}
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                    {tr("Submission Confirmed", "प्रस्तुति स्वीकृत", "ਪ੍ਰਸਤੁਤੀ ਸਵੀਕਾਰ")}
+                  <span className={`text-[11px] font-bold uppercase tracking-wider ${
+                    result.offline
+                      ? "text-amber-700 dark:text-amber-300"
+                      : "text-emerald-700 dark:text-emerald-300"
+                  }`}>
+                    {result.offline
+                      ? tr("Not Delivered — Saved Locally", "भेजा नहीं गया — केवल इस डिवाइस पर सहेजा गया", "ਭੇਜਿਆ ਨਹੀਂ ਗਿਆ — ਸਿਰਫ਼ ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਸੁਰੱਖਿਅਤ")
+                      : tr("Submission Confirmed", "प्रस्तुति स्वीकृत", "ਪ੍ਰਸਤੁਤੀ ਸਵੀਕਾਰ")}
                   </span>
                   <h2 className="text-xl sm:text-2xl font-bold font-display text-ink">
-                    {tr("Inquiry Successfully Registered", "आपकी पूछताछ सफलतापूर्वक दर्ज हुई", "ਤੁਹਾਡੀ ਪੁੱਛਗਿੱਛ ਸਫਲਤਾਪੂਰਵਕ ਦਰਜ ਹੋਈ")}
+                    {result.offline
+                      ? tr("Server Unreachable — Please Send via Email", "सर्वर उपलब्ध नहीं — कृपया ईमेल से भेजें", "ਸਰਵਰ ਉਪਲਬਧ ਨਹੀਂ — ਕਿਰਪਾ ਕਰਕੇ ਈਮੇਲ ਰਾਹੀਂ ਭੇਜੋ")
+                      : tr("Inquiry Successfully Registered", "आपकी पूछताछ सफलतापूर्वक दर्ज हुई", "ਤੁਹਾਡੀ ਪੁੱਛਗਿੱਛ ਸਫਲਤਾਪੂਰਵਕ ਦਰਜ ਹੋਈ")}
                   </h2>
                 </div>
               </div>
+
+              {result.offline && (
+                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border-2 border-amber-500/60 text-xs text-amber-950 dark:text-amber-100 font-medium leading-relaxed">
+                  {tr(
+                    "Our backend server could not be reached, so this message has NOT been sent to the NyayaSahayak team yet. Please click 'Open in Gmail' below to send it directly, or dial 15100 for urgent legal aid.",
+                    "सर्वर से संपर्क नहीं हो सका, इसलिए आपका संदेश अभी टीम को नहीं पहुँचा है। कृपया नीचे 'Gmail में खोलें' बटन से सीधे ईमेल भेजें, या तत्काल विधिक सहायता के लिए 15100 पर कॉल करें।",
+                    "ਸਰਵਰ ਨਾਲ ਸੰਪਰਕ ਨਹੀਂ ਹੋ ਸਕਿਆ, ਇਸ ਲਈ ਇਹ ਸੁਨੇਹਾ ਅਜੇ ਟੀਮ ਨੂੰ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਹੇਠਾਂ Gmail ਰਾਹੀਂ ਭੇਜੋ ਜਾਂ 15100 'ਤੇ ਕਾਲ ਕਰੋ।"
+                  )}
+                </div>
+              )}
 
               {/* Grievance Ticket Badge */}
               <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-400 dark:border-amber-600/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="text-[11px] font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider">
-                    {tr("Official Grievance Ticket Number", "आधिकारिक शिकायत टिकट संख्या", "ਅਧਿਕਾਰਤ ਸ਼ਿਕਾਇਤ ਟਿਕਟ ਨੰਬਰ")}
+                    {result.offline
+                      ? tr("Local Draft Reference (Not Submitted)", "स्थानीय ड्राफ्ट संदर्भ (जमा नहीं हुआ)", "ਸਥਾਨਕ ਡਰਾਫਟ ਹਵਾਲਾ (ਜਮ੍ਹਾਂ ਨਹੀਂ ਹੋਇਆ)")
+                      : tr("Official Grievance Ticket Number", "आधिकारिक शिकायत टिकट संख्या", "ਅਧਿਕਾਰਤ ਸ਼ਿਕਾਇਤ ਟਿਕਟ ਨੰਬਰ")}
                   </div>
                   <div className="text-xl font-mono font-extrabold text-amber-950 dark:text-amber-100 tracking-wide mt-0.5">
                     {result.ticket_id}

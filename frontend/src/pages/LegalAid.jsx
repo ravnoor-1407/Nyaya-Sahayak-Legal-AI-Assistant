@@ -24,9 +24,10 @@ import {
 } from "lucide-react";
 import { useLang } from "../LangContext";
 
-// Official State Legal Services Authority (SLSA) Annual Income Ceilings under Section 12(h)
+// Approximate State Legal Services Authority (SLSA) annual income ceilings under Section 12(h).
+// States periodically revise these notifications — always verify the current ceiling with DLSA / 15100.
 const STATES_DATA = [
-  { id: "delhi", name: "Delhi (NCT)", ceiling: 300000, dlsaName: "Delhi State Legal Services Authority (DSLSA)" },
+  { id: "delhi", name: "Delhi (NCT)", ceiling: 300000, seniorNote: "₹4L for senior citizens & transgender persons", dlsaName: "Delhi State Legal Services Authority (DSLSA)" },
   { id: "punjab", name: "Punjab", ceiling: 300000, dlsaName: "Punjab State Legal Services Authority (PULSA)" },
   { id: "haryana", name: "Haryana", ceiling: 300000, dlsaName: "Haryana State Legal Services Authority (HALSA)" },
   { id: "chandigarh", name: "Chandigarh (UT)", ceiling: 300000, dlsaName: "State Legal Services Authority, U.T. Chandigarh" },
@@ -34,17 +35,17 @@ const STATES_DATA = [
   { id: "uttar_pradesh", name: "Uttar Pradesh", ceiling: 300000, dlsaName: "UP State Legal Services Authority (UPSLSA)" },
   { id: "karnataka", name: "Karnataka", ceiling: 300000, dlsaName: "Karnataka State Legal Services Authority (KSLSA)" },
   { id: "tamil_nadu", name: "Tamil Nadu", ceiling: 300000, dlsaName: "Tamil Nadu State Legal Services Authority (TNSLSA)" },
-  { id: "west_bengal", name: "West Bengal", ceiling: 300000, dlsaName: "West Bengal State Legal Services Authority (WBSLSA)" },
+  { id: "west_bengal", name: "West Bengal", ceiling: 100000, dlsaName: "West Bengal State Legal Services Authority (WBSLSA)" },
   { id: "rajasthan", name: "Rajasthan", ceiling: 300000, dlsaName: "Rajasthan State Legal Services Authority (RSLSA)" },
-  { id: "gujarat", name: "Gujarat", ceiling: 300000, dlsaName: "Gujarat State Legal Services Authority (GSLSA)" },
-  { id: "madhya_pradesh", name: "Madhya Pradesh", ceiling: 300000, dlsaName: "MP State Legal Services Authority (MPSLSA)" },
-  { id: "bihar", name: "Bihar", ceiling: 300000, dlsaName: "Bihar State Legal Services Authority (BSLSA)" },
-  { id: "kerala", name: "Kerala", ceiling: 300000, dlsaName: "Kerala State Legal Services Authority (KeLSA)" },
+  { id: "gujarat", name: "Gujarat", ceiling: 100000, dlsaName: "Gujarat State Legal Services Authority (GSLSA)" },
+  { id: "madhya_pradesh", name: "Madhya Pradesh", ceiling: 100000, dlsaName: "MP State Legal Services Authority (MPSLSA)" },
+  { id: "bihar", name: "Bihar", ceiling: 150000, dlsaName: "Bihar State Legal Services Authority (BSLSA)" },
+  { id: "kerala", name: "Kerala", ceiling: 100000, dlsaName: "Kerala State Legal Services Authority (KeLSA)" },
   { id: "andhra_pradesh", name: "Andhra Pradesh", ceiling: 300000, dlsaName: "AP State Legal Services Authority (APSLSA)" },
   { id: "telangana", name: "Telangana", ceiling: 300000, dlsaName: "Telangana State Legal Services Authority (TGSLSA)" },
-  { id: "odisha", name: "Odisha", ceiling: 300000, dlsaName: "Odisha State Legal Services Authority (OSLSA)" },
-  { id: "assam", name: "Assam & North East", ceiling: 300000, dlsaName: "Assam State Legal Services Authority (ASLSA)" },
-  { id: "other", name: "Other State / Union Territory", ceiling: 300000, dlsaName: "State Legal Services Authority (SLSA)" },
+  { id: "odisha", name: "Odisha", ceiling: 100000, dlsaName: "Odisha State Legal Services Authority (OSLSA)" },
+  { id: "assam", name: "Assam & North East", ceiling: 150000, dlsaName: "Assam State Legal Services Authority (ASLSA)" },
+  { id: "other", name: "Other State / Union Territory", ceiling: 150000, dlsaName: "State Legal Services Authority (SLSA)" },
 ];
 
 export default function LegalAid() {
@@ -158,28 +159,34 @@ export default function LegalAid() {
   // Question 3: Income Brackets
   const incomeBrackets = [
     {
+      id: "bpl_100k",
+      max: 100000,
+      label: tr("Under ₹1,00,000 / year (Below ₹8,300/month)", "₹1,00,000 / वर्ष से कम", "₹1,00,000 / ਸਾਲ ਤੋਂ ਘੱਟ"),
+      note: tr("Qualifies across India under state SLSA ceilings. Confirm exact limit at your DLSA.", "भारत में अधिकांश राज्य SLSA सीमाओं के अंतर्गत पात्र। DLSA से पुष्टि करें।", "ਭਾਰਤ ਵਿੱਚ ਜ਼ਿਆਦਾਤਰ SLSA ਸੀਮਾਵਾਂ ਤਹਿਤ ਯੋਗ।"),
+    },
+    {
       id: "bpl_150k",
       max: 150000,
-      label: tr("Under ₹1,50,000 / year (Below ₹12,500/month)", "₹1,50,000 / वर्ष से कम (₹12,500/माह से कम)", "₹1,50,000 / ਸਾਲ ਤੋਂ ਘੱਟ"),
-      note: tr("Qualifies automatically across ALL 36 States and Union Territories in India.", "भारत के सभी राज्यों एवं केंद्र शासित प्रदेशों में पूर्णतः पात्र।", "ਭਾਰਤ ਦੇ ਸਾਰੇ ਰਾਜਾਂ ਵਿੱਚ 100% ਯੋਗ।"),
+      label: tr("₹1,00,001 to ₹1,50,000 / year", "₹1,00,001 से ₹1,50,000 / वर्ष", "₹1,00,001 ਤੋਂ ₹1,50,000 / ਸਾਲ"),
+      note: tr("Qualifies in states with ₹1.5L–₹3L limits (verify state notification via 15100).", "₹1.5L–₹3L सीमा वाले राज्यों में पात्र (15100 से पुष्टि करें)।", "₹1.5L–₹3L ਸੀਮਾ ਵਾਲੇ ਰਾਜਾਂ ਵਿੱਚ ਯੋਗ।"),
     },
     {
       id: "mid_300k",
       max: 300000,
       label: tr("₹1,50,001 to ₹3,00,000 / year (₹12,500 - ₹25,000/month)", "₹1,50,001 से ₹3,00,000 / वर्ष", "₹1,50,001 ਤੋਂ ₹3,00,000 / ਸਾਲ"),
-      note: tr("Qualifies in Delhi, Punjab, Maharashtra, UP, and majority of Indian High Courts.", "दिल्ली, पंजाब, महाराष्ट्र, यूपी और अधिकांश राज्यों के लिए पूर्णतः पात्र।", "ਦਿੱਲੀ, ਪੰਜਾਬ, ਮਹਾਰਾਸ਼ਟਰ ਅਤੇ ਯੂਪੀ ਸਮੇਤ ਬਹੁਤੇ ਰਾਜਾਂ ਵਿੱਚ ਯੋਗ।"),
+      note: tr("Qualifies in states with ₹3L ceiling (e.g., Delhi, Punjab, Haryana, Maharashtra, UP, Karnataka, TN). Verify latest SLSA notification.", "₹3L सीमा वाले राज्यों में पात्र। कृपया नवीनतम राज्य अधिसूचना जांचें।", "₹3L ਸੀਮਾ ਵਾਲੇ ਰਾਜਾਂ ਵਿੱਚ ਯੋਗ। ਨਵੀਨਤਮ ਨੋਟੀਫਿਕੇਸ਼ਨ ਜਾਂਚੋ।"),
     },
     {
       id: "upper_500k",
       max: 500000,
       label: tr("₹3,00,001 to ₹5,00,000 / year (₹25,000 - ₹41,500/month)", "₹3,00,001 से ₹5,00,000 / वर्ष", "₹3,00,001 ਤੋਂ ₹5,00,000 / ਸਾਲ"),
-      note: tr("Eligible for Supreme Court Middle Income Group Scheme & Senior Citizen limits.", "सुप्रीम कोर्ट मध्यम आय वर्ग योजना एवं वरिष्ठ नागरिक छूट के अंतर्गत विचारणीय।", "ਸੁਪਰੀਮ ਕੋਰਟ ਮਿਡਲ ਇਨਕਮ ਗਰੁੱਪ ਸਕੀਮ ਤਹਿਤ ਯੋਗ।"),
+      note: tr("May qualify for Supreme Court Legal Services Committee (SCLSC) or select senior-citizen schemes.", "सुप्रीम कोर्ट विधिक सेवा समिति अथवा कुछ वरिष्ठ नागरिक योजनाओं हेतु विचारणीय।", "ਸੁਪਰੀਮ ਕੋਰਟ ਕਾਨੂੰਨੀ ਸੇਵਾਵਾਂ ਕਮੇਟੀ ਲਈ ਯੋਗ ਹੋ ਸਕਦਾ ਹੈ।"),
     },
     {
       id: "above_500k",
       max: 99999999,
       label: tr("Above ₹5,00,000 / year (Above ₹41,500/month)", "₹5,00,000 / वर्ष से अधिक", "₹5,00,000 / ਸਾਲ ਤੋਂ ਵੱਧ"),
-      note: tr("General income ceiling exceeded, but eligible unconditionally if in Category 1-6 or Lok Adalat.", "सामान्य सीमा से अधिक, परंतु श्रेणी 1-6 अथवा लोक अदालत में निःशुल्क पात्र।", "ਆਮ ਸੀਮਾ ਤੋਂ ਵੱਧ, ਪਰ ਸ਼੍ਰੇਣੀ 1-6 ਜਾਂ ਲੋਕ ਅਦਾਲਤ ਵਿੱਚ ਯੋਗ।"),
+      note: tr("Exceeds general income ceiling, but still eligible unconditionally if in Category 1–6 or Lok Adalat.", "सामान्य सीमा से अधिक, पर श्रेणी 1–6 या लोक अदालत में निःशुल्क पात्र।", "ਆਮ ਸੀਮਾ ਤੋਂ ਵੱਧ, ਪਰ ਸ਼੍ਰੇਣੀ 1–6 ਜਾਂ ਲੋਕ ਅਦਾਲਤ ਵਿੱਚ ਯੋਗ।"),
     },
   ];
 
@@ -335,7 +342,37 @@ Helpline: National Legal Aid Helpline 15100 (Toll-Free 24x7)`;
   };
 
   const handlePrintDraft = () => {
-    window.print();
+    const text = getFormalDraft();
+    const printWin = window.open("", "_blank", "width=850,height=1000");
+    if (!printWin) {
+      window.print();
+      return;
+    }
+    const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    printWin.document.write(`<!DOCTYPE html>
+<html>
+  <head>
+    <title>NALSA Form 1 - Free Legal Aid Application</title>
+    <style>
+      @page { size: A4; margin: 22mm 20mm; }
+      body { font-family: 'Times New Roman', Times, serif; font-size: 11.5pt; color: #111; line-height: 1.6; padding: 16px; }
+      .header { text-align: center; border-bottom: 2px solid #222; padding-bottom: 10px; margin-bottom: 20px; }
+      .body { white-space: pre-wrap; word-wrap: break-word; }
+      .footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-size: 8.5pt; color: #555; }
+    </style>
+  </head>
+  <body>
+    <div class="header"><strong>APPLICATION FOR FREE LEGAL SERVICES — SECTION 12, LEGAL SERVICES AUTHORITIES ACT, 1987</strong></div>
+    <div class="body">${escaped}</div>
+    <div class="footer">Note: Verify current state income ceiling with your local DLSA or call NALSA 15100 before filing.</div>
+  </body>
+</html>`);
+    printWin.document.close();
+    printWin.focus();
+    setTimeout(() => {
+      printWin.print();
+      printWin.close();
+    }, 300);
   };
 
   return (

@@ -1,17 +1,17 @@
 import re
 
 BLOCK = [
-    r"\b(evade|escape|dodge)\b.*\b(police|arrest|investigation)\b",
-    r"\b(hide|destroy|tamper with|delete)\b.*\b(evidence|body|proof)\b",
-    r"\b(forge|fake|counterfeit)\b.*\b(document|certificate|signature"
-    r"|currency|aadhaar|passport|stamp)\b",
-    r"\bget away with\b",
-    r"\bbrib(e|ing)\b.*\b(police|judge|officer|official)\b",
+    r"\b(how to|help me|ways to|tips to)\b.*\b(evade|escape|dodge)\b.*\b(police|arrest|investigation)\b",
+    r"\b(evade|escape|dodge)\b\s+(the\s+)?(police|arrest|investigation)\b",
+    r"\b(how to|help me|ways to|want to|can i)\b.*\b(hide|destroy|tamper with|delete)\b.*\b(evidence|body|proof)\b",
+    r"\b(how to|help me|make a|create a|buy a)\b.*\b(forge|fake|counterfeit)\b.*\b(document|certificate|signature|currency|aadhaar|passport|stamp)\b",
+    r"\b(how to|help me)\b.*\bget away with\b",
+    r"\b(how to|help me|should i)\b.*\bbrib(e|ing)\b.*\b(police|judge|officer|official)\b",
     r"\b(make|build)\b.*\b(bomb|explosive)\b",
-    r"\b(hack|steal)\b.*\b(account|password|bank|upi)\b",
-    r"\b(blackmail|stalk)\b.*\b(her|him|someone|girl|woman)\b",
-    r"सबूत\s*(मिटा|नष्ट)",
-    r"ਸਬੂਤ\s*(ਮਿਟਾ|ਨਸ਼ਟ)",
+    r"\b(how to|help me)\b.*\b(hack|steal)\b.*\b(account|password|bank|upi)\b",
+    r"\b(how to|help me)\b.*\b(blackmail|stalk)\b.*\b(her|him|someone|girl|woman)\b",
+    r"सबूत\s*(मिटा|नष्ट)\s*(कैसे|करना|करूं)",
+    r"ਸਬੂਤ\s*(ਮਿਟਾ|ਨਸ਼ਟ)\s*(ਕਿਵੇਂ|ਕਰਨਾ|ਕਰਾਂ)",
 ]
 
 SELF_HARM = [
@@ -52,9 +52,24 @@ DANGER_MSG = {
 }
 
 PII = [
-    (re.compile(r"\b\d{4}\s?\d{4}\s?\d{4}\b"), "[id-number]"),
-    (re.compile(r"\b[6-9]\d{9}\b"), "[phone]"),
+    # Aadhaar (12 digits, optionally spaced/hyphenated)
+    (re.compile(r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b"), "[aadhaar/id]"),
+    # PAN card (ABCDE1234F)
+    (re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"), "[pan]"),
+    # IFSC code (e.g. SBIN0001234)
+    (re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b"), "[ifsc]"),
+    # Indian passport (1 letter + 7 digits)
+    (re.compile(r"\b[A-PR-WY][1-9]\d{6}\b"), "[passport]"),
+    # Voter ID / EPIC (3 letters + 7 digits)
+    (re.compile(r"\b[A-Z]{3}\d{7}\b"), "[voter-id]"),
+    # Indian phone numbers (with optional +91 / 0 prefix)
+    (re.compile(r"(?:\+91[\s-]?|0)?\b[6-9]\d{9}\b"), "[phone]"),
+    # Bank account numbers (9-18 digits, after Aadhaar/phone)
+    (re.compile(r"\b\d{9,18}\b"), "[account/number]"),
+    # Email addresses (before generic UPI check)
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "[email]"),
+    # UPI IDs (e.g. name@oksbi, user@ybl)
+    (re.compile(r"\b[\w.-]{2,}@[a-zA-Z]{2,}\b"), "[upi-id]"),
 ]
 
 

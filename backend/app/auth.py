@@ -14,7 +14,7 @@ from email.message import EmailMessage
 from typing import Any, cast
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel
 
 from pathlib import Path
@@ -35,6 +35,15 @@ PHONE_RE = re.compile(r"^\+?[0-9]{10,15}$")
 
 router = APIRouter(prefix="/api/auth")
 _FAILS: dict[str, list[float]] = {}
+_OTP_COOLDOWN: dict[str, float] = {}
+OTP_COOLDOWN_SECONDS = 60
+
+
+def _client_ip(request: Request | None) -> str:
+    if not request:
+        return "unknown"
+    fwd = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return fwd or (request.client.host if request.client else "unknown")
 
 
 def _cols(c: sqlite3.Connection, table: str) -> set[str]:
@@ -165,7 +174,7 @@ def _build_email_html(code: str) -> str:
 
 # ===================== Real-time Email & SMS Sender Services =====================
 
-def _extract_pure_email(raw_val: str, fallback: str = "shineravnoor.2007@gmail.com") -> str:
+def _extract_pure_email(raw_val: str, fallback: str = "") -> str:
     if not raw_val:
         return fallback
     m = re.search(r"[\w\.\+\-]+@[\w\.-]+\.[a-zA-Z]{2,}", raw_val)
@@ -192,9 +201,10 @@ def _send_email_otp(email: str, code: str) -> dict[str, Any]:
                 os.getenv("BREVO_FROM", "").strip()
                 or os.getenv("SMTP_FROM", "").strip()
                 or os.getenv("SMTP_USER", "").strip()
-                or "shineravnoor.2007@gmail.com"
             )
-            sender_email = _extract_pure_email(raw_sender, fallback="shineravnoor.2007@gmail.com")
+            sender_email = _extract_pure_email(raw_sender, fallback="")
+            if not sender_email:
+                raise ValueError("BREVO_FROM / SMTP_FROM / SMTP_USER must be configured")
             payload = {
                 "sender": {"name": "NyayaSahayak", "email": sender_email},
                 "to": [{"email": email}],
@@ -254,9 +264,12 @@ def _send_email_otp(email: str, code: str) -> dict[str, Any]:
     sendgrid_key = os.getenv("SENDGRID_API_KEY", "").strip()
     if sendgrid_key:
         try:
+            sender_sg = _extract_pure_email(os.getenv("SENDGRID_FROM", ""), fallback="")
+            if not sender_sg:
+                raise ValueError("SENDGRID_FROM must be configured")
             payload = {
                 "personalizations": [{"to": [{"email": email}]}],
-                "from": {"email": os.getenv("SENDGRID_FROM", "verify@nyayasahayak.gov.in"), "name": "NyayaSahayak"},
+                "from": {"email": sender_sg, "name": "NyayaSahayak"},
                 "subject": f"Your NyayaSahayak Verification Code: {code}",
                 "content": [
                     {"type": "text/plain", "value": f"Your NyayaSahayak verification code is: {code}\n\nValid for 10 minutes."},
@@ -287,7 +300,9 @@ def _send_email_otp(email: str, code: str) -> dict[str, Any]:
         try:
             smtp_port = int(os.getenv("SMTP_PORT", "587"))
             smtp_pw = os.getenv("SMTP_PASSWORD", "").strip().replace(" ", "")
-            smtp_from = _extract_pure_email(os.getenv("SMTP_FROM", smtp_user or "shineravnoor.2007@gmail.com"))
+            smtp_from = _extract_pure_email(os.getenv("SMTP_FROM", smtp_user), fallback="")
+            if not smtp_from:
+                raise ValueError("SMTP_FROM or SMTP_USER must be configured")
             
             msg = EmailMessage()
             msg["Subject"] = f"Your NyayaSahayak Verification Code: {code}"
@@ -314,8 +329,9 @@ def _send_email_otp(email: str, code: str) -> dict[str, Any]:
         except Exception as ex:
             print(f"[AUTH EMAIL ERROR - SMTP]: {ex}")
 
-    # 5. Fallback in development mode
-    print(f"[AUTH EMAIL REALTIME]: OTP code for {email} is {code}")
+    # 5. Fallback in development mode only
+    if not _is_production():
+        print(f"[AUTH EMAIL DEV]: OTP generated for {email}")
     return {"sent": False, "provider": "realtime_toast"}
 
 
@@ -384,8 +400,9 @@ def _send_sms_otp(phone: str, code: str) -> dict[str, Any]:
         except Exception as ex:
             print(f"[AUTH SMS ERROR - Fast2SMS]: {ex}")
 
-    # 3. Fallback preview
-    print(f"[AUTH SMS REALTIME]: OTP code for {phone} is {code}")
+    # 3. Fallback preview in development only
+    if not _is_production():
+        print(f"[AUTH SMS DEV]: OTP generated for {phone}")
     return {"sent": False, "provider": "realtime_toast"}
 
 
@@ -461,16 +478,19 @@ class FirebasePhoneAuthIn(BaseModel):
 # ===================== Routes =====================
 
 @router.post("/register")
-def register(b: RegisterIn) -> dict[str, object]:
+def register(b: RegisterIn, request: Request) -> dict[str, object]:
+    ip = _client_ip(request)
     email = b.email.strip().lower()
-    if not email or "@" not in email:
+    if _blocked(f"reg:{ip}"):
+        raise HTTPException(429, "too_many")
+    if not email or not EMAIL_RE.match(email):
         raise HTTPException(400, "invalid_email")
-    if not b.password or not b.password.strip():
-        raise HTTPException(400, "empty_password")
+    if not _strong(b.password or ""):
+        raise HTTPException(400, "weak_password")
 
-    cand_name = " ".join((b.name or "").split()).strip()
+    cand_name = " ".join((b.name or "").split()).strip()[:60]
     if not cand_name:
-        cand_name = email.split("@")[0].replace(".", " ").title()
+        cand_name = email.split("@")[0].replace(".", " ").title()[:60]
     if not cand_name:
         cand_name = "Citizen"
 
@@ -478,79 +498,71 @@ def register(b: RegisterIn) -> dict[str, object]:
     pw_hash = _hash(b.password[:128], salt)
 
     with db() as c:
-        row = c.execute("SELECT id, name FROM users WHERE email = ?", (email,)).fetchone()
+        row = c.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
         if row:
-            uid = row[0]
-            c.execute("UPDATE users SET salt = ?, pw = ? WHERE id = ?", (salt, pw_hash, uid))
-            if cand_name and not row[1]:
-                c.execute("UPDATE users SET name = ? WHERE id = ?", (cand_name, uid))
-            user_name = row[1] or cand_name
-        else:
-            cur = c.execute(
-                "INSERT INTO users(name,email,salt,pw,created) VALUES(?,?,?,?,?)",
-                (cand_name, email, salt, pw_hash, time.time())
-            )
-            uid = cast(int, cur.lastrowid)
-            user_name = cand_name
+            _fail(f"reg:{ip}")
+            raise HTTPException(409, "email_exists")
+        cur = c.execute(
+            "INSERT INTO users(name,email,salt,pw,created) VALUES(?,?,?,?,?)",
+            (cand_name, email, salt, pw_hash, time.time())
+        )
+        uid = cast(int, cur.lastrowid)
 
     return {"token": _new_session(uid),
-            "user": {"id": uid, "name": user_name, "email": email}}
+            "user": {"id": uid, "name": cand_name, "email": email}}
+
 
 @router.post("/login")
-def login(b: LoginIn) -> dict[str, object]:
+def login(b: LoginIn, request: Request) -> dict[str, object]:
+    ip = _client_ip(request)
     email = b.email.strip().lower()
-    if not email or "@" not in email:
+    if _blocked(f"login:{ip}") or _blocked(f"login:{email}"):
+        raise HTTPException(429, "too_many")
+    if not email or not EMAIL_RE.match(email):
         raise HTTPException(400, "invalid_email")
     if not b.password or not b.password.strip():
         raise HTTPException(400, "empty_password")
-
-    salt = secrets.token_hex(16)
-    pw_hash = _hash(b.password[:128], salt)
-
-    cand_name = " ".join((b.name or "").split()).strip() if b.name else ""
-    if not cand_name:
-        cand_name = email.split("@")[0].replace(".", " ").title()
-    if not cand_name:
-        cand_name = "Citizen"
 
     with db() as c:
         row = cast(tuple[int, str, str | None, str | None] | None, c.execute(
             "SELECT id, name, salt, pw FROM users WHERE email = ?",
             (email,)).fetchone())
-        if row:
-            uid, user_name, old_salt, old_pw = row
-            if old_salt and old_pw:
-                ok = hmac.compare_digest(_hash(b.password[:128], old_salt), old_pw)
-                if not ok:
-                    c.execute("UPDATE users SET salt = ?, pw = ? WHERE id = ?", (salt, pw_hash, uid))
-            else:
-                c.execute("UPDATE users SET salt = ?, pw = ? WHERE id = ?", (salt, pw_hash, uid))
-
-            if cand_name and not user_name:
-                user_name = cand_name
-                c.execute("UPDATE users SET name = ? WHERE id = ?", (user_name, uid))
-        else:
-            cur = c.execute(
-                "INSERT INTO users(name,email,salt,pw,created) VALUES(?,?,?,?,?)",
-                (cand_name, email, salt, pw_hash, time.time())
-            )
-            uid = cast(int, cur.lastrowid)
-            user_name = cand_name
+        if not row or not row[2] or not row[3]:
+            _fail(f"login:{ip}")
+            _fail(f"login:{email}")
+            raise HTTPException(401, "invalid_credentials")
+        uid, user_name, old_salt, old_pw = row
+        ok = hmac.compare_digest(_hash(b.password[:128], old_salt), old_pw)
+        if not ok:
+            _fail(f"login:{ip}")
+            _fail(f"login:{email}")
+            raise HTTPException(401, "invalid_credentials")
 
     return {"token": _new_session(uid),
             "user": {"id": uid, "name": user_name, "email": email}}
 
+
 @router.post("/email-otp/send")
-def send_email_otp(b: EmailOtpSendIn) -> dict[str, Any]:
+def send_email_otp(b: EmailOtpSendIn, request: Request) -> dict[str, Any]:
+    ip = _client_ip(request)
     email = b.email.strip().lower()
+    if _blocked(f"otp_send:{ip}"):
+        raise HTTPException(429, "too_many")
     if not EMAIL_RE.match(email):
         raise HTTPException(400, "invalid_email")
+    now = time.time()
+    last_sent = _OTP_COOLDOWN.get(f"email:{email}", 0.0)
+    if now - last_sent < OTP_COOLDOWN_SECONDS:
+        raise HTTPException(429, "too_many")
+    _OTP_COOLDOWN[f"email:{email}"] = now
+    _fail(f"otp_send:{ip}")
+
     code = f"{secrets.randbelow(900000) + 100000}"
     with db() as c:
         c.execute(
             "INSERT OR REPLACE INTO otps(target, code, type, name, created, attempts) "
             "VALUES(?, ?, 'email', ?, ?, 0)",
-            (email, code, (b.name or "").strip(), time.time())
+            (email, code, (b.name or "").strip()[:60], now)
         )
     res = _send_email_otp(email, code)
 
@@ -572,12 +584,16 @@ def send_email_otp(b: EmailOtpSendIn) -> dict[str, Any]:
 
 
 @router.post("/email-otp/verify")
-def verify_email_otp(b: EmailOtpVerifyIn) -> dict[str, Any]:
+def verify_email_otp(b: EmailOtpVerifyIn, request: Request) -> dict[str, Any]:
+    ip = _client_ip(request)
     email = b.email.strip().lower()
+    if _blocked(f"otp_verify:{ip}"):
+        raise HTTPException(429, "too_many")
     code = b.code.strip()
     with db() as c:
         row = c.execute("SELECT code, name, created, attempts FROM otps WHERE target = ?", (email,)).fetchone()
         if not row:
+            _fail(f"otp_verify:{ip}")
             raise HTTPException(400, "otp_expired_or_not_found")
         expected_code, saved_name, created_ts, attempts = row
         if time.time() - created_ts > OTP_EXPIRY_SECONDS:
@@ -587,6 +603,7 @@ def verify_email_otp(b: EmailOtpVerifyIn) -> dict[str, Any]:
             c.execute("DELETE FROM otps WHERE target = ?", (email,))
             raise HTTPException(429, "too_many_attempts")
         if not hmac.compare_digest(str(expected_code), code):
+            _fail(f"otp_verify:{ip}")
             c.execute("UPDATE otps SET attempts = attempts + 1 WHERE target = ?", (email,))
             raise HTTPException(400, "invalid_code")
 
@@ -596,12 +613,12 @@ def verify_email_otp(b: EmailOtpVerifyIn) -> dict[str, Any]:
         if user_row:
             uid, user_name, user_email = user_row
             if b.name and b.name.strip() and not user_name:
-                user_name = b.name.strip()
+                user_name = b.name.strip()[:60]
                 c.execute("UPDATE users SET name = ? WHERE id = ?", (user_name, uid))
         else:
-            cand_name = (b.name or saved_name or "").strip()
+            cand_name = (b.name or saved_name or "").strip()[:60]
             if not cand_name:
-                cand_name = email.split("@")[0].replace(".", " ").capitalize()
+                cand_name = email.split("@")[0].replace(".", " ").capitalize()[:60]
             cur = c.execute(
                 "INSERT INTO users(name, email, salt, pw, created) VALUES(?, ?, '', '', ?)",
                 (cand_name, email, time.time())
@@ -618,24 +635,36 @@ def verify_email_otp(b: EmailOtpVerifyIn) -> dict[str, Any]:
 
 
 @router.post("/phone-otp/send")
-def send_phone_otp(b: PhoneOtpSendIn) -> dict[str, Any]:
+def send_phone_otp(b: PhoneOtpSendIn, request: Request) -> dict[str, Any]:
+    ip = _client_ip(request)
     phone = _clean_phone(b.phone)
+    if _blocked(f"sms_send:{ip}"):
+        raise HTTPException(429, "too_many")
     if not PHONE_RE.match(phone):
         raise HTTPException(400, "invalid_phone")
+    now = time.time()
+    last_sent = _OTP_COOLDOWN.get(f"phone:{phone}", 0.0)
+    if now - last_sent < OTP_COOLDOWN_SECONDS:
+        raise HTTPException(429, "too_many")
+    _OTP_COOLDOWN[f"phone:{phone}"] = now
+    _fail(f"sms_send:{ip}")
+
+    has_provider = _has_sms_provider()
+    if not has_provider and not _allow_debug_otp():
+        raise HTTPException(503, "sms_not_configured")
+
     code = f"{secrets.randbelow(900000) + 100000}"
     with db() as c:
         c.execute(
             "INSERT OR REPLACE INTO otps(target, code, type, name, created, attempts) "
             "VALUES(?, ?, 'phone', ?, ?, 0)",
-            (phone, code, (b.name or "").strip(), time.time())
+            (phone, code, (b.name or "").strip()[:60], now)
         )
 
-    has_provider = _has_sms_provider()
     res = _send_sms_otp(phone, code)
 
-    # Only throw error if the administrator configured an SMS gateway and delivery failed
-    if has_provider and _is_production() and not res.get("sent"):
-        raise HTTPException(500, "sms_delivery_failed")
+    if has_provider and not res.get("sent") and not _allow_debug_otp():
+        raise HTTPException(502, "sms_delivery_failed")
 
     response_data: dict[str, Any] = {
         "ok": True,
@@ -643,25 +672,29 @@ def send_phone_otp(b: PhoneOtpSendIn) -> dict[str, Any]:
         "sent_to": phone,
         "provider": res["provider"]
     }
-    # If no physical SMS gateway key is configured or debug OTP is enabled, return debug_code so user is never blocked
-    if not has_provider or _allow_debug_otp():
+    # Only return debug_code in explicit local development mode
+    if _allow_debug_otp():
         response_data["debug_code"] = code
         if not has_provider:
             response_data["sms_gateway_missing"] = True
             response_data["notice"] = (
-                "SMS gateway (FAST2SMS_API_KEY) not set in backend/.env. Real-time preview code enabled."
+                "SMS gateway not set in local backend/.env. Development preview code enabled."
             )
 
     return response_data
 
 
 @router.post("/phone-otp/verify")
-def verify_phone_otp(b: PhoneOtpVerifyIn) -> dict[str, Any]:
+def verify_phone_otp(b: PhoneOtpVerifyIn, request: Request) -> dict[str, Any]:
+    ip = _client_ip(request)
     phone = _clean_phone(b.phone)
+    if _blocked(f"sms_verify:{ip}"):
+        raise HTTPException(429, "too_many")
     code = b.code.strip()
     with db() as c:
         row = c.execute("SELECT code, name, created, attempts FROM otps WHERE target = ?", (phone,)).fetchone()
         if not row:
+            _fail(f"sms_verify:{ip}")
             raise HTTPException(400, "otp_expired_or_not_found")
         expected_code, saved_name, created_ts, attempts = row
         if time.time() - created_ts > OTP_EXPIRY_SECONDS:
@@ -671,6 +704,7 @@ def verify_phone_otp(b: PhoneOtpVerifyIn) -> dict[str, Any]:
             c.execute("DELETE FROM otps WHERE target = ?", (phone,))
             raise HTTPException(429, "too_many_attempts")
         if not hmac.compare_digest(str(expected_code), code):
+            _fail(f"sms_verify:{ip}")
             c.execute("UPDATE otps SET attempts = attempts + 1 WHERE target = ?", (phone,))
             raise HTTPException(400, "invalid_code")
 
@@ -680,13 +714,13 @@ def verify_phone_otp(b: PhoneOtpVerifyIn) -> dict[str, Any]:
         if user_row:
             uid, user_name, user_email, _ = user_row
             if b.name and b.name.strip() and not user_name:
-                user_name = b.name.strip()
+                user_name = b.name.strip()[:60]
                 c.execute("UPDATE users SET name = ? WHERE id = ?", (user_name, uid))
         else:
-            cand_name = (b.name or saved_name or "").strip()
+            cand_name = (b.name or saved_name or "").strip()[:60]
             if not cand_name:
                 cand_name = f"Citizen {phone[-4:]}"
-            pseudo_email = f"{phone.replace('+', '')}@phone.nyayasahayak.gov.in"
+            pseudo_email = f"{phone.replace('+', '')}@phone.nyayasahayak.app"
             cur = c.execute(
                 "INSERT INTO users(name, email, phone, salt, pw, created) VALUES(?, ?, ?, '', '', ?)",
                 (cand_name, pseudo_email, phone, time.time())
@@ -702,40 +736,69 @@ def verify_phone_otp(b: PhoneOtpVerifyIn) -> dict[str, Any]:
     }
 
 
+def _verify_google_token(credential: str) -> dict[str, Any]:
+    """Verify a Google ID token server-side via Google's tokeninfo endpoint."""
+    url = "https://oauth2.googleapis.com/tokeninfo?" + urllib.parse.urlencode({"id_token": credential})
+    req = urllib.request.Request(url, headers={"User-Agent": "NyayaSahayak-App"})
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            if resp.status != 200:
+                raise HTTPException(401, "invalid_google_token")
+            payload = json.loads(resp.read().decode("utf-8"))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(401, "invalid_google_token")
+
+    if str(payload.get("email_verified", "")).lower() != "true":
+        raise HTTPException(401, "email_not_verified")
+
+    expected_aud = (
+        os.getenv("GOOGLE_CLIENT_ID", "").strip()
+        or os.getenv("VITE_GOOGLE_CLIENT_ID", "").strip()
+    )
+    if expected_aud and payload.get("aud") != expected_aud:
+        raise HTTPException(401, "invalid_google_audience")
+    if payload.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
+        raise HTTPException(401, "invalid_google_issuer")
+    return payload
+
+
 @router.post("/google")
-def google_auth(b: GoogleAuthIn) -> dict[str, Any]:
-    email = (b.email or "").strip().lower()
-    name = (b.name or "").strip()
+def google_auth(b: GoogleAuthIn, request: Request) -> dict[str, Any]:
+    ip = _client_ip(request)
+    if _blocked(f"google:{ip}"):
+        raise HTTPException(429, "too_many")
+
+    email = ""
+    name = ""
     picture: str | None = None
 
-    # Parse and extract verified profile from Google ID token JWT if supplied
     if b.credential:
-        try:
-            parts = b.credential.split(".")
-            if len(parts) >= 2:
-                payload_b64 = parts[1] + "=" * (-len(parts[1]) % 4)
-                payload_json = base64.urlsafe_b64decode(payload_b64.encode("utf-8")).decode("utf-8")
-                payload = json.loads(payload_json)
-                if payload.get("email"):
-                    email = str(payload["email"]).strip().lower()
-                if payload.get("name"):
-                    name = str(payload["name"]).strip()
-                if payload.get("picture"):
-                    picture = str(payload["picture"])
-        except Exception as e:
-            print(f"[AUTH] Could not decode Google ID token: {e}")
+        payload = _verify_google_token(b.credential)
+        email = str(payload.get("email", "")).strip().lower()
+        name = str(payload.get("name", "")).strip()[:60]
+        if payload.get("picture"):
+            picture = str(payload["picture"])
+    elif not _is_production() and os.getenv("ALLOW_DEV_GOOGLE_MOCK", "false").lower() in ("true", "1"):
+        # Explicitly opt-in dev-only fallback (never active in production)
+        email = (b.email or "").strip().lower()
+        name = (b.name or "").strip()[:60]
+    else:
+        _fail(f"google:{ip}")
+        raise HTTPException(401, "google_token_required")
 
     if not email or not EMAIL_RE.match(email):
         raise HTTPException(400, "invalid_email")
     if not name:
-        name = email.split("@")[0].replace(".", " ").capitalize()
+        name = email.split("@")[0].replace(".", " ").capitalize()[:60]
 
     with db() as c:
         row = c.execute("SELECT id, name, email, picture FROM users WHERE email = ?", (email,)).fetchone()
         if row:
             uid, user_name, user_email, existing_pic = row
             updates = []
-            params = []
+            params: list[Any] = []
             if name and not user_name:
                 updates.append("name = ?")
                 params.append(name)
@@ -765,17 +828,43 @@ def google_auth(b: GoogleAuthIn) -> dict[str, Any]:
 
 
 @router.post("/firebase-phone")
-def firebase_phone_auth(b: FirebasePhoneAuthIn) -> dict[str, Any]:
-    phone = _clean_phone(b.phone)
-    if not PHONE_RE.match(phone):
-        raise HTTPException(400, "invalid_phone")
-    cand_name = (b.name or "").strip()
-    if not cand_name:
-        cand_name = f"Citizen {phone[-4:]}"
-    pseudo_email = f"{phone.replace('+', '')}@phone.nyayasahayak.gov.in"
+def firebase_phone_auth(b: FirebasePhoneAuthIn, request: Request) -> dict[str, Any]:
+    ip = _client_ip(request)
+    if _blocked(f"fb_phone:{ip}"):
+        raise HTTPException(429, "too_many")
+
+    fb_api_key = os.getenv("FIREBASE_WEB_API_KEY", "").strip()
+    if not fb_api_key:
+        raise HTTPException(503, "firebase_not_configured")
+    if not b.id_token:
+        _fail(f"fb_phone:{ip}")
+        raise HTTPException(401, "firebase_token_required")
+
+    try:
+        req = urllib.request.Request(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={urllib.parse.quote(fb_api_key)}",
+            data=json.dumps({"idToken": b.id_token}).encode("utf-8"),
+            headers={"Content-Type": "application/json", "User-Agent": "NyayaSahayak-App"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            if resp.status != 200:
+                raise HTTPException(401, "invalid_firebase_token")
+            data = json.loads(resp.read().decode("utf-8"))
+        users = data.get("users") or []
+        verified_phone = _clean_phone(str(users[0].get("phoneNumber", ""))) if users else ""
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(401, "invalid_firebase_token")
+
+    if not verified_phone or not PHONE_RE.match(verified_phone):
+        raise HTTPException(401, "invalid_firebase_token")
+
+    cand_name = (b.name or "").strip()[:60] or f"Citizen {verified_phone[-4:]}"
+    pseudo_email = f"{verified_phone.replace('+', '')}@phone.nyayasahayak.app"
 
     with db() as c:
-        user_row = c.execute("SELECT id, name, email, phone FROM users WHERE phone = ?", (phone,)).fetchone()
+        user_row = c.execute("SELECT id, name, email, phone FROM users WHERE phone = ?", (verified_phone,)).fetchone()
         if user_row:
             uid, user_name, user_email, _ = user_row
             if cand_name and not user_name:
@@ -784,7 +873,7 @@ def firebase_phone_auth(b: FirebasePhoneAuthIn) -> dict[str, Any]:
         else:
             cur = c.execute(
                 "INSERT INTO users(name, email, phone, salt, pw, created) VALUES(?, ?, ?, '', '', ?)",
-                (cand_name, pseudo_email, phone, time.time())
+                (cand_name, pseudo_email, verified_phone, time.time())
             )
             uid = cast(int, cur.lastrowid)
             user_name = cand_name
@@ -793,12 +882,12 @@ def firebase_phone_auth(b: FirebasePhoneAuthIn) -> dict[str, Any]:
     token = _new_session(uid)
     return {
         "token": token,
-        "user": {"id": uid, "name": user_name, "email": user_email, "phone": phone}
+        "user": {"id": uid, "name": user_name, "email": user_email, "phone": verified_phone}
     }
 
 
 @router.get("/me")
-def me(authorization: str | None = Header(default=None)) -> dict[str, dict[str, int | str]]:
+def me(authorization: str | None = Header(default=None)) -> dict[str, Any]:
     user = user_from_header(authorization)
     if not user:
         raise HTTPException(401, "unauthorized")

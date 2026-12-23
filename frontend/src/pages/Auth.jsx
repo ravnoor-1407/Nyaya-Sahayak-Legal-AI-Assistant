@@ -154,6 +154,11 @@ export default function Auth() {
     otp_expired: tr("Verification code has expired. Please request a new code.", "सत्यापन कोड समाप्त हो गया है। कृपया नया कोड प्राप्त करें।", "ਪੁਸ਼ਟੀਕਰਨ ਕੋਡ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਨਵਾਂ ਕੋਡ ਮੰਗੋ।"),
     too_many: tr("Too many attempts. Wait a few minutes and try again.", "बहुत ज़्यादा कोशिशें। कुछ मिनट रुककर फिर कोशिश कीजिए।", "ਬਹੁਤ ਜ਼ਿਆਦਾ ਕੋਸ਼ਿਸ਼ਾਂ। ਕੁਝ ਮਿੰਟ ਰੁਕ ਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"),
     email_delivery_failed: tr("Could not deliver verification email. Please check your email address or server settings.", "सत्यापन ईमेल नहीं भेजा जा सका। कृपया अपना ईमेल पता या सर्वर सेटिंग्स जाँचें।", "ਪੁਸ਼ਟੀਕਰਨ ਈਮੇਲ ਨਹੀਂ ਭੇਜੀ ਜਾ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ ਆਪਣਾ ਈਮੇਲ ਪਤਾ ਜਾਂ ਸਰਵਰ ਸੈਟਿੰਗਾਂ ਜਾਂਚੋ।"),
+    email_exists: tr("An account with this email already exists. Please sign in instead.", "इस ईमेल से पहले से खाता मौजूद है। कृपया साइन इन करें।", "ਇਸ ਈਮੇਲ ਨਾਲ ਪਹਿਲਾਂ ਹੀ ਖਾਤਾ ਮੌਜੂਦ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਸਾਈਨ ਇਨ ਕਰੋ।"),
+    weak_password: tr("Use at least 8 characters with letters and numbers.", "कम से कम 8 अक्षरों व अंकों वाला पासवर्ड चुनें।", "ਘੱਟੋ-ਘੱਟ 8 ਅੱਖਰਾਂ ਤੇ ਅੰਕਾਂ ਵਾਲਾ ਪਾਸਵਰਡ ਵਰਤੋ।"),
+    invalid_credentials: tr("Incorrect email or password.", "गलत ईमेल या पासवर्ड।", "ਗਲਤ ਈਮੇਲ ਜਾਂ ਪਾਸਵਰਡ।"),
+    google_token_required: tr("Verified Google sign-in token is required. Use the Google sign-in button or Email OTP.", "सत्यापित Google टोकन आवश्यक है। Google बटन या ईमेल OTP उपयोग करें।", "ਪ੍ਰਮਾਣਿਤ Google ਟੋਕਨ ਲੋੜੀਂਦਾ ਹੈ। Google ਬਟਨ ਜਾਂ ਈਮੇਲ OTP ਵਰਤੋ।"),
+    invalid_google_token: tr("Google sign-in could not be verified. Please try again or use Email OTP.", "Google साइन इन सत्यापित नहीं हो सका। कृपया ईमेल OTP का उपयोग करें।", "Google ਸਾਈਨ ਇਨ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ ਈਮੇਲ OTP ਵਰਤੋ।"),
     error: tr("Could not reach the server. Please try again.", "सर्वर तक नहीं पहुँच पाए। कृपया दोबारा कोशिश कीजिए।", "ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"),
   };
 

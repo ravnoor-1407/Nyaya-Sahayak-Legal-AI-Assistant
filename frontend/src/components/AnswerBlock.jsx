@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, ShieldCheck } from "lucide-react";
+import { Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, ShieldCheck, AlertTriangle } from "lucide-react";
 import { useLang } from "../LangContext";
 import { sendFeedback } from "../api";
 
@@ -134,18 +134,51 @@ export default function AnswerBlock({
         </div>
       )}
 
-      {grounding_audit && grounding_audit.total_citations > 0 && (
-        <div className="mt-3 flex items-center gap-2 text-xs font-bold text-emerald-950 dark:text-emerald-100 bg-emerald-100/95 dark:bg-emerald-950/70 border-2 border-emerald-600/60 dark:border-emerald-500/50 rounded-lg px-3 py-1.5 w-fit shadow-xs">
-          <ShieldCheck size={15} className="shrink-0 text-emerald-800 dark:text-emerald-300" />
-          <span className="leading-snug">
-            {tr(
-              `Statutory Audit: ${Math.round(grounding_audit.grounding_score * 100)}% verified citations against official gazettes`,
-              `वैधानिक ऑडिट: आधिकारिक राजपत्रों से ${Math.round(grounding_audit.grounding_score * 100)}% सत्यापित संदर्भ`,
-              `ਕਾਨੂੰਨੀ ਆਡਿਟ: ਅਧਿਕਾਰਤ ਗਜ਼ਟਾਂ ਤੋਂ ${Math.round(grounding_audit.grounding_score * 100)}% ਪ੍ਰਮਾਣਿਤ ਹਵਾਲੇ`
+      {grounding_audit && grounding_audit.total_citations > 0 && (() => {
+        const pctVal = Math.round(grounding_audit.grounding_score * 100);
+        const isHigh = grounding_audit.grounding_score >= 0.8;
+        const isMid = grounding_audit.grounding_score >= 0.5 && !isHigh;
+        const cls = isHigh
+          ? "text-emerald-950 dark:text-emerald-100 bg-emerald-100/95 dark:bg-emerald-950/70 border-emerald-600/60 dark:border-emerald-500/50"
+          : isMid
+          ? "text-amber-950 dark:text-amber-100 bg-amber-100/95 dark:bg-amber-950/70 border-amber-600/60 dark:border-amber-500/50"
+          : "text-red-950 dark:text-red-100 bg-red-100/95 dark:bg-red-950/70 border-red-600/60 dark:border-red-500/50";
+        const iconCls = isHigh
+          ? "text-emerald-800 dark:text-emerald-300"
+          : isMid
+          ? "text-amber-800 dark:text-amber-300"
+          : "text-red-800 dark:text-red-300";
+        const unverified = Array.isArray(grounding_audit.unverified_citations)
+          ? grounding_audit.unverified_citations
+          : [];
+        return (
+          <div className={`mt-3 rounded-lg border-2 px-3 py-1.5 w-fit max-w-full shadow-xs ${cls}`}>
+            <div className="flex items-center gap-2 text-xs font-bold">
+              {isHigh ? (
+                <ShieldCheck size={15} className={`shrink-0 ${iconCls}`} />
+              ) : (
+                <AlertTriangle size={15} className={`shrink-0 ${iconCls}`} />
+              )}
+              <span className="leading-snug">
+                {tr(
+                  `Statutory Audit: ${pctVal}% verified citations (${grounding_audit.verified_citations?.length || 0}/${grounding_audit.total_citations})`,
+                  `वैधानिक ऑडिट: ${pctVal}% सत्यापित संदर्भ (${grounding_audit.verified_citations?.length || 0}/${grounding_audit.total_citations})`,
+                  `ਕਾਨੂੰਨੀ ਆਡਿਟ: ${pctVal}% ਪ੍ਰਮਾਣਿਤ ਹਵਾਲੇ (${grounding_audit.verified_citations?.length || 0}/${grounding_audit.total_citations})`
+                )}
+              </span>
+            </div>
+            {unverified.length > 0 && (
+              <div className="mt-1 text-[11px] font-medium opacity-90">
+                {tr(
+                  `Double-check manually: ${unverified.join(", ")}`,
+                  `कृपया मैनुअल रूप से जांचें: ${unverified.join(", ")}`,
+                  `ਕਿਰਪਾ ਕਰਕੇ ਖ਼ੁਦ ਜਾਂਚੋ: ${unverified.join(", ")}`
+                )}
+              </div>
             )}
-          </span>
-        </div>
-      )}
+          </div>
+        );
+      })()}
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {canSpeak && (

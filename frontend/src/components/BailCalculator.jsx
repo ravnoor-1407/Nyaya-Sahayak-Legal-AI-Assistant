@@ -27,6 +27,7 @@ export default function BailCalculator() {
   const [customYears, setCustomYears] = useState(3);
   const [isFirstTimer, setIsFirstTimer] = useState(true);
   const [isLifeOrDeath, setIsLifeOrDeath] = useState(false);
+  const [hasMultipleCases, setHasMultipleCases] = useState(false);
   const [arrestDate, setArrestDate] = useState("");
 
   // Step 2: Application Memo Fields (Clearly Organized with informative placeholders)
@@ -46,37 +47,51 @@ export default function BailCalculator() {
   const fraction = isFirstTimer ? 1 / 3 : 1 / 2;
   const fractionLabel = isFirstTimer ? "1/3rd (First-Time Offender Reform)" : "1/2 (Prior Undertrial / Convict)";
 
-  const maxDays = Math.round(maxSentenceYears * 365);
-  const thresholdDays = Math.round(maxDays * fraction);
-
-  // Compute days served safely
+  // Compute exact leap-year-aware max sentence end date and fractional threshold days
   const hasArrestDate = Boolean(arrestDate);
   const today = new Date();
-  const arrestD = hasArrestDate ? new Date(arrestDate) : null;
-  const diffTime = arrestD ? Math.max(0, today - arrestD) : 0;
-  const daysServed = arrestD ? Math.floor(diffTime / (1000 * 60 * 60 * 24)) : 0;
+  const arrestD = hasArrestDate ? new Date(arrestDate + "T00:00:00") : null;
+  const maxDays = useMemo(() => {
+    if (arrestD && !Number.isNaN(arrestD.getTime())) {
+      const wholeYears = Math.floor(maxSentenceYears);
+      const fracMonths = Math.round((maxSentenceYears - wholeYears) * 12);
+      const end = new Date(arrestD);
+      end.setFullYear(end.getFullYear() + wholeYears);
+      end.setMonth(end.getMonth() + fracMonths);
+      return Math.max(1, Math.round((end - arrestD) / (1000 * 60 * 60 * 24)));
+    }
+    return Math.round(maxSentenceYears * 365);
+  }, [arrestDate, maxSentenceYears]);
+  const thresholdDays = Math.round(maxDays * fraction);
 
+  const diffTime = arrestD && !Number.isNaN(arrestD.getTime()) ? Math.max(0, today - arrestD) : 0;
+  const daysServed = arrestD && !Number.isNaN(arrestD.getTime()) ? Math.floor(diffTime / (1000 * 60 * 60 * 24)) : 0;
+
+  const isStatutorilyBarred = isLifeOrDeath || hasMultipleCases;
   const progressPercent = hasArrestDate ? Math.min(100, Math.round((daysServed / (thresholdDays || 1)) * 100)) : 0;
-  const isEligible = hasArrestDate && !isLifeOrDeath && daysServed >= thresholdDays;
+  const isEligible = hasArrestDate && !isStatutorilyBarred && daysServed >= thresholdDays;
   const daysRemaining = hasArrestDate ? Math.max(0, thresholdDays - daysServed) : thresholdDays;
 
   // Projected eligibility date
   const eligibilityDate = useMemo(() => {
     if (!arrestDate) return "--";
-    const d = new Date(arrestDate);
+    const d = new Date(arrestDate + "T00:00:00");
     d.setDate(d.getDate() + thresholdDays);
     return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
   }, [arrestDate, thresholdDays]);
 
-  // Clean Word Document Export for Bail Petition
+  // Formatted Word-compatible HTML Document Export for Bail Petition
   const handleDownloadWord = () => {
     const text = document.getElementById("bail-memo-text")?.innerText || "";
     if (!text) return;
-    const blob = new Blob([text], { type: "application/msword;charset=utf-8" });
+    const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const htmlDoc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Bail Application Sec 479 BNSS</title><style>body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.6;margin:1in;color:#111}pre{font-family:'Times New Roman',serif;font-size:11.5pt;white-space:pre-wrap;word-wrap:break-word}</style></head><body><h3 style="text-align:center;border-bottom:1.5pt solid #222;padding-bottom:6pt">APPLICATION UNDER SECTION 479 BNSS, 2023</h3><pre>${escaped}</pre></body></html>`;
+    const blob = new Blob(["\ufeff", htmlDoc], { type: "application/msword;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
+    const safeName = accusedName.trim().replace(/[^a-zA-Z0-9_-]+/g, "_") || "Applicant";
     a.href = url;
-    a.download = `Bail_Application_Sec479_${accusedName.replace(/\s+/g, "_")}.doc`;
+    a.download = `Bail_Application_Sec479_${safeName}.doc`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -318,8 +333,8 @@ export default function BailCalculator() {
               </div>
             </div>
 
-            {/* Statutory Exclusion */}
-            <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-3.5">
+            {/* Statutory Exclusions (Sec 479(1) & 479(2) BNSS) */}
+            <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-3.5 space-y-2.5">
               <label className="flex items-start gap-2.5 cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -333,9 +348,30 @@ export default function BailCalculator() {
                   </span>
                   <span className="text-[11px] text-muted block mt-0.5">
                     {tr(
-                      "Statutory Bar: Section 479 does not apply to capital or life-sentence offences.",
+                      "Sec 479(1) Bar: Does not apply to capital or life-sentence offences.",
                       "वैधानिक रोक: धारा 479 मृत्युदंड या आजीवन कारावास के मामलों पर लागू नहीं होती।",
                       "ਮੌਤ ਜਾਂ ਉਮਰ ਕੈਦ ਵਾਲੇ ਮਾਮਲਿਆਂ ਵਿੱਚ ਇਹ ਧਾਰਾ ਲਾਗੂ ਨਹੀਂ ਹੁੰਦੀ।"
+                    )}
+                  </span>
+                </div>
+              </label>
+
+              <label className="flex items-start gap-2.5 cursor-pointer select-none pt-2 border-t border-red-500/15">
+                <input
+                  type="checkbox"
+                  checked={hasMultipleCases}
+                  onChange={(e) => setHasMultipleCases(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-red-400 text-red-600 focus:ring-red-500"
+                />
+                <div>
+                  <span className="text-xs font-bold text-red-600 dark:text-red-400 block">
+                    {tr("Multiple pending cases / trials against the person?", "क्या व्यक्ति के विरुद्ध एक से अधिक मामले / विचारण लंबित हैं?", "ਕੀ ਵਿਅਕਤੀ ਵਿਰੁੱਧ ਇੱਕ ਤੋਂ ਵੱਧ ਕੇਸ ਲੰਬਿਤ ਹਨ?")}
+                  </span>
+                  <span className="text-[11px] text-muted block mt-0.5">
+                    {tr(
+                      "Sec 479(2) Bar: Mandatory bail does not apply where investigation, inquiry or trial in more than one offence/case is pending.",
+                      "धारा 479(2) रोक: एक से अधिक मामलों में जांच/विचारण लंबित होने पर अनिवार्य जमानत लागू नहीं होती।",
+                      "ਧਾਰਾ 479(2) ਰੋਕ: ਇੱਕ ਤੋਂ ਵੱਧ ਕੇਸ ਲੰਬਿਤ ਹੋਣ 'ਤੇ ਲਾਜ਼ਮੀ ਜ਼ਮਾਨਤ ਲਾਗੂ ਨਹੀਂ ਹੁੰਦੀ।"
                     )}
                   </span>
                 </div>
@@ -381,7 +417,7 @@ export default function BailCalculator() {
             <div className="w-full bg-surface/80 rounded-full h-3 overflow-hidden border border-line">
               <div
                 className={`h-3 rounded-full transition-all duration-500 ${
-                  isEligible ? "bg-emerald-500" : isLifeOrDeath ? "bg-red-500" : "bg-amber-500"
+                  isEligible ? "bg-emerald-500" : isStatutorilyBarred ? "bg-red-500" : "bg-amber-500"
                 }`}
                 style={{ width: `${progressPercent}%` }}
               />
@@ -389,18 +425,26 @@ export default function BailCalculator() {
           </div>
 
           {/* Status Verdict Banner */}
-          {isLifeOrDeath ? (
+          {isStatutorilyBarred ? (
             <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-start gap-3">
               <AlertTriangle className="text-red-500 shrink-0 mt-0.5" size={20} />
               <div className="text-xs text-red-900 dark:text-red-200">
                 <span className="font-bold block text-sm mb-0.5">
-                  {tr("Statutory Exception: Excluded from Section 479 BNSS", "धारा 479 बीएनएसएस के तहत अपात्र", "ਧਾਰਾ 479 ਬੀਐਨਐਸਐਸ ਤਹਿਤ ਅਯੋਗ")}
+                  {isLifeOrDeath
+                    ? tr("Statutory Exception: Excluded under Section 479(1) BNSS", "धारा 479(1) बीएनएसएस के तहत अपात्र", "ਧਾਰਾ 479(1) ਬੀਐਨਐਸਐਸ ਤਹਿਤ ਅਯੋਗ")
+                    : tr("Statutory Exception: Multiple Cases Bar under Section 479(2) BNSS", "धारा 479(2) बीएनएसएस: बहु-मामला रोक", "ਧਾਰਾ 479(2) ਬੀਐਨਐਸਐਸ: ਇੱਕ ਤੋਂ ਵੱਧ ਕੇਸਾਂ ਦੀ ਰੋਕ")}
                 </span>
-                {tr(
-                  "Section 479 BNSS explicitly bars relief for offences punishable by death or imprisonment for life. Bail in such matters must be applied under regular judicial discretion under Section 480 or 483 BNSS.",
-                  "बीएनएसएस की धारा 479 मृत्युदंड या आजीवन कारावास वाले अपराधों पर लागू नहीं होती। इन मामलों में नियमित जमानत अदालत के विवेक पर निर्भर करती है।",
-                  "ਮੌਤ ਜਾਂ ਉਮਰ ਕੈਦ ਵਾਲੇ ਮਾਮਲਿਆਂ ਵਿੱਚ ਇਹ ਧਾਰਾ ਲਾਗੂ ਨਹੀਂ ਹੁੰਦੀ। ਨਿਯਮਿਤ ਜ਼ਮਾਨਤ ਲਈ ਅਦਾਲਤ ਵਿੱਚ ਅਰਜ਼ੀ ਦੇਣੀ ਹੋਵੇਗੀ।"
-                )}
+                {isLifeOrDeath
+                  ? tr(
+                      "Section 479(1) BNSS explicitly bars relief for offences punishable by death or imprisonment for life. Bail in such matters must be applied under regular judicial discretion under Section 480 or 483 BNSS.",
+                      "बीएनएसएस की धारा 479(1) मृत्युदंड या आजीवन कारावास वाले अपराधों पर लागू नहीं होती। इन मामलों में नियमित जमानत अदालत के विवेक पर निर्भर करती है।",
+                      "ਮੌਤ ਜਾਂ ਉਮਰ ਕੈਦ ਵਾਲੇ ਮਾਮਲਿਆਂ ਵਿੱਚ ਇਹ ਧਾਰਾ ਲਾਗੂ ਨਹੀਂ ਹੁੰਦੀ। ਨਿਯਮਿਤ ਜ਼ਮਾਨਤ ਲਈ ਅਦਾਲਤ ਵਿੱਚ ਅਰਜ਼ੀ ਦੇਣੀ ਹੋਵੇਗੀ।"
+                    )
+                  : tr(
+                      "Under Section 479(2) BNSS, mandatory statutory bail shall NOT be granted where investigation, inquiry, or trial in more than one offence or in multiple cases is pending against the person. Apply for regular bail under Section 480 or 483 BNSS.",
+                      "बीएनएसएस की धारा 479(2) के तहत यदि एक से अधिक अपराधों या मामलों में जांच/विचारण लंबित है, तो अनिवार्य जमानत लागू नहीं होती। धारा 480 या 483 बीएनएसएस के तहत नियमित जमानत हेतु आवेदन करें।",
+                      "ਧਾਰਾ 479(2) ਬੀਐਨਐਸਐਸ ਅਧੀਨ ਇੱਕ ਤੋਂ ਵੱਧ ਕੇਸ ਲੰਬਿਤ ਹੋਣ 'ਤੇ ਲਾਜ਼ਮੀ ਜ਼ਮਾਨਤ ਨਹੀਂ ਮਿਲਦੀ। ਧਾਰਾ 480 ਜਾਂ 483 ਅਧੀਨ ਨਿਯਮਿਤ ਜ਼ਮਾਨਤ ਲਈ ਅਰਜ਼ੀ ਦਿਓ।"
+                    )}
               </div>
             </div>
           ) : !hasArrestDate ? (

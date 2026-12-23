@@ -461,6 +461,15 @@ export default function DecisionTrees() {
           </div>
 
           <div>
+            {lang !== "en" && (
+              <div className="mb-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-medium text-ink">
+                {tr(
+                  "",
+                  "नोट: विस्तृत प्रश्न और कानूनी निर्णय अभी अंग्रेज़ी में प्रदर्शित हैं। हिंदी अनुवाद के लिए 'AI Legal Assistant' का उपयोग करें।",
+                  "ਨੋਟ: ਵਿਸਤ੍ਰਿਤ ਸਵਾਲ ਅਤੇ ਕਾਨੂੰਨੀ ਨਤੀਜੇ ਅਜੇ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ ਹਨ। ਪੰਜਾਬੀ ਵਿਆਖਿਆ ਲਈ 'AI Legal Assistant' ਵਰਤੋ।"
+                )}
+              </div>
+            )}
             <h3 className="text-xl sm:text-2xl font-black text-ink tracking-tight">
               {currentNode.question}
             </h3>

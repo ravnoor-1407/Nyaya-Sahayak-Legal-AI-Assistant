@@ -41,16 +41,16 @@ export default function Assistant() {
   const send = async (text) => {
     const question = (text !== undefined ? text : input).trim();
     if (!question || busy) return;
-    if (!user) {
-      navigate("/auth", { state: { from: "/assistant", q: question } });
-      return;
-    }
     const effectiveLang = detectScript(question) || lang;
+    const historyPayload = msgs.slice(-6).map((m) => ({
+      role: m.role,
+      text: (m.text || "").slice(0, 400),
+    }));
     setMsgs((m) => [...m, { role: "user", text: question }]);
     setInput("");
     setBusy(true);
     try {
-      const d = await chat(question, effectiveLang);
+      const d = await chat(question, effectiveLang, historyPayload);
       const answerLang = d.lang || effectiveLang;
       setMsgs((m) => [
         ...m,
@@ -70,9 +70,9 @@ export default function Assistant() {
           lang: effectiveLang,
           sources: [],
           text: tr(
-            "Could not reach the server. Start the backend and try again.",
-            "सर्वर तक नहीं पहुँच पाए। बैकएंड चालू करके दोबारा कोशिश करें।",
-            "ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਬੈਕਐਂਡ ਚਾਲੂ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+            "Could not reach the server. Please check your connection or call 15100 for free legal aid.",
+            "सर्वर तक नहीं पहुँच पाए। कृपया कनेक्शन जाँचें या मुफ्त विधिक सहायता के लिए 15100 पर कॉल करें।",
+            "ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਕਿਰਪਾ ਕਰਕੇ ਕੁਨੈਕਸ਼ਨ ਜਾਂਚੋ ਜਾਂ 15100 'ਤੇ ਕਾਲ ਕਰੋ।"
           ),
         },
       ]);
@@ -83,23 +83,13 @@ export default function Assistant() {
   useEffect(() => {
     const q = location.state && location.state.q;
     if (q && !started.current) {
-      if (ready && !user) {
-        navigate("/auth", { replace: true, state: { from: "/assistant", q } });
-        return;
-      }
-      if (user) {
-        started.current = true;
-        send(q);
-        navigate(location.pathname, { replace: true, state: null });
-      }
+      started.current = true;
+      send(q);
+      navigate(location.pathname, { replace: true, state: null });
     }
-  }, [user, ready]);
+  }, [location.state]);
 
   const voice = () => {
-    if (!user) {
-      navigate("/auth", { state: { from: "/assistant" } });
-      return;
-    }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
       alert("Voice input is not supported in this browser. Use Chrome.");
@@ -139,7 +129,7 @@ export default function Assistant() {
             </div>
           </div>
         </div>
-        {msgs.length > 0 && user && (
+        {msgs.length > 0 && (
           <button type="button" onClick={() => setMsgs([])} className="btn btn-ghost btn-sm">
             <RotateCcw size={13} />
             {tr("New chat", "नई चैट", "ਨਵੀਂ ਚੈਟ")}
@@ -149,78 +139,25 @@ export default function Assistant() {
 
       {ready && !user && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 text-xs font-medium"
+          className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-xs font-medium"
           style={{ background: "var(--accent-soft)" }}
         >
           <span className="flex items-center gap-1.5">
-            <Lock size={13} className="shrink-0 text-accent" />
+            <Info size={13} className="shrink-0 text-accent" />
             {tr(
-              "Sign in is required to ask questions to the Nyaya AI Assistant.",
-              "न्याय एआई सहायक से प्रश्न पूछने के लिए साइन इन आवश्यक है।",
-              "ਨਿਆਂ ਏਆਈ ਸਹਾਇਕ ਨੂੰ ਸਵਾਲ ਪੁੱਛਣ ਲਈ ਸਾਈਨ ਇਨ ਲੋੜੀਂਦਾ ਹੈ।"
+              "Free public access active — ask any legal question immediately. Sign in only if you want to save history.",
+              "निःशुल्क जन-सहायता चालू है — तुरंत प्रश्न पूछें। चैट इतिहास सहेजने के लिए ही साइन इन करें।",
+              "ਮੁਫ਼ਤ ਜਨਤਕ ਸਹਾਇਤਾ ਚਾਲੂ ਹੈ — ਤੁਰੰਤ ਸਵਾਲ ਪੁੱਛੋ। ਇਤਿਹਾਸ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਹੀ ਸਾਈਨ ਇਨ ਕਰੋ।"
             )}
           </span>
-          <Link to="/auth" state={{ from: "/assistant" }} className="btn btn-primary btn-sm py-1 px-3 text-xs font-bold">
-            {tr("Sign in now →", "अभी साइन इन करें →", "ਹੁਣੇ ਸਾਈਨ ਇਨ ਕਰੋ →")}
+          <Link to="/auth" state={{ from: "/assistant" }} className="text-xs font-bold text-accent hover:underline">
+            {tr("Sign in →", "साइन इन →", "ਸਾਈਨ ਇਨ →")}
           </Link>
         </div>
       )}
 
       <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-5 flex flex-col">
-        {ready && !user ? (
-          <div className="mx-auto my-auto flex max-w-md flex-col items-center justify-center py-6 px-4 text-center">
-            <div className="mb-4 grid h-16 w-16 place-items-center rounded-2xl border border-amber-500/30 bg-amber-500/10 text-accent shadow-lg shadow-amber-500/10">
-              <Lock size={30} />
-            </div>
-            <h2 className="font-display text-2xl font-bold">
-              {tr(
-                "Sign in to Consult AI Assistant",
-                "एआई सहायक से पूछने के लिए साइन इन करें",
-                "ਏਆਈ ਸਹਾਇਕ ਨੂੰ ਪੁੱਛਣ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ"
-              )}
-            </h2>
-            <p className="mt-2 text-sm text-muted">
-              {tr(
-                "To ask legal questions and receive answers cited directly from Indian statutes, please sign in with your email or Google account.",
-                "कानूनी प्रश्न पूछने और भारतीय कानूनों से सीधे संदर्भ सहित उत्तर पाने के लिए, कृपया अपने ईमेल या गूगल खाते से साइन इन करें।",
-                "ਕਾਨੂੰਨੀ ਸਵਾਲ ਪੁੱਛਣ ਅਤੇ ਭਾਰਤੀ ਕਾਨੂੰਨਾਂ ਤੋਂ ਸਿੱਧੇ ਹਵਾਲਿਆਂ ਨਾਲ ਜਵਾਬ ਪ੍ਰਾਪਤ ਕਰਨ ਲਈ, ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੀ ਈਮੇਲ ਜਾਂ ਗੂਗਲ ਖਾਤੇ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ।"
-              )}
-            </p>
-
-            <div className="mt-6 flex w-full flex-col gap-2.5">
-              <Link
-                to="/auth"
-                state={{ from: "/assistant", q: input }}
-                className="btn btn-primary w-full justify-center py-2.5 text-sm font-bold shadow-md"
-              >
-                <LogIn size={16} />
-                {tr(
-                  "Sign in with Google or Email",
-                  "Google या ईमेल से साइन इन करें",
-                  "Google ਜਾਂ ਈਮੇਲ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ"
-                )}
-              </Link>
-              <Link
-                to="/"
-                className="btn btn-ghost w-full justify-center text-xs text-muted"
-              >
-                {tr("Back to home", "मुख्य पृष्ठ पर वापस जाएँ", "ਮੁੱਖ ਪੰਨੇ 'ਤੇ ਵਾਪਸ ਜਾਓ")}
-              </Link>
-            </div>
-
-            <div className="mt-6 grid grid-cols-2 gap-3 text-left text-xs text-muted border-t pt-4 w-full">
-              <div className="rounded-lg bg-surface/50 p-2.5 border border-line">
-                <div className="font-bold text-ink">✓ {tr("Statutory Grounding", "कानूनी सटीकता", "ਕਾਨੂੰਨੀ ਸ਼ੁੱਧਤਾ")}</div>
-                <div className="mt-0.5">{tr("Cites BNS, BNSS, BSA & Constitution", "बीएनएस, बीएनएसएस व संविधान की धाराएं", "ਬੀਐਨਐਸ, ਬੀਐਨਐਸਐਸ ਅਤੇ ਸੰਵਿਧਾਨ ਦੀਆਂ ਧਾਰਾਵਾਂ")}</div>
-              </div>
-              <div className="rounded-lg bg-surface/50 p-2.5 border border-line">
-                <div className="font-bold text-ink">✓ {tr("100% Free Public Good", "पूर्णतः निःशुल्क जनसेवा", "ਬਿਲਕੁਲ ਮੁਫ਼ਤ ਜਨਤਕ ਸੇਵਾ")}</div>
-                <div className="mt-0.5">{tr("Articles 21 & 39A compliance", "अनुच्छेद 21 व 39A के अनुरूप", "ਅਨੁਛੇਦ 21 ਅਤੇ 39A ਅਨੁਸਾਰ")}</div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className={"space-y-4" + (msgs.length === 0 ? " my-auto" : "")}>
+        <div className={"space-y-4" + (msgs.length === 0 ? " my-auto" : "")}>
             {msgs.length === 0 && (
               <div className="mx-auto max-w-lg">
                 <h2 className="font-display text-center text-2xl font-bold">
@@ -290,63 +227,39 @@ export default function Assistant() {
               </div>
             )}
           </div>
-        )}
       </div>
 
       <div className="border-t p-3">
-        {ready && !user ? (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-ink">
-              <Lock size={16} className="text-accent shrink-0" />
-              <span>
-                {tr(
-                  "You must be signed in to send questions to the AI Assistant.",
-                  "एआई सहायक को प्रश्न भेजने के लिए आपका साइन इन होना अनिवार्य है।",
-                  "ਏਆਈ ਸਹਾਇਕ ਨੂੰ ਸਵਾਲ ਭੇਜਣ ਲਈ ਤੁਹਾਡਾ ਸਾਈਨ ਇਨ ਹੋਣਾ ਲਾਜ਼ਮੀ ਹੈ।"
-                )}
-              </span>
-            </div>
-            <Link
-              to="/auth"
-              state={{ from: "/assistant" }}
-              className="btn btn-primary btn-sm shrink-0 whitespace-nowrap"
-            >
-              <LogIn size={14} />
-              {tr("Sign in to ask", "पूछने के लिए साइन इन करें", "ਪੁੱਛਣ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ")}
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={onSubmit} className="flex gap-2">
-            <button
-              type="button"
-              onClick={voice}
-              className="btn btn-ghost px-3"
-              aria-label={tr("Speak your question", "बोलकर पूछें", "ਬੋਲ ਕੇ ਪੁੱਛੋ")}
-            >
-              <Mic size={17} />
-            </button>
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              className="input flex-1"
-              placeholder={tr(
-                "Ask any legal question, e.g. Can police arrest without a warrant?",
-                "कोई भी कानूनी प्रश्न पूछिए, जैसे: क्या पुलिस बिना वारंट गिरफ्तार कर सकती है?",
-                "ਕੋਈ ਵੀ ਕਾਨੂੰਨੀ ਸਵਾਲ ਪੁੱਛੋ, ਜਿਵੇਂ: ਕੀ ਪੁਲਿਸ ਬਿਨਾਂ ਵਾਰੰਟ ਗ੍ਰਿਫ਼ਤਾਰ ਕਰ ਸਕਦੀ ਹੈ?"
-              )}
-            />
-            <button type="submit" disabled={busy || !input.trim()} className="btn btn-primary">
-              <Send size={16} />
-              <span className="hidden sm:inline">{tr("Consult", "पूछें", "ਪੁੱਛੋ")}</span>
-            </button>
-          </form>
-        )}
+        <form onSubmit={onSubmit} className="flex gap-2">
+          <button
+            type="button"
+            onClick={voice}
+            className="btn btn-ghost px-3"
+            aria-label={tr("Speak your question", "बोलकर पूछें", "ਬੋਲ ਕੇ ਪੁੱਛੋ")}
+          >
+            <Mic size={17} />
+          </button>
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            className="input flex-1"
+            placeholder={tr(
+              "Ask any legal question (English, Hindi, Punjabi, or Hinglish)...",
+              "कोई भी कानूनी प्रश्न पूछिए, जैसे: क्या पुलिस बिना वारंट गिरफ्तार कर सकती है?",
+              "ਕੋਈ ਵੀ ਕਾਨੂੰਨੀ ਸਵਾਲ ਪੁੱਛੋ, ਜਿਵੇਂ: ਕੀ ਪੁਲਿਸ ਬਿਨਾਂ ਵਾਰੰਟ ਗ੍ਰਿਫ਼ਤਾਰ ਕਰ ਸਕਦੀ ਹੈ?"
+            )}
+          />
+          <button type="submit" disabled={busy || !input.trim()} className="btn btn-primary">
+            <Send size={16} />
+            <span className="hidden sm:inline">{tr("Consult", "पूछें", "ਪੁੱਛੋ")}</span>
+          </button>
+        </form>
         <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
           <Info size={12} className="shrink-0" />
           {tr(
             "General legal information, not legal advice. For free legal aid call 15100.",
             "यह सामान्य कानूनी जानकारी है, कानूनी सलाह नहीं। निःशुल्क विधिक सहायता के लिए 15100 पर कॉल करें।",
-            "ਇਹ ਆਮ ਕਾਨੂੰਨੀ ਜਾਣਕਾਰੀ ਹੈ, ਕਾਨੂੰਨੀ ਸਲਾਹ नहीं। ਮੁਫ਼ਤ ਕਾਨੂੰਨੀ ਸਹਾਇਤਾ ਲਈ 15100 'ਤੇ ਕਾਲ ਕਰੋ।"
+            "ਇਹ ਆਮ ਕਾਨੂੰਨੀ ਜਾਣਕਾਰੀ ਹੈ, ਕਾਨੂੰਨੀ ਸਲਾਹ ਨਹੀਂ। ਮੁਫ਼ਤ ਕਾਨੂੰਨੀ ਸਹਾਇਤਾ ਲਈ 15100 'ਤੇ ਕਾਲ ਕਰੋ।"
           )}
         </p>
       </div>
