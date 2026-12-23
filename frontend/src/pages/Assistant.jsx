@@ -29,32 +29,83 @@ export default function Assistant() {
   const navigate = useNavigate();
   const started = useRef(false);
   const scroller = useRef(null);
+  const lastUserRef = useRef(null);
   const lastAnswerRef = useRef(null);
-  const prevLenRef = useRef(0);
+  const lastScrolledIdxRef = useRef(-1);
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [voiceNote, setVoiceNote] = useState("");
 
+  // Compute layout offsetTop relative to container, ignoring CSS transform animations (e.g. msg-in)
+  const getOffsetTopWithin = (child, container) => {
+    let top = 0;
+    let node = child;
+    while (node && node !== container) {
+      top += node.offsetTop;
+      node = node.offsetParent;
+    }
+    return top;
+  };
+
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
 
-    const addedNewMsg = msgs.length > prevLenRef.current;
-    prevLenRef.current = msgs.length;
-    const lastMsg = msgs[msgs.length - 1];
-
-    if (addedNewMsg && lastMsg?.role === "assistant" && lastAnswerRef.current) {
-      // Align viewport to the TOP of the newly generated answer so user reads from the start
-      const containerRect = el.getBoundingClientRect();
-      const targetRect = lastAnswerRef.current.getBoundingClientRect();
-      const targetTop = el.scrollTop + (targetRect.top - containerRect.top) - 16;
-      el.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
-    } else if (busy || (addedNewMsg && lastMsg?.role === "user")) {
-      // Scroll to bottom when user sends a question or while searching
-      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    if (msgs.length === 0) {
+      lastScrolledIdxRef.current = -1;
+      el.scrollTop = 0;
+      return;
     }
-  }, [msgs, busy]);
+
+    const lastIdx = msgs.length - 1;
+    const lastMsg = msgs[lastIdx];
+
+    if (lastMsg?.role === "assistant" && lastIdx !== lastScrolledIdxRef.current) {
+      lastScrolledIdxRef.current = lastIdx;
+      const scrollToAnswerStart = () => {
+        if (!scroller.current) return;
+        const container = scroller.current;
+        if (msgs.length <= 2) {
+          // First Q&A pair: start at very top so user sees their question + start of answer
+          container.scrollTop = 0;
+          return;
+        }
+        const answerEl = lastAnswerRef.current;
+        const userEl = lastUserRef.current;
+        if (!answerEl) return;
+        // Prefer showing the user's question + beginning of answer together when question is compact
+        const preferEl =
+          userEl && userEl.offsetHeight < container.clientHeight * 0.25 ? userEl : answerEl;
+        const targetTop = getOffsetTopWithin(preferEl, container) - 16;
+        container.scrollTop = Math.max(0, targetTop);
+      };
+      // Run after current frame AND once more after Markdown layout settles
+      const raf1 = requestAnimationFrame(() => {
+        scrollToAnswerStart();
+        requestAnimationFrame(scrollToAnswerStart);
+      });
+      const timer = setTimeout(scrollToAnswerStart, 120);
+      return () => {
+        cancelAnimationFrame(raf1);
+        clearTimeout(timer);
+      };
+    }
+
+    if (lastMsg?.role === "user" && lastIdx !== lastScrolledIdxRef.current) {
+      lastScrolledIdxRef.current = lastIdx;
+      const raf = requestAnimationFrame(() => {
+        if (!scroller.current || !lastUserRef.current) return;
+        if (msgs.length <= 1) {
+          scroller.current.scrollTop = 0;
+          return;
+        }
+        const targetTop = getOffsetTopWithin(lastUserRef.current, scroller.current) - 16;
+        scroller.current.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [msgs]);
 
   const send = async (text) => {
     const question = (text !== undefined ? text : input).trim();
@@ -181,7 +232,11 @@ export default function Assistant() {
         </div>
       )}
 
-      <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-5 flex flex-col">
+      <div
+        ref={scroller}
+        className="relative flex-1 overflow-y-auto px-4 py-5 flex flex-col"
+        style={{ overflowAnchor: "none" }}
+      >
         <div className={"space-y-4" + (msgs.length === 0 ? " my-auto" : "")}>
             {msgs.length === 0 && (
               <div className="mx-auto max-w-lg">
@@ -224,9 +279,16 @@ export default function Assistant() {
             )}
 
             {msgs.map((m, i) => {
+              const isLastUser =
+                m.role === "user" &&
+                (i === msgs.length - 1 || (i === msgs.length - 2 && msgs[msgs.length - 1]?.role === "assistant"));
               if (m.role === "user") {
                 return (
-                  <div key={i} className="msg-in flex justify-end">
+                  <div
+                    key={i}
+                    ref={isLastUser ? lastUserRef : null}
+                    className="msg-in flex justify-end"
+                  >
                     <div className="bubble-user max-w-[85%] px-4 py-2.5 text-sm">{m.text}</div>
                   </div>
                 );
