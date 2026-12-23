@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, SlidersHorizontal, Sparkles, ScanSearch } from "lucide-react";
+import { Search, SlidersHorizontal, Sparkles, ScanSearch, Copy, Check, Bookmark } from "lucide-react";
 import { useLang } from "../LangContext";
 import { getJSON } from "../api";
 import { list, pick, flat } from "../lib/normalize";
+import { getBookmarks, toggleBookmark } from "../lib/storage";
 
 const TONES = ["var(--c-gold)", "var(--c-blue)", "var(--c-green)", "var(--c-purple)", "var(--c-rose)"];
 
@@ -27,6 +28,21 @@ export default function LawSearch() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const [asked, setAsked] = useState("");
+  const [copiedIdx, setCopiedIdx] = useState(null);
+  const [savedLabels, setSavedLabels] = useState(() => new Set(getBookmarks().map((b) => b.label)));
+
+  const handleCopy = async (r, i) => {
+    try {
+      await navigator.clipboard.writeText(`${r.label}${r.title ? " — " + r.title : ""}\n\n${r.text}`);
+      setCopiedIdx(i);
+      setTimeout(() => setCopiedIdx(null), 1500);
+    } catch (_) {}
+  };
+
+  const handleBookmark = (r) => {
+    toggleBookmark(r);
+    setSavedLabels(new Set(getBookmarks().map((b) => b.label)));
+  };
 
   useEffect(() => {
     getJSON("/api/acts")
@@ -209,14 +225,36 @@ export default function LawSearch() {
               </div>
               {r.title && <h3 className="mt-2 text-lg font-bold">{r.title}</h3>}
               <p className="mt-2 line-clamp-6 whitespace-pre-wrap text-sm text-muted">{r.text}</p>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm mt-4"
-                onClick={() => nav("/assistant", { state: { q: "Explain " + r.label + " in simple words" } })}
-              >
-                <Sparkles size={14} />
-                {tr("Ask AI about this", "इस बारे में एआई से पूछें", "ਇਸ ਬਾਰੇ ਏਆਈ ਤੋਂ ਪੁੱਛੋ")}
-              </button>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => nav("/assistant", { state: { q: "Explain " + r.label + " in simple words" } })}
+                >
+                  <Sparkles size={14} />
+                  {tr("Ask AI about this", "इस बारे में एआई से पूछें", "ਇਸ ਬਾਰੇ ਏਆਈ ਤੋਂ ਪੁੱਛੋ")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm border border-line"
+                  onClick={() => handleCopy(r, i)}
+                >
+                  {copiedIdx === i ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                  {copiedIdx === i ? tr("Copied", "कॉपी हुआ", "ਕਾਪੀ ਹੋਇਆ") : tr("Copy", "कॉपी", "ਕਾਪੀ")}
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm border ${
+                    savedLabels.has(r.label)
+                      ? "border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200 font-bold"
+                      : "btn-ghost border-line"
+                  }`}
+                  onClick={() => handleBookmark(r)}
+                >
+                  <Bookmark size={14} fill={savedLabels.has(r.label) ? "currentColor" : "none"} />
+                  {savedLabels.has(r.label) ? tr("Saved", "सहेजा गया", "ਸੁਰੱਖਿਅਤ") : tr("Bookmark", "बुकमार्क", "ਬੁੱਕਮਾਰਕ")}
+                </button>
+              </div>
             </article>
           ))}
         </div>

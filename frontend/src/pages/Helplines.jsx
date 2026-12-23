@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Phone, Search, Siren, ExternalLink, ShieldCheck } from "lucide-react";
 import { useLang } from "../LangContext";
+import { getJSON } from "../api";
 import Reveal from "../components/Reveal";
 
 const CATS = [
@@ -40,23 +41,63 @@ const LINES = [
 const PLATFORMS = [
   { tag: ["Govt video legal advice", "सरकारी वीडियो कानूनी सलाह", "ਸਰਕਾਰੀ ਵੀਡੀਓ ਕਾਨੂੰਨੀ ਸਲਾਹ"], tone: "var(--c-purple)", href: "https://www.tele-law.in", name: ["Tele-Law", "टेली-लॉ", "ਟੈਲੀ-ਲਾਅ"], by: ["Department of Justice, Ministry of Law and Justice", "न्याय विभाग, विधि और न्याय मंत्रालय", "ਨਿਆਂ ਵਿਭਾਗ, ਕਾਨੂੰਨ ਅਤੇ ਨਿਆਂ ਮੰਤਰਾਲਾ"], note: ["Talk to a panel lawyer by video or phone through Common Service Centres.", "कॉमन सर्विस सेंटर के ज़रिए पैनल वकील से वीडियो या फ़ोन पर बात करें।", "ਕਾਮਨ ਸਰਵਿਸ ਸੈਂਟਰ ਰਾਹੀਂ ਪੈਨਲ ਵਕੀਲ ਨਾਲ ਵੀਡੀਓ ਜਾਂ ਫ਼ੋਨ 'ਤੇ ਗੱਲ ਕਰੋ।"] },
   { tag: ["National judicial data grid", "राष्ट्रीय न्यायिक डेटा ग्रिड", "ਰਾਸ਼ਟਰੀ ਨਿਆਂਇਕ ਡੇਟਾ ਗ੍ਰਿਡ"], tone: "var(--c-blue)", href: "https://ecourts.gov.in", name: ["eCourts Services", "ई-कोर्ट्स सेवाएँ", "ਈ-ਕੋਰਟਸ ਸੇਵਾਵਾਂ"], by: ["eCommittee, Supreme Court of India", "ई-समिति, भारत का सर्वोच्च न्यायालय", "ਈ-ਕਮੇਟੀ, ਭਾਰਤ ਦੀ ਸੁਪਰੀਮ ਕੋਰਟ"], note: ["Check case status, cause lists and orders.", "मामले की स्थिति, वाद सूची और आदेश देखें।", "ਮਾਮਲੇ ਦੀ ਸਥਿਤੀ, ਵਾਦ ਸੂਚੀ ਅਤੇ ਹੁਕਮ ਵੇਖੋ।"] },
-  { tag: ["Consumer filing", "उपभोक्ता शिकायत", "ਖਪਤਕਾਰ ਸ਼ਿਕਾਇਤ"], tone: "var(--c-green)", href: "https://edaakhil.nic.in", name: ["e-Daakhil", "ई-दाखिल", "ਈ-ਦਾਖਲ"], by: ["Department of Consumer Affairs", "उपभोक्ता मामले विभाग", "ਖਪਤਕਾਰ ਮਾਮਲੇ ਵਿਭਾਗ"], note: ["File a consumer complaint online with the Consumer Commission.", "उपभोक्ता आयोग में ऑनलाइन शिकायत दर्ज करें।", "ਖਪਤਕਾਰ ਕਮਿਸ਼ਨ ਵਿੱਚ ਆਨਲਾਈਨ ਸ਼ਿਕਾਇਤ ਦਰਜ ਕਰੋ।"] },
+  { tag: ["Consumer filing", "उपभोक्ता शिकायत", "ਖਪਤਕਾਰ ਸ਼ਿਕਾਇਤ"], tone: "var(--c-green)", href: "https://e-jagriti.gov.in", name: ["e-Jagriti (Consumer Filing)", "ई-जागृति (उपभोक्ता शिकायत)", "ਈ-ਜਾਗ੍ਰਿਤੀ (ਖਪਤਕਾਰ ਸ਼ਿਕਾਇਤ)"], by: ["Department of Consumer Affairs", "उपभोक्ता मामले विभाग", "ਖਪਤਕਾਰ ਮਾਮਲੇ ਵਿਭਾਗ"], note: ["Next-generation consumer complaint e-filing portal (replacing e-Daakhil).", "नया ऑनलाइन उपभोक्ता शिकायत पोर्टल (ई-दाखिल का उन्नत रूप)।", "ਨਵਾਂ ਆਨਲਾਈਨ ਖਪਤਕਾਰ ਸ਼ਿਕਾਇਤ ਪੋਰਟਲ।"] },
+  { tag: ["Cyber fraud reporting", "साइबर अपराध शिकायत", "ਸਾਈਬਰ ਅਪਰਾਧ ਸ਼ਿਕਾਇਤ"], tone: "var(--c-rose)", href: "https://cybercrime.gov.in", name: ["National Cyber Crime Portal", "राष्ट्रीय साइबर अपराध पोर्टल", "ਰਾਸ਼ਟਰੀ ਸਾਈਬਰ ਅਪਰਾਧ ਪੋਰਟਲ"], by: ["Ministry of Home Affairs (I4C)", "गृह मंत्रालय (I4C)", "ਗ੍ਰਹਿ ਮੰਤਰਾਲਾ (I4C)"], note: ["File online financial fraud, UPI scam, and cyber harassment complaints.", "ऑनलाइन ठगी, यूपीआई फ्रॉड और साइबर उत्पीड़न की शिकायत दर्ज करें।", "ਆਨਲਾਈਨ ਠੱਗੀ, UPI ਫਰਾਡ ਅਤੇ ਸਾਈਬਰ ਪਰੇਸ਼ਾਨੀ ਦੀ ਸ਼ਿਕਾਇਤ ਦਰਜ ਕਰੋ।"] },
+  { tag: ["Workplace safety (POSH)", "कार्यस्थल सुरक्षा (पॉश)", "ਕਾਰਜ ਸਥਾਨ ਸੁਰੱਖਿਆ (ਪੋਸ਼)"], tone: "var(--c-purple)", href: "https://shebox.wcd.gov.in", name: ["SHe-Box (POSH Portal)", "शी-बॉक्स (पॉश पोर्टल)", "ਸ਼ੀ-ਬਾਕਸ (ਪੋਸ਼ ਪੋਰਟਲ)"], by: ["Ministry of Women and Child Development", "महिला एवं बाल विकास मंत्रालय", "ਮਹਿਲਾ ਅਤੇ ਬਾਲ ਵਿਕਾਸ ਮੰਤਰਾਲਾ"], note: ["Single-window portal for workplace sexual harassment complaints under POSH Act.", "पॉश एक्ट के तहत कार्यस्थल यौन उत्पीड़न शिकायत हेतु एकल पोर्टल।", "ਪੋਸ਼ ਐਕਟ ਤਹਿਤ ਕਾਰਜ ਸਥਾਨ ਜਿਨਸੀ ਸ਼ੋਸ਼ਣ ਸ਼ਿਕਾਇਤ ਲਈ ਪੋਰਟਲ।"] },
+  { tag: ["Public grievances", "लोक शिकायत", "ਲੋਕ ਸ਼ਿਕਾਇਤ"], tone: "var(--c-blue)", href: "https://pgportal.gov.in", name: ["CPGRAMS (PG Portal)", "सीपीग्राम्स (लोक शिकायत)", "CPGRAMS (ਲੋਕ ਸ਼ਿਕਾਇਤ)"], by: ["DARPG, Government of India", "प्रशासनिक सुधार विभाग, भारत सरकार", "ਭਾਰਤ ਸਰਕਾਰ"], note: ["Lodge grievances directly against central/state government departments.", "केंद्रीय या राज्य सरकारी विभागों के विरुद्ध ऑनलाइन शिकायत दर्ज करें।", "ਸਰਕਾਰੀ ਵਿਭਾਗਾਂ ਵਿਰੁੱਧ ਆਨਲਾਈਨ ਸ਼ਿਕਾਇਤ ਦਰਜ ਕਰੋ।"] },
   { tag: ["Transparency", "पारदर्शिता", "ਪਾਰਦਰਸ਼ਤਾ"], tone: "var(--c-gold)", href: "https://rtionline.gov.in", name: ["RTI Online (central)", "आरटीआई ऑनलाइन (केंद्रीय)", "ਆਰਟੀਆਈ ਆਨਲਾਈਨ (ਕੇਂਦਰੀ)"], by: ["Department of Personnel and Training", "कार्मिक और प्रशिक्षण विभाग", "ਕਰਮਚਾਰੀ ਅਤੇ ਸਿਖਲਾਈ ਵਿਭਾਗ"], note: ["File RTI applications to central public authorities.", "केंद्रीय सार्वजनिक प्राधिकरणों को आरटीआई आवेदन भेजें।", "ਕੇਂਦਰੀ ਜਨਤਕ ਅਥਾਰਟੀਆਂ ਨੂੰ ਆਰਟੀਆਈ ਅਰਜ਼ੀ ਭੇਜੋ।"] },
 ];
+
+const API_CAT_MAP = {
+  Emergency: "emergency",
+  Women: "women",
+  Children: "women",
+  Legal: "legal",
+  "Legal Aid": "legal",
+  Consumer: "legal",
+  Cyber: "cyber",
+  "Senior Citizens": "health",
+  Health: "health",
+};
 
 export default function Helplines() {
   const { tr } = useLang();
   const [cat, setCat] = useState("all");
   const [q, setQ] = useState("");
+  const [lines, setLines] = useState(LINES);
+
+  useEffect(() => {
+    getJSON("/api/helplines")
+      .then((apiLines) => {
+        if (!Array.isArray(apiLines) || apiLines.length === 0) return;
+        const localByNum = Object.fromEntries(LINES.map((l) => [l.num, l]));
+        const merged = apiLines.map((row) => {
+          const num = String(row.number || row.num || "");
+          if (localByNum[num]) return localByNum[num];
+          return {
+            num,
+            cat: API_CAT_MAP[row.category] || "legal",
+            name: [row.name, row.name, row.name],
+            note: [row.desc || "", row.desc || "", row.desc || ""],
+          };
+        });
+        // Ensure Fire Service 101 stays listed even if omitted in backend JSON
+        if (!merged.some((m) => m.num === "101") && localByNum["101"]) {
+          merged.push(localByNum["101"]);
+        }
+        setLines(merged);
+      })
+      .catch(() => {});
+  }, []);
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return LINES.filter((l) => {
+    return lines.filter((l) => {
       if (cat !== "all" && l.cat !== cat) return false;
       if (!s) return true;
       return l.num.includes(s) || [...l.name, ...l.note].join(" ").toLowerCase().includes(s);
     });
-  }, [cat, q]);
+  }, [cat, q, lines]);
 
   return (
     <div className="space-y-8">

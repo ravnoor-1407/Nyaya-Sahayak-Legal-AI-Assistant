@@ -1,7 +1,8 @@
 import { useState, useRef } from "react";
-import { Search, AlertTriangle, ShieldCheck, Clock, Check, RefreshCw, FileText, Sparkles, UploadCloud, File, X, AlertOctagon, CheckCircle2, Trash2, Camera, Image as ImageIcon } from "lucide-react";
+import { Search, AlertTriangle, ShieldCheck, Clock, Check, RefreshCw, FileText, Sparkles, UploadCloud, File, X, AlertOctagon, CheckCircle2, Trash2, Camera, Image as ImageIcon, EyeOff, Calendar, Undo2 } from "lucide-react";
 import { useLang } from "../LangContext";
 import { analyzeDocument, analyzeDocumentFile } from "../api";
+import { addDeadline, downloadIcsReminder } from "../lib/storage";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import JSZip from "jszip";
@@ -215,8 +216,150 @@ export default function DocAnalyzer() {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [showDemoPhotos, setShowDemoPhotos] = useState(false);
+  const [redactOpen, setRedactOpen] = useState(false);
+  const [redactBoxes, setRedactBoxes] = useState([]);
+  const [drawStart, setDrawStart] = useState(null);
+  const [drawCurr, setDrawCurr] = useState(null);
+  const [dlTitle, setDlTitle] = useState("");
+  const [dlDate, setDlDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 15);
+    return d.toISOString().slice(0, 10);
+  });
+  const [dlSaved, setDlSaved] = useState(false);
+  const redactCanvasRef = useRef(null);
+  const redactImgRef = useRef(null);
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
+
+  // Client-side Canvas Photo Redaction Helpers (runs 100% locally in browser)
+  const openRedactor = (e) => {
+    if (e) e.stopPropagation();
+    if (!previewUrl) return;
+    setRedactBoxes([]);
+    setDrawStart(null);
+    setDrawCurr(null);
+    setRedactOpen(true);
+    setTimeout(() => drawRedactionCanvas([]), 60);
+  };
+
+  const drawRedactionCanvas = (boxes, tempBox = null) => {
+    const canvas = redactCanvasRef.current;
+    const img = redactImgRef.current;
+    if (!canvas || !img || !img.naturalWidth) return;
+    const maxW = 760;
+    const scale = Math.min(1, maxW / img.naturalWidth);
+    const w = Math.round(img.naturalWidth * scale);
+    const h = Math.round(img.naturalHeight * scale);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    ctx.fillStyle = "#000000";
+    boxes.forEach((b) => ctx.fillRect(b.x * w, b.y * h, b.w * w, b.h * h));
+    if (tempBox) {
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2;
+      ctx.fillRect(tempBox.x * w, tempBox.y * h, tempBox.w * w, tempBox.h * h);
+      ctx.strokeRect(tempBox.x * w, tempBox.y * h, tempBox.w * w, tempBox.h * h);
+    }
+  };
+
+  const getNormCoords = (ev) => {
+    const canvas = redactCanvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+    const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+    return {
+      x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height)),
+    };
+  };
+
+  const onRedactDown = (ev) => {
+    const pt = getNormCoords(ev);
+    if (!pt) return;
+    setDrawStart(pt);
+    setDrawCurr(pt);
+  };
+
+  const onRedactMove = (ev) => {
+    if (!drawStart) return;
+    const pt = getNormCoords(ev);
+    if (!pt) return;
+    setDrawCurr(pt);
+    const temp = {
+      x: Math.min(drawStart.x, pt.x),
+      y: Math.min(drawStart.y, pt.y),
+      w: Math.abs(pt.x - drawStart.x),
+      h: Math.abs(pt.y - drawStart.y),
+    };
+    drawRedactionCanvas(redactBoxes, temp);
+  };
+
+  const onRedactUp = () => {
+    if (!drawStart || !drawCurr) return;
+    const box = {
+      x: Math.min(drawStart.x, drawCurr.x),
+      y: Math.min(drawStart.y, drawCurr.y),
+      w: Math.abs(drawCurr.x - drawStart.x),
+      h: Math.abs(drawCurr.y - drawStart.y),
+    };
+    setDrawStart(null);
+    setDrawCurr(null);
+    if (box.w > 0.01 && box.h > 0.01) {
+      const next = [...redactBoxes, box];
+      setRedactBoxes(next);
+      drawRedactionCanvas(next);
+    } else {
+      drawRedactionCanvas(redactBoxes);
+    }
+  };
+
+  const applyRedaction = () => {
+    const img = redactImgRef.current;
+    if (!img || !img.naturalWidth) return;
+    const out = document.createElement("canvas");
+    out.width = img.naturalWidth;
+    out.height = img.naturalHeight;
+    const ctx = out.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    ctx.fillStyle = "#000000";
+    redactBoxes.forEach((b) =>
+      ctx.fillRect(b.x * out.width, b.y * out.height, b.w * out.width, b.h * out.height)
+    );
+    out.toBlob((blob) => {
+      if (!blob) return;
+      const safeName = (uploadedFile?.name || "notice").replace(/\.[^.]+$/, "") + "_redacted.png";
+      const file = new window.File([blob], safeName, { type: "image/png" });
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(URL.createObjectURL(blob));
+      setUploadedFile(file);
+      setRedactOpen(false);
+      setExtractionMsg(
+        tr(
+          `Redacted ${redactBoxes.length} sensitive area(s) locally in your browser. Ready to analyze safely!`,
+          `${redactBoxes.length} संवेदनशील हिस्से आपके ब्राउज़र में सुरक्षित रूप से छिपा दिए गए। अब विश्लेषण करें!`,
+          `${redactBoxes.length} ਨਿੱਜੀ ਹਿੱਸੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਲੁਕਾ ਦਿੱਤੇ ਗਏ ਹਨ। ਹੁਣ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰੋ!`
+        )
+      );
+    }, "image/png");
+  };
+
+  const suggestedDeadlineLabel = () => {
+    if (dlTitle.trim()) return dlTitle.trim();
+    const txt = `${docText} ${result?.analysis || ""}`.toLowerCase();
+    if (/138|negotiable instruments|cheque/.test(txt)) return "Reply / Pay Cheque Bounce Notice (Sec 138 NI Act)";
+    if (/section 35|bnss 35|appearance/.test(txt)) return "Police Appearance Date (Sec 35 BNSS)";
+    if (/consumer/.test(txt)) return "Consumer Notice Response Deadline";
+    if (/deposit|tenancy|rent/.test(txt)) return "Security Deposit / Tenancy Notice Deadline";
+    return "Legal Notice Response Deadline";
+  };
 
   const handleLoadDemoPhoto = async (demo) => {
     try {
@@ -771,20 +914,33 @@ Standard civil rights and contract law protections apply.
                       : tr("Loaded into text box below", "नीचे टेक्स्ट बॉक्स में लोड किया गया", "ਹੇਠਾਂ ਟੈਕਸਟ ਬਾਕਸ ਵਿੱਚ ਲੋਡ ਕੀਤਾ ਗਿਆ")}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (previewUrl) URL.revokeObjectURL(previewUrl);
-                    setPreviewUrl(null);
-                    setUploadedFile(null);
-                    setExtractionMsg("");
-                  }}
-                  className="p-1.5 rounded-full hover:bg-surface text-muted hover:text-ink ml-2"
-                  title="Remove File"
-                >
-                  <X size={16} />
-                </button>
+                <div className="flex items-center gap-1.5 ml-2">
+                  {previewUrl && (
+                    <button
+                      type="button"
+                      onClick={openRedactor}
+                      className="btn btn-xs btn-ghost border border-amber-500/60 text-amber-800 dark:text-amber-300 font-bold flex items-center gap-1"
+                      title={tr("Black out Aadhaar/bank/phone before cloud scan", "स्कैन से पहले आधार/बैंक नंबर छिपाएँ", "ਸਕੈਨ ਤੋਂ ਪਹਿਲਾਂ ਨਿੱਜੀ ਜਾਣਕਾਰੀ ਲੁਕਾਓ")}
+                    >
+                      <EyeOff size={13} />
+                      <span>{tr("Redact / Blur", "संवेदनशील छिपाएँ", "ਨਿੱਜੀ ਲੁਕਾਓ")}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (previewUrl) URL.revokeObjectURL(previewUrl);
+                      setPreviewUrl(null);
+                      setUploadedFile(null);
+                      setExtractionMsg("");
+                    }}
+                    className="p-1.5 rounded-full hover:bg-surface text-muted hover:text-ink"
+                    title="Remove File"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
@@ -1155,6 +1311,155 @@ Standard civil rights and contract law protections apply.
 
             <div className="markdown-prose text-xs sm:text-sm leading-relaxed text-ink space-y-4">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{result.analysis}</ReactMarkdown>
+            </div>
+
+            {/* 3. DEADLINE REMINDER (.ics CALENDAR EXPORT & DASHBOARD SAVE) */}
+            {!result.is_safe && (
+              <div className="mt-5 pt-4 border-t border-line space-y-3">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-ink uppercase tracking-wider">
+                  <Calendar size={15} className="text-accent" />
+                  <span>{tr("Set Statutory Deadline Reminder (.ics / Dashboard)", "कानूनी समय-सीमा रिमाइंडर सेट करें (.ics / डैशबोर्ड)", "ਕਾਨੂੰਨੀ ਸਮਾਂ-ਸੀਮਾ ਰੀਮਾਈਂਡਰ ਸੈੱਟ ਕਰੋ")}</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input
+                    type="text"
+                    className="input input-sm text-xs sm:col-span-2"
+                    value={dlTitle}
+                    onChange={(e) => setDlTitle(e.target.value)}
+                    placeholder={suggestedDeadlineLabel()}
+                  />
+                  <input
+                    type="date"
+                    className="input input-sm text-xs"
+                    value={dlDate}
+                    onChange={(e) => setDlDate(e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      downloadIcsReminder({
+                        title: suggestedDeadlineLabel(),
+                        dueDate: dlDate,
+                        description: "Extracted from NyayaSahayak Doc Risk Scanner. Check notice date carefully with an advocate.",
+                      });
+                    }}
+                    className="btn btn-sm btn-primary text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <Calendar size={13} />
+                    <span>{tr("Download Calendar (.ics)", "कैलेंडर रिमाइंडर (.ics)", "ਕੈਲੰਡਰ (.ics) ਡਾਊਨਲੋਡ")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addDeadline({
+                        title: suggestedDeadlineLabel(),
+                        dueDate: dlDate,
+                        notes: "Added from Doc Risk Scanner.",
+                        category: "scanner",
+                      });
+                      setDlSaved(true);
+                      setTimeout(() => setDlSaved(false), 2200);
+                    }}
+                    className="btn btn-sm btn-ghost border border-line text-xs font-bold flex items-center gap-1.5"
+                  >
+                    {dlSaved ? <Check size={13} className="text-emerald-500" /> : <Clock size={13} />}
+                    <span>{dlSaved ? tr("Saved to Dashboard!", "डैशबोर्ड में सहेजा गया!", "ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਸੰਭਾਲਿਆ!") : tr("Save Deadline to Dashboard", "डैशबोर्ड में सहेजें", "ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਸੰਭਾਲੋ")}</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-muted">
+                  {tr(
+                    "Verify the exact receipt / appearance date written on the original notice before saving.",
+                    "सहेजने से पहले मूल नोटिस पर लिखी प्राप्त तिथि / उपस्थिति तिथि अवश्य जाँच लें।",
+                    "ਸੰਭਾਲਣ ਤੋਂ ਪਹਿਲਾਂ ਅਸਲ ਨੋਟਿਸ 'ਤੇ ਲਿਖੀ ਮਿਤੀ ਜ਼ਰੂਰ ਜਾਂਚ ਲਓ।"
+                  )}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* CLIENT-SIDE PHOTO REDACTION MODAL */}
+      {redactOpen && previewUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setRedactOpen(false)}>
+          <div className="card bg-surface border-2 border-line max-w-3xl w-full max-h-[92vh] overflow-auto p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
+              <div>
+                <h3 className="text-base font-black text-ink flex items-center gap-2">
+                  <EyeOff size={17} className="text-accent" />
+                  {tr("Redact Sensitive Info Locally", "संवेदनशील जानकारी यहीं छिपाएँ", "ਨਿੱਜੀ ਜਾਣਕਾਰੀ ਇੱਥੇ ਲੁਕਾਓ")}
+                </h3>
+                <p className="text-xs text-muted mt-0.5">
+                  {tr(
+                    "Drag rectangles over Aadhaar, PAN, bank account numbers, or faces before uploading to cloud OCR. Editing happens 100% on your device.",
+                    "क्लाउड ओसीआर से पहले आधार, पैन, बैंक नंबर या चेहरे पर काला बॉक्स खींचें। यह पूरी तरह आपके डिवाइस पर होता है।",
+                    "ਸਕੈਨ ਤੋਂ ਪਹਿਲਾਂ ਆਧਾਰ, ਪੈਨ, ਬੈਂਕ ਨੰਬਰ ਜਾਂ ਚਿਹਰੇ 'ਤੇ ਕਾਲਾ ਬਾਕਸ ਖਿੱਚੋ।"
+                  )}
+                </p>
+              </div>
+              <button type="button" onClick={() => setRedactOpen(false)} className="p-1.5 rounded-lg hover:bg-surface-2 text-muted hover:text-ink">
+                <X size={18} />
+              </button>
+            </div>
+
+            <img
+              ref={redactImgRef}
+              src={previewUrl}
+              alt=""
+              className="hidden"
+              onLoad={() => drawRedactionCanvas(redactBoxes)}
+            />
+            <div className="flex justify-center bg-slate-900/10 rounded-xl p-2 border border-line overflow-auto">
+              <canvas
+                ref={redactCanvasRef}
+                onMouseDown={onRedactDown}
+                onMouseMove={onRedactMove}
+                onMouseUp={onRedactUp}
+                onMouseLeave={onRedactUp}
+                onTouchStart={(e) => { e.preventDefault(); onRedactDown(e); }}
+                onTouchMove={(e) => { e.preventDefault(); onRedactMove(e); }}
+                onTouchEnd={onRedactUp}
+                className="max-w-full h-auto cursor-crosshair rounded-lg touch-none border border-line"
+              />
+            </div>
+
+            <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-line">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={redactBoxes.length === 0}
+                  onClick={() => {
+                    const next = redactBoxes.slice(0, -1);
+                    setRedactBoxes(next);
+                    drawRedactionCanvas(next);
+                  }}
+                  className="btn btn-sm btn-ghost border border-line text-xs flex items-center gap-1"
+                >
+                  <Undo2 size={13} /> {tr("Undo", "पूर्ववत", "ਵਾਪਸ")}
+                </button>
+                <button
+                  type="button"
+                  disabled={redactBoxes.length === 0}
+                  onClick={() => {
+                    setRedactBoxes([]);
+                    drawRedactionCanvas([]);
+                  }}
+                  className="btn btn-sm btn-ghost text-xs text-muted"
+                >
+                  {tr("Reset All", "सब हटाएँ", "ਸਭ ਹਟਾਓ")}
+                </button>
+                <span className="text-[11px] text-muted">{redactBoxes.length} {tr("box(es)", "बॉक्स", "ਬਾਕਸ")}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setRedactOpen(false)} className="btn btn-sm btn-ghost text-xs">
+                  {tr("Cancel", "रद्द करें", "ਰੱਦ ਕਰੋ")}
+                </button>
+                <button type="button" onClick={applyRedaction} className="btn btn-sm btn-primary text-xs font-bold">
+                  {tr("Apply & Use Redacted Photo", "लागू करें और यही फोटो उपयोग करें", "ਲਾਗੂ ਕਰੋ")}
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Volume2, Square, ThumbsUp, ThumbsDown, Copy, Check, ShieldCheck, AlertTriangle, Share2, Sparkles } from "lucide-react";
 import { useLang } from "../LangContext";
 import { sendFeedback } from "../api";
 
@@ -45,6 +45,7 @@ export default function AnswerBlock({
   compact = false,
   feedback = true,
   grounding_audit = null,
+  onFollowUp = null,
 }) {
   const { tr } = useLang();
   const [open, setOpen] = useState(null);
@@ -88,6 +89,17 @@ export default function AnswerBlock({
     } catch (e) {
       /* ignore */
     }
+  };
+
+  const shareWhatsApp = () => {
+    const clean = text
+      .replace(/^\s*[-*]\s+/gm, "• ")
+      .replace(/[*_#`>]/g, "")
+      .trim()
+      .slice(0, 1400);
+    const footer = "\n\n— Shared via NyayaSahayak (Free Legal Aid Helpline: 15100)";
+    const url = "https://wa.me/?text=" + encodeURIComponent(clean + footer);
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const vote = (up) => {
@@ -191,6 +203,10 @@ export default function AnswerBlock({
           {copied ? <Check size={13} /> : <Copy size={13} />}
           {copied ? tr("Copied", "कॉपी हुआ", "ਕਾਪੀ ਹੋਇਆ") : tr("Copy", "कॉपी", "ਕਾਪੀ")}
         </button>
+        <button type="button" onClick={shareWhatsApp} className="chip" aria-label={tr("Share on WhatsApp", "WhatsApp पर साझा करें", "WhatsApp 'ਤੇ ਸਾਂਝਾ ਕਰੋ")}>
+          <Share2 size={13} />
+          {tr("WhatsApp", "WhatsApp", "WhatsApp")}
+        </button>
         {feedback && (
           <span className="ml-auto flex">
             <button
@@ -216,6 +232,60 @@ export default function AnswerBlock({
           </span>
         )}
       </div>
+
+      {onFollowUp && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5">
+          <span className="text-[11px] font-semibold text-muted inline-flex items-center gap-1 mr-0.5">
+            <Sparkles size={11} className="text-accent" />
+            {tr("Follow up:", "आगे पूछें:", "ਅੱਗੇ ਪੁੱਛੋ:")}
+          </span>
+          <button
+            type="button"
+            className="chip text-[11px]"
+            onClick={() =>
+              onFollowUp(
+                tr(
+                  "Explain this in very simple everyday words without legal jargon.",
+                  "इसे बिना कठिन कानूनी शब्दों के बहुत सरल भाषा में समझाइए।",
+                  "ਇਸ ਨੂੰ ਬਿਨਾਂ ਔਖੇ ਕਾਨੂੰਨੀ ਸ਼ਬਦਾਂ ਦੇ ਬਹੁਤ ਸੌਖੀ ਭਾਸ਼ਾ ਵਿੱਚ ਸਮਝਾਓ।"
+                )
+              )
+            }
+          >
+            {tr("Explain simply", "सरल भाषा में", "ਸੌਖੀ ਭਾਸ਼ਾ ਵਿੱਚ")}
+          </button>
+          <button
+            type="button"
+            className="chip text-[11px]"
+            onClick={() =>
+              onFollowUp(
+                tr(
+                  "Give me a clear step-by-step action checklist of what I should do right now.",
+                  "मुझे अभी क्या करना चाहिए, इसकी चरण-दर-चरण कार्रवाई सूची दें।",
+                  "ਮੈਨੂੰ ਹੁਣ ਕੀ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ, ਇਸਦੀ ਕਦਮ-ਦਰ-ਕਦਮ ਸੂਚੀ ਦਿਓ।"
+                )
+              )
+            }
+          >
+            {tr("Action checklist", "कार्रवाई सूची", "ਕਾਰਵਾਈ ਸੂਚੀ")}
+          </button>
+          <button
+            type="button"
+            className="chip text-[11px]"
+            onClick={() =>
+              onFollowUp(
+                tr(
+                  "Which official government portal, office, or court should I approach for this, and what documents are needed?",
+                  "इसके लिए मुझे किस सरकारी पोर्टल, कार्यालय या अदालत में जाना चाहिए और कौन से दस्तावेज़ लगेंगे?",
+                  "ਇਸ ਲਈ ਮੈਨੂੰ ਕਿਸ ਸਰਕਾਰੀ ਪੋਰਟਲ, ਦਫ਼ਤਰ ਜਾਂ ਅਦਾਲਤ ਵਿੱਚ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ ਅਤੇ ਕਿਹੜੇ ਦਸਤਾਵੇਜ਼ ਚਾਹੀਦੇ ਹਨ?"
+                )
+              )
+            }
+          >
+            {tr("Where do I file?", "कहाँ शिकायत करें?", "ਕਿੱਥੇ ਸ਼ਿਕਾਇਤ ਕਰੀਏ?")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

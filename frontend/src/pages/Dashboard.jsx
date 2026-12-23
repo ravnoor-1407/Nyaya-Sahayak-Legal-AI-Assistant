@@ -4,10 +4,17 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import {
   Sparkles, Search, Library, FileText, BookOpen, HeartHandshake, Phone,
   ShieldCheck, Mail, Languages, Scale, TrendingUp, Lock, RotateCcw, LogIn, UserPlus,
+  Bookmark, Calendar, Trash2, Copy, Check,
 } from "lucide-react";
 import { useLang } from "../LangContext";
 import { useAuth } from "../AuthContext";
 import { getJSON } from "../api";
+import {
+  getBookmarks, removeBookmark,
+  getSavedDrafts, removeSavedDraft,
+  getDeadlines, removeDeadline,
+  downloadIcsReminder,
+} from "../lib/storage";
 import CountUp from "../components/CountUp";
 import Reveal from "../components/Reveal";
 
@@ -95,6 +102,24 @@ export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [error, setError] = useState(false);
   const [tick, setTick] = useState(0);
+  const [savedBookmarks, setSavedBookmarks] = useState(() => getBookmarks());
+  const [savedDrafts, setSavedDrafts] = useState(() => getSavedDrafts());
+  const [savedDeadlines, setSavedDeadlines] = useState(() => getDeadlines());
+  const [copiedDraftId, setCopiedDraftId] = useState(null);
+
+  useEffect(() => {
+    const syncLocal = () => {
+      setSavedBookmarks(getBookmarks());
+      setSavedDrafts(getSavedDrafts());
+      setSavedDeadlines(getDeadlines());
+    };
+    window.addEventListener("focus", syncLocal);
+    window.addEventListener("storage", syncLocal);
+    return () => {
+      window.removeEventListener("focus", syncLocal);
+      window.removeEventListener("storage", syncLocal);
+    };
+  }, []);
 
   // Loads when the page opens, when you sign in or out, when you come back to
   // this tab, and when you press refresh.
@@ -260,6 +285,180 @@ export default function Dashboard() {
             "साथ में: अंग्रेज़ी, हिंदी और पंजाबी इंटरफ़ेस, डार्क व लाइट थीम, आवाज़ से प्रश्न और उत्तर सुनना।",
             "ਨਾਲ ਹੀ: ਅੰਗਰੇਜ਼ੀ, ਹਿੰਦੀ ਅਤੇ ਪੰਜਾਬੀ ਇੰਟਰਫੇਸ, ਡਾਰਕ ਤੇ ਲਾਈਟ ਥੀਮ, ਆਵਾਜ਼ ਨਾਲ ਸਵਾਲ ਅਤੇ ਜਵਾਬ ਸੁਣਨਾ।"
           )}
+        </div>
+      </section>
+
+      {/* Personal Local Workspace (Works Even When Signed Out) */}
+      <section className="card p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-2xl font-bold flex items-center gap-2">
+              <Bookmark size={20} className="text-accent" />
+              {tr("Your Saved Legal Workspace", "आपका सहेजा गया कानूनी कार्यक्षेत्र", "ਤੁਹਾਡਾ ਸੰਭਾਲਿਆ ਕਾਨੂੰਨੀ ਵਰਕਸਪੇਸ")}
+            </h2>
+            <p className="text-sm text-muted">
+              {tr(
+                "Stored privately on this device — works offline and without signing in.",
+                "यह केवल आपके इस डिवाइस पर निजी रूप से सहेजा जाता है — बिना लॉग इन और ऑफ़लाइन उपलब्ध।",
+                "ਇਹ ਸਿਰਫ਼ ਤੁਹਾਡੇ ਡਿਵਾਈਸ 'ਤੇ ਨਿੱਜੀ ਤੌਰ 'ਤੇ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ — ਬਿਨਾਂ ਲਾਗਇਨ ਦੇ ਉਪਲਬਧ।"
+              )}
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-muted">
+            {savedDrafts.length} {tr("drafts", "प्रारूप", "ਡਰਾਫਟ")} &bull; {savedBookmarks.length} {tr("bookmarks", "बुकमार्क", "ਬੁੱਕਮਾਰਕ")} &bull; {savedDeadlines.length} {tr("deadlines", "तिथियाँ", "ਤਰੀਕਾਂ")}
+          </span>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-3">
+          {/* 1. Saved Legal Drafts */}
+          <div className="rounded-xl border border-line bg-surface-2/40 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold flex items-center gap-1.5">
+                <FileText size={15} className="text-accent" />
+                {tr("Saved Drafts", "सहेजे गए प्रारूप", "ਸੰਭਾਲੇ ਡਰਾਫਟ")}
+              </h3>
+              <Link to="/drafting" className="text-xs font-semibold text-accent hover:underline">
+                + {tr("New", "नया", "ਨਵਾਂ")}
+              </Link>
+            </div>
+            {savedDrafts.length === 0 ? (
+              <p className="text-xs text-muted py-4 text-center">
+                {tr("No drafts saved yet. Save one from AI Drafting Studio.", "अभी कोई प्रारूप सहेजा नहीं गया।", "ਹਾਲੇ ਕੋਈ ਡਰਾਫਟ ਸੰਭਾਲਿਆ ਨਹੀਂ ਗਿਆ।")}
+              </p>
+            ) : (
+              <ul className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {savedDrafts.map((d) => (
+                  <li key={d.id} className="rounded-lg border border-line bg-surface p-2.5 text-xs space-y-1.5">
+                    <div className="font-bold text-ink line-clamp-1">{d.title}</div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+                      <span>{new Date(d.savedAt).toLocaleDateString("en-IN")}</span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(d.text);
+                            setCopiedDraftId(d.id);
+                            setTimeout(() => setCopiedDraftId(null), 1500);
+                          }}
+                          className="p-1 rounded hover:bg-surface-2 text-ink"
+                          title="Copy draft"
+                        >
+                          {copiedDraftId === d.id ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSavedDrafts(removeSavedDraft(d.id))}
+                          className="p-1 rounded hover:bg-surface-2 text-muted hover:text-red-500"
+                          title="Delete draft"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* 2. Bookmarked Law Sections */}
+          <div className="rounded-xl border border-line bg-surface-2/40 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold flex items-center gap-1.5">
+                <Bookmark size={15} className="text-accent" />
+                {tr("Bookmarked Sections", "बुकमार्क धाराएँ", "ਬੁੱਕਮਾਰਕ ਧਾਰਾਵਾਂ")}
+              </h3>
+              <Link to="/search" className="text-xs font-semibold text-accent hover:underline">
+                {tr("Search", "खोजें", "ਖੋਜੋ")}
+              </Link>
+            </div>
+            {savedBookmarks.length === 0 ? (
+              <p className="text-xs text-muted py-4 text-center">
+                {tr("Bookmark sections in Law Search for quick reference.", "त्वरित संदर्भ के लिए कानून खोज में धाराएँ बुकमार्क करें।", "ਕਾਨੂੰਨ ਖੋਜ ਵਿੱਚ ਧਾਰਾਵਾਂ ਬੁੱਕਮਾਰਕ ਕਰੋ।")}
+              </p>
+            ) : (
+              <ul className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {savedBookmarks.map((b) => (
+                  <li key={b.label} className="rounded-lg border border-line bg-surface p-2.5 text-xs space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => nav("/assistant", { state: { q: `Explain ${b.label} in simple terms.` } })}
+                      className="font-bold text-ink hover:text-accent text-left line-clamp-1 block w-full"
+                    >
+                      {b.label}
+                    </button>
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+                      <span className="line-clamp-1">{b.title || tr("Tap to ask AI", "एआई से पूछने के लिए दबाएँ", "ਏਆਈ ਤੋਂ ਪੁੱਛੋ")}</span>
+                      <button
+                        type="button"
+                        onClick={() => setSavedBookmarks(removeBookmark(b.label))}
+                        className="p-1 rounded hover:bg-surface-2 text-muted hover:text-red-500 shrink-0"
+                        title="Remove bookmark"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* 3. Upcoming Notice Deadlines */}
+          <div className="rounded-xl border border-line bg-surface-2/40 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold flex items-center gap-1.5">
+                <Calendar size={15} className="text-accent" />
+                {tr("Notice Deadlines", "नोटिस समय-सीमा", "ਨੋਟਿਸ ਤਰੀਕਾਂ")}
+              </h3>
+              <Link to="/scanner" className="text-xs font-semibold text-accent hover:underline">
+                {tr("Scanner", "स्कैनर", "ਸਕੈਨਰ")}
+              </Link>
+            </div>
+            {savedDeadlines.length === 0 ? (
+              <p className="text-xs text-muted py-4 text-center">
+                {tr("Save deadlines after scanning a notice in Doc Risk Scanner.", "दस्तावेज़ स्कैनर से नोटिस की अंतिम तिथि यहाँ सहेजें।", "ਦਸਤਾਵੇਜ਼ ਸਕੈਨਰ ਤੋਂ ਅੰਤਿਮ ਮਿਤੀ ਸੰਭਾਲੋ।")}
+              </p>
+            ) : (
+              <ul className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {savedDeadlines.map((dl) => {
+                  const daysLeft = Math.ceil((new Date(dl.dueDate + "T23:59:59") - new Date()) / 86400000);
+                  const urgent = daysLeft <= 3;
+                  return (
+                    <li key={dl.id} className="rounded-lg border border-line bg-surface p-2.5 text-xs space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-bold text-ink line-clamp-1">{dl.title}</span>
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${urgent ? "bg-red-500/15 text-red-600 dark:text-red-400" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"}`}>
+                          {daysLeft < 0 ? tr("Overdue", "बीत गई", "ਲੰਘ ਗਈ") : `${daysLeft}d`}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+                        <span>{dl.dueDate}</span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => downloadIcsReminder({ title: dl.title, dueDate: dl.dueDate, description: dl.notes })}
+                            className="p-1 rounded hover:bg-surface-2 text-ink"
+                            title="Download .ics calendar reminder"
+                          >
+                            <Calendar size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSavedDeadlines(removeDeadline(dl.id))}
+                            className="p-1 rounded hover:bg-surface-2 text-muted hover:text-red-500"
+                            title="Delete deadline"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </div>
       </section>
 

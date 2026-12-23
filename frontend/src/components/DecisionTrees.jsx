@@ -765,6 +765,372 @@ const SITUATIONS = [
       },
     },
   },
+  {
+    id: "tenant",
+    icon: "🏠",
+    title: ["Tenant / Landlord Eviction & Deposit", "किराया / मकान मालिक बेदखली या जमा राशि", "ਕਿਰਾਏਦਾਰ / ਮਕਾਨ ਮਾਲਕ ਬੇਦਖਲੀ ਜਾਂ ਜਮ੍ਹਾਂ ਰਕਮ"],
+    subtitle: ["Forced eviction, utility cut-off, or landlord refusing to return security deposit", "ज़बरन बेदखली, बिजली-पानी काटना या सिक्योरिटी डिपॉजिट न लौटाना", "ਜ਼ਬਰਦਸਤੀ ਬੇਦਖਲੀ, ਬਿਜਲੀ-ਪਾਣੀ ਕੱਟਣਾ ਜਾਂ ਸਕਿਓਰਿਟੀ ਡਿਪਾਜ਼ਿਟ ਨਾ ਮੋੜਨਾ"],
+    questions: {
+      step1: {
+        question: [
+          "What issue are you facing with your landlord?",
+          "मकान मालिक के साथ आपको क्या समस्या हो रही है?",
+          "ਮਕਾਨ ਮਾਲਕ ਨਾਲ ਤੁਹਾਨੂੰ ਕੀ ਸਮੱਸਿਆ ਆ ਰਹੀ ਹੈ?",
+        ],
+        subtitle: [
+          "Select the option that best matches your rental dispute:",
+          "अपने किराया विवाद से मेल खाने वाला विकल्प चुनें:",
+          "ਆਪਣੇ ਕਿਰਾਏ ਦੇ ਵਿਵਾਦ ਨਾਲ ਮਿਲਦਾ ਵਿਕਲਪ ਚੁਣੋ:",
+        ],
+        options: [
+          {
+            id: "illegal_eviction",
+            icon: "🔒",
+            title: [
+              "Threatening sudden lock-out or cutting electricity/water",
+              "अचानक ताला लगाने या बिजली-पानी काटने की धमकी",
+              "ਅਚਾਨਕ ਤਾਲਾ ਲਾਉਣ ਜਾਂ ਬਿਜਲੀ-ਪਾਣੀ ਕੱਟਣ ਦੀ ਧਮਕੀ",
+            ],
+            detail: [
+              "No court order or agreed notice period has been followed.",
+              "कोई अदालत आदेश या तय नोटिस अवधि पूरी नहीं हुई है।",
+              "ਕੋਈ ਅਦਾਲਤੀ ਹੁਕਮ ਜਾਂ ਨੋਟਿਸ ਸਮਾਂ ਪੂਰਾ ਨਹੀਂ ਹੋਇਆ।",
+            ],
+            next: "res_illegal_eviction",
+          },
+          {
+            id: "deposit_held",
+            icon: "💰",
+            title: [
+              "Withholding my refundable security deposit after I moved out",
+              "घर खाली करने के बाद सिक्योरिटी डिपॉजिट वापस नहीं कर रहे",
+              "ਘਰ ਖਾਲੀ ਕਰਨ ਤੋਂ ਬਾਅਦ ਸਕਿਓਰਿਟੀ ਡਿਪਾਜ਼ਿਟ ਵਾਪਸ ਨਹੀਂ ਕਰ ਰਹੇ",
+            ],
+            detail: [
+              "Keys were handed over and rent dues are cleared.",
+              "चाबी लौटा दी गई है और किराया बकाया नहीं है।",
+              "ਚਾਬੀ ਦੇ ਦਿੱਤੀ ਹੈ ਅਤੇ ਕੋਈ ਕਿਰਾਇਆ ਬਕਾਇਆ ਨਹੀਂ ਹੈ।",
+            ],
+            next: "res_deposit_held",
+          },
+        ],
+      },
+    },
+    results: {
+      res_illegal_eviction: {
+        type: "danger",
+        badge: ["ILLEGAL EVICTION", "गैरकानूनी बेदखली", "ਗੈਰ-ਕਾਨੂੰਨੀ ਬੇਦਖਲੀ"],
+        title: [
+          "LANDLORDS CANNOT LOCK YOU OUT OR CUT ESSENTIAL UTILITIES",
+          "मकान मालिक आपको बिना अदालती आदेश के बाहर नहीं निकाल सकता",
+          "ਮਕਾਨ ਮਾਲਕ ਬਿਨਾਂ ਅਦਾਲਤੀ ਹੁਕਮ ਦੇ ਤੁਹਾਨੂੰ ਬਾਹਰ ਨਹੀਂ ਕੱਢ ਸਕਦਾ",
+        ],
+        summary: [
+          "Even after a lease expires, a landlord must follow due process of law (notice and Rent Authority / Civil Court order). Cutting electricity or water is illegal.",
+          "अनुबंध समाप्त होने के बाद भी मकान मालिक को कानूनी प्रक्रिया (नोटिस और अदालत आदेश) अपनानी होगी। बिजली या पानी काटना अवैध है।",
+          "ਇਕਰਾਰਨਾਮਾ ਖਤਮ ਹੋਣ 'ਤੇ ਵੀ ਮਕਾਨ ਮਾਲਕ ਨੂੰ ਕਾਨੂੰਨੀ ਪ੍ਰਕਿਰਿਆ ਅਪਣਾਉਣੀ ਪਵੇਗੀ। ਬਿਜਲੀ ਜਾਂ ਪਾਣੀ ਕੱਟਣਾ ਗੈਰ-ਕਾਨੂੰਨੀ ਹੈ।",
+        ],
+        statute: "State Rent Control Acts & Specific Relief Act, 1963",
+        steps: [
+          [
+            "Record videos/photos of locks, cut utilities, and keep rent payment receipts & lease copy.",
+            "ताले या कटे कनेक्शन का वीडियो/फोटो लें और किराए की रसीदें व अनुबंध संभालें।",
+            "ਤਾਲੇ ਜਾਂ ਕੱਟੀ ਬਿਜਲੀ-ਪਾਣੀ ਦੀ ਵੀਡੀਓ ਬਣਾਓ ਅਤੇ ਕਿਰਾਏ ਦੀਆਂ ਰਸੀਦਾਂ ਸੰਭਾਲੋ।",
+          ],
+          [
+            "Call 112 immediately if someone tries forceful entry, lock-out, or throws out belongings.",
+            "यदि कोई ज़बरदस्ती ताला लगाए या सामान बाहर फेंके, तो तुरंत 112 पर कॉल करें।",
+            "ਜੇ ਕੋਈ ਜ਼ਬਰਦਸਤੀ ਤਾਲਾ ਲਾਵੇ ਜਾਂ ਸਮਾਨ ਬਾਹਰ ਸੁੱਟੇ ਤਾਂ ਤੁਰੰਤ 112 'ਤੇ ਕਾਲ ਕਰੋ।",
+          ],
+          [
+            "File a complaint with the Rent Controller / Rent Authority or seek an injunction from Civil Court.",
+            "किराया नियंत्रक (Rent Authority) में शिकायत करें या सिविल कोर्ट से निषेधाज्ञा (injunction) लें।",
+            "ਰੈਂਟ ਅਥਾਰਟੀ ਕੋਲ ਸ਼ਿਕਾਇਤ ਕਰੋ ਜਾਂ ਸਿਵਲ ਕੋਰਟ ਤੋਂ ਰੋਕ ਹੁਕਮ ਲਓ।",
+          ],
+        ],
+        helpline: ["Emergency Police: 112 | Free Legal Aid: 15100", "आपातकाल: 112 | मुफ्त सहायता: 15100", "ਐਮਰਜੈਂਸੀ: 112 | ਮੁਫ਼ਤ ਸਹਾਇਤਾ: 15100"],
+        dial: "112",
+      },
+      res_deposit_held: {
+        type: "warning",
+        badge: ["RECOVERY REMEDY", "राशि वसूली अधिकार", "ਰਕਮ ਵਸੂਲੀ ਅਧਿਕਾਰ"],
+        title: [
+          "DEMAND ITEMIZED PROOF & SEND A 15-DAY WRITTEN LEGAL NOTICE",
+          "कटौती का लिखित ब्योरा मांगें और 15-दिवसीय कानूनी नोटिस भेजें",
+          "ਕਟੌਤੀ ਦਾ ਲਿਖਤੀ ਵੇਰਵਾ ਮੰਗੋ ਅਤੇ 15-ਦਿਨਾਂ ਦਾ ਕਾਨੂੰਨੀ ਨੋਟਿਸ ਭੇਜੋ",
+        ],
+        summary: [
+          "A landlord may deduct only actual, proven damages beyond normal wear and tear. Arbitrary forfeiture of an entire security deposit is legally challengeable.",
+          "मकान मालिक केवल सामान्य टूट-फूट से अधिक हुए प्रमाणित नुकसान की राशि ही काट सकता है। पूरी जमा राशि हड़पना गलत है।",
+          "ਮਕਾਨ ਮਾਲਕ ਸਿਰਫ਼ ਸਾਬਤ ਹੋਏ ਨੁਕਸਾਨ ਦੀ ਰਕਮ ਹੀ ਕੱਟ ਸਕਦਾ ਹੈ। ਪੂਰਾ ਡਿਪਾਜ਼ਿਟ ਜ਼ਬਤ ਕਰਨਾ ਗੈਰ-ਕਾਨੂੰਨੀ ਹੈ।",
+        ],
+        statute: "Indian Contract Act, 1872 & State Tenancy Laws",
+        steps: [
+          [
+            "Collect handover proof: move-out photos, key handover message, final utility receipts, and deposit transaction proof.",
+            "चाबी सौंपने के संदेश, अंतिम बिजली-पानी बिल और डिपॉजिट भुगतान का प्रमाण संभालें।",
+            "ਚਾਬੀ ਦੇਣ ਦੇ ਸੁਨੇਹੇ, ਆਖਰੀ ਬਿੱਲ ਅਤੇ ਡਿਪਾਜ਼ਿਟ ਭੁਗਤਾਨ ਦਾ ਸਬੂਤ ਸੰਭਾਲੋ।",
+          ],
+          [
+            "Use our AI Drafting Studio ('Security Deposit Refund' tab) to send a formal 15-day notice via Speed Post.",
+            "हमारे 'प्रारूपण स्टूडियो' से सिक्योरिटी डिपॉजिट नोटिस बनाकर स्पीड पोस्ट से भेजें।",
+            "ਸਾਡੇ 'ਡਰਾਫਟਿੰਗ ਸਟੂਡੀਓ' ਰਾਹੀਂ ਡਿਪਾਜ਼ਿਟ ਵਾਪਸੀ ਨੋਟਿਸ ਬਣਾ ਕੇ ਸਪੀਡ ਪੋਸਟ ਕਰੋ।",
+          ],
+          [
+            "If unpaid after 15 days, approach your District Rent Authority, Lok Adalat, or Civil Court.",
+            "15 दिन में भुगतान न मिलने पर रेंट अथॉरिटी, लोक अदालत या सिविल कोर्ट में दावा करें।",
+            "15 ਦਿਨਾਂ ਬਾਅਦ ਵੀ ਰਕਮ ਨਾ ਮਿਲੇ ਤਾਂ ਰੈਂਟ ਅਥਾਰਟੀ, ਲੋਕ ਅਦਾਲਤ ਜਾਂ ਸਿਵਲ ਕੋਰਟ ਜਾਓ।",
+          ],
+        ],
+        helpline: ["Free Legal Aid (Lok Adalat / DLSA): 15100", "मुफ्त विधिक सहायता: 15100", "ਮੁਫ਼ਤ ਕਾਨੂੰਨੀ ਸਹਾਇਤਾ: 15100"],
+        dial: "15100",
+      },
+    },
+  },
+  {
+    id: "dv",
+    icon: "🛡️",
+    title: ["Domestic Violence / Abuse at Home", "घरेलू हिंसा या पारिवारिक प्रताड़ना", "ਘਰੇਲੂ ਹਿੰਸਾ ਜਾਂ ਘਰ ਵਿੱਚ ਤਸ਼ੱਦਦ"],
+    subtitle: ["Physical, verbal, emotional, or economic abuse against a woman at home", "घर में शारीरिक, मानसिक या आर्थिक प्रताड़ना से सुरक्षा और मदद", "ਘਰ ਵਿੱਚ ਸਰੀਰਕ, ਮਾਨਸਿਕ ਜਾਂ ਆਰਥਿਕ ਸ਼ੋਸ਼ਣ ਤੋਂ ਸੁਰੱਖਿਆ"],
+    questions: {
+      step1: {
+        question: [
+          "Is anyone in immediate physical danger right now?",
+          "क्या अभी कोई तत्काल शारीरिक खतरे में है?",
+          "ਕੀ ਇਸ ਵੇਲੇ ਕੋਈ ਤੁਰੰਤ ਸਰੀਰਕ ਖਤਰੇ ਵਿੱਚ ਹੈ?",
+        ],
+        subtitle: [
+          "Your immediate safety comes first:",
+          "आपकी तत्काल सुरक्षा सबसे पहले है:",
+          "ਤੁਹਾਡੀ ਤੁਰੰਤ ਸੁਰੱਖਿਆ ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਹੈ:",
+        ],
+        options: [
+          {
+            id: "dv_emergency",
+            icon: "🚨",
+            title: [
+              "Yes — immediate danger or violence is happening now",
+              "हाँ — अभी हिंसा या तत्काल खतरा है",
+              "ਹਾਂ — ਹੁਣੇ ਹਿੰਸਾ ਜਾਂ ਤੁਰੰਤ ਖਤਰਾ ਹੈ",
+            ],
+            detail: [
+              "Need immediate police rescue, medical help, or safe shelter.",
+              "तुरंत पुलिस मदद, चिकित्सा सहायता या सुरक्षित आश्रय चाहिए।",
+              "ਤੁਰੰਤ ਪੁਲਿਸ ਮਦਦ, ਮੈਡੀਕਲ ਸਹਾਇਤਾ ਜਾਂ ਸੁਰੱਖਿਅਤ ਥਾਂ ਚਾਹੀਦੀ ਹੈ।",
+            ],
+            next: "res_dv_emergency",
+          },
+          {
+            id: "dv_legal",
+            icon: "⚖️",
+            title: [
+              "Safe right now — want protection orders, residence rights, or maintenance",
+              "अभी सुरक्षित हैं — सुरक्षा आदेश, आवास अधिकार या गुजारा भत्ता चाहिए",
+              "ਹੁਣੇ ਸੁਰੱਖਿਅਤ ਹਾਂ — ਸੁਰੱਖਿਆ ਹੁਕਮ, ਰਿਹਾਇਸ਼ ਜਾਂ ਗੁਜ਼ਾਰਾ ਭੱਤਾ ਚਾਹੀਦਾ ਹੈ",
+            ],
+            detail: [
+              "Seeking long-term legal relief under the Domestic Violence Act.",
+              "घरेलू हिंसा कानून के तहत कानूनी राहत और अधिकार जानना है।",
+              "ਘਰੇਲੂ ਹਿੰਸਾ ਐਕਟ ਅਧੀਨ ਕਾਨੂੰਨੀ ਮਦਦ ਚਾਹੀਦੀ ਹੈ।",
+            ],
+            next: "res_dv_legal",
+          },
+        ],
+      },
+    },
+    results: {
+      res_dv_emergency: {
+        type: "danger",
+        badge: ["EMERGENCY SAFETY", "आपातकालीन सुरक्षा", "ਐਮਰਜੈਂਸੀ ਸੁਰੱਖਿਆ"],
+        title: [
+          "CALL 181 (WOMEN HELPLINE) OR 112 RIGHT NOW",
+          "तुरंत 181 (महिला हेल्पलाइन) या 112 पर कॉल करें",
+          "ਤੁਰੰਤ 181 (ਮਹਿਲਾ ਹੈਲਪਲਾਈਨ) ਜਾਂ 112 'ਤੇ ਕਾਲ ਕਰੋ",
+        ],
+        summary: [
+          "One Stop Centres (Sakhi) and Women Helpline 181 provide free emergency shelter, medical aid, police assistance, and legal counselling 24×7.",
+          "वन स्टॉप सेंटर (सखी) और महिला हेल्पलाइन 181 चौबीसों घंटे निःशुल्क सुरक्षित आश्रय, चिकित्सा, पुलिस और कानूनी मदद देते हैं।",
+          "ਵਨ ਸਟਾਪ ਸੈਂਟਰ (ਸਖੀ) ਅਤੇ ਮਹਿਲਾ ਹੈਲਪਲਾਈਨ 181 24×7 ਮੁਫ਼ਤ ਸੁਰੱਖਿਆ, ਡਾਕਟਰੀ ਤੇ ਕਾਨੂੰਨੀ ਮਦਦ ਦਿੰਦੇ ਹਨ।",
+        ],
+        statute: "PWDVA 2005 & Section 85 BNS (Cruelty)",
+        steps: [
+          [
+            "Call 112 for immediate police dispatch or 181 for confidential women's crisis support.",
+            "पुलिस की तुरंत मदद के लिए 112 या गोपनीय महिला सहायता के लिए 181 डायल करें।",
+            "ਤੁਰੰਤ ਪੁਲਿਸ ਮਦਦ ਲਈ 112 ਜਾਂ ਗੁਪਤ ਸਹਾਇਤਾ ਲਈ 181 'ਤੇ ਕਾਲ ਕਰੋ।",
+          ],
+          [
+            "If safe, grab ID documents, essential medicines, and move to a trusted friend/relative or One Stop Centre.",
+            "संभव हो तो पहचान पत्र, ज़रूरी दवाइयाँ लें और किसी विश्वसनीय स्थान या सखी सेंटर पहुँचें।",
+            "ਜੇ ਸੁਰੱਖਿਅਤ ਹੋਵੇ ਤਾਂ ਆਈਡੀ ਕਾਰਡ ਤੇ ਦਵਾਈਆਂ ਲੈ ਕੇ ਕਿਸੇ ਭਰੋਸੇਯੋਗ ਥਾਂ 'ਤੇ ਜਾਓ।",
+          ],
+          [
+            "Get injuries examined at a government hospital and keep the Medico-Legal Report (MLR) safely.",
+            "सरकारी अस्पताल में चोट की जांच कराकर एमएलआर (MLR) रिपोर्ट संभाल कर रखें।",
+            "ਸਰਕਾਰੀ ਹਸਪਤਾਲ ਵਿੱਚ ਸੱਟ ਦੀ ਜਾਂਚ ਕਰਵਾ ਕੇ MLR ਰਿਪੋਰਟ ਸੰਭਾਲ ਕੇ ਰੱਖੋ।",
+          ],
+        ],
+        helpline: ["Women Helpline: 181 | Police: 112", "महिला हेल्पलाइन: 181 | पुलिस: 112", "ਮਹਿਲਾ ਹੈਲਪਲਾਈਨ: 181 | ਪੁਲਿਸ: 112"],
+        dial: "181",
+      },
+      res_dv_legal: {
+        type: "safe",
+        badge: ["STRONG LEGAL PROTECTION", "मज़बूत कानूनी सुरक्षा", "ਮਜ਼ਬੂਤ ਕਾਨੂੰਨੀ ਸੁਰੱਖਿਆ"],
+        title: [
+          "RIGHT TO RESIDENCE, PROTECTION & FREE GOVERNMENT LAWYER",
+          "साझा घर में रहने का अधिकार, सुरक्षा आदेश और मुफ्त वकील",
+          "ਸਾਂਝੇ ਘਰ ਵਿੱਚ ਰਹਿਣ ਦਾ ਅਧਿਕਾਰ, ਸੁਰੱਖਿਆ ਹੁਕਮ ਅਤੇ ਮੁਫ਼ਤ ਵਕੀਲ",
+        ],
+        summary: [
+          "Under the Protection of Women from Domestic Violence Act (PWDVA), 2005, women are protected from physical, verbal, emotional, sexual, and economic abuse — and get free legal aid under Section 12(c) LSA Act regardless of income.",
+          "घरेलू हिंसा संरक्षण अधिनियम, 2005 महिलाओं को हर प्रकार की प्रताड़ना से सुरक्षा देता है, और आय की परवाह किए बिना मुफ्त सरकारी वकील का अधिकार मिलता है।",
+          "ਘਰੇਲੂ ਹਿੰਸਾ ਰੋਕੂ ਐਕਟ, 2005 ਹਰ ਤਰ੍ਹਾਂ ਦੇ ਤਸ਼ੱਦਦ ਤੋਂ ਸੁਰੱਖਿਆ ਦਿੰਦਾ ਹੈ ਅਤੇ ਆਮਦਨ ਦੇ ਬਿਨਾਂ ਮੁਫ਼ਤ ਵਕੀਲ ਮਿਲਦਾ ਹੈ।",
+        ],
+        statute: "PWDVA 2005 (Sec 12, 17–20) & LSA Act Sec 12(c)",
+        steps: [
+          [
+            "Approach the District Protection Officer or Magistrate directly to file a Domestic Incident Report (DIR).",
+            "ज़िला संरक्षण अधिकारी (Protection Officer) या मजिस्ट्रेट के पास घरेलू घटना रिपोर्ट (DIR) दर्ज कराएँ।",
+            "ਜ਼ਿਲ੍ਹਾ ਪ੍ਰੋਟੈਕਸ਼ਨ ਅਫ਼ਸਰ ਜਾਂ ਮੈਜਿਸਟ੍ਰੇਟ ਕੋਲ ਘਰੇਲੂ ਘਟਨਾ ਰਿਪੋਰਟ (DIR) ਦਰਜ ਕਰਵਾਓ।",
+          ],
+          [
+            "Request Protection Orders (no contact/abuse), Residence Orders (cannot be thrown out of shared household), and Maintenance.",
+            "सुरक्षा आदेश, साझा घर में रहने का आदेश और गुजारा भत्ता (maintenance) मांगें।",
+            "ਸੁਰੱਖਿਆ ਹੁਕਮ, ਰਿਹਾਇਸ਼ ਹੁਕਮ ਅਤੇ ਗੁਜ਼ਾਰਾ ਭੱਤਾ ਮੰਗੋ।",
+          ],
+          [
+            "Call 15100 for a free woman panel lawyer through your District Legal Services Authority (DLSA).",
+            "मुफ्त सरकारी वकील के लिए 15100 पर कॉल करें।",
+            "ਮੁਫ਼ਤ ਸਰਕਾਰੀ ਵਕੀਲ ਲਈ 15100 'ਤੇ ਕਾਲ ਕਰੋ।",
+          ],
+        ],
+        helpline: ["Women Helpline: 181 | Free Legal Aid: 15100", "महिला हेल्पलाइन: 181 | मुफ्त वकील: 15100", "ਮਹਿਲਾ ਹੈਲਪਲਾਈਨ: 181 | ਮੁਫ਼ਤ ਵਕੀਲ: 15100"],
+        dial: "181",
+      },
+    },
+  },
+  {
+    id: "posh",
+    icon: "💼",
+    title: ["Workplace Harassment (POSH Act)", "कार्यस्थल पर उत्पीड़न (POSH अधिनियम)", "ਕੰਮ ਦੀ ਥਾਂ 'ਤੇ ਪਰੇਸ਼ਾਨੀ (POSH ਐਕਟ)"],
+    subtitle: ["Unwelcome conduct, messages, or hostile environment at work", "दफ्तर में अनुचित व्यवहार, संदेश या असुरक्षित माहौल", "ਦਫ਼ਤਰ ਵਿੱਚ ਅਣਉਚਿਤ ਵਿਹਾਰ ਜਾਂ ਅਸੁਰੱਖਿਅਤ ਮਾਹੌਲ"],
+    questions: {
+      step1: {
+        question: [
+          "Does your workplace have 10 or more employees?",
+          "क्या आपके कार्यस्थल में 10 या अधिक कर्मचारी हैं?",
+          "ਕੀ ਤੁਹਾਡੇ ਦਫ਼ਤਰ ਵਿੱਚ 10 ਜਾਂ ਵੱਧ ਕਰਮਚਾਰੀ ਹਨ?",
+        ],
+        subtitle: [
+          "The POSH Act, 2013 decides which committee handles your complaint:",
+          "POSH कानून 2013 तय करता है कि आपकी शिकायत कौन-सी समिति सुनेगी:",
+          "POSH ਐਕਟ 2013 ਤੈਅ ਕਰਦਾ ਹੈ ਕਿ ਤੁਹਾਡੀ ਸ਼ਿਕਾਇਤ ਕਿਹੜੀ ਕਮੇਟੀ ਸੁਣੇਗੀ:",
+        ],
+        options: [
+          {
+            id: "posh_icc",
+            icon: "🏢",
+            title: [
+              "Yes — 10 or more employees (or unsure)",
+              "हाँ — 10 या अधिक कर्मचारी हैं",
+              "ਹਾਂ — 10 ਜਾਂ ਵੱਧ ਕਰਮਚਾਰੀ ਹਨ",
+            ],
+            detail: [
+              "Every such workplace MUST have an Internal Complaints Committee (ICC).",
+              "ऐसे हर संस्थान में आंतरिक शिकायत समिति (ICC) होना अनिवार्य है।",
+              "ਅਜਿਹੇ ਹਰ ਦਫ਼ਤਰ ਵਿੱਚ ਅੰਦਰੂਨੀ ਸ਼ਿਕਾਇਤ ਕਮੇਟੀ (ICC) ਹੋਣੀ ਲਾਜ਼ਮੀ ਹੈ।",
+            ],
+            next: "res_posh_icc",
+          },
+          {
+            id: "posh_lcc",
+            icon: "🏛️",
+            title: [
+              "Fewer than 10 employees, or complaint is against the employer",
+              "10 से कम कर्मचारी हैं, या शिकायत मालिक के खिलाफ है",
+              "10 ਤੋਂ ਘੱਟ ਕਰਮਚਾਰੀ ਹਨ, ਜਾਂ ਸ਼ਿਕਾਇਤ ਮਾਲਕ ਵਿਰੁੱਧ ਹੈ",
+            ],
+            detail: [
+              "Handled independently by the District Local Committee (LC).",
+              "इसकी जांच ज़िला स्तर की स्थानीय समिति (LC) स्वतंत्र रूप से करती है।",
+              "ਇਸ ਦੀ ਜਾਂਚ ਜ਼ਿਲ੍ਹਾ ਲੋਕਲ ਕਮੇਟੀ (LC) ਸੁਤੰਤਰ ਤੌਰ 'ਤੇ ਕਰਦੀ ਹੈ।",
+            ],
+            next: "res_posh_lcc",
+          },
+        ],
+      },
+    },
+    results: {
+      res_posh_icc: {
+        type: "safe",
+        badge: ["CONFIDENTIAL & PROTECTED", "गोपनीय और सुरक्षित", "ਗੁਪਤ ਅਤੇ ਸੁਰੱਖਿਅਤ"],
+        title: [
+          "FILE IN WRITING WITH THE ICC OR ONLINE AT SHe-Box",
+          "ICC को लिखित शिकायत दें या SHe-Box पोर्टल पर दर्ज करें",
+          "ICC ਨੂੰ ਲਿਖਤੀ ਸ਼ਿਕਾਇਤ ਦਿਓ ਜਾਂ SHe-Box ਪੋਰਟਲ 'ਤੇ ਦਰਜ ਕਰੋ",
+        ],
+        summary: [
+          "Under the Sexual Harassment of Women at Workplace (POSH) Act, 2013, your identity is strictly confidential. You generally have 3 months from the incident (extendable by 3 months) to submit a written complaint.",
+          "POSH अधिनियम 2013 के तहत आपकी पहचान पूरी तरह गोपनीय रहती है। घटना के 3 महीने के भीतर लिखित शिकायत दी जा सकती है।",
+          "POSH ਐਕਟ 2013 ਅਧੀਨ ਤੁਹਾਡੀ ਪਛਾਣ ਪੂਰੀ ਤਰ੍ਹਾਂ ਗੁਪਤ ਰਹਿੰਦੀ ਹੈ। ਘਟਨਾ ਦੇ 3 ਮਹੀਨਿਆਂ ਵਿੱਚ ਸ਼ਿਕਾਇਤ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ।",
+        ],
+        statute: "POSH Act, 2013 (Sec 4, 9, 11, 16)",
+        steps: [
+          [
+            "Preserve screenshots, emails, chat logs, dates, times, and names of any witnesses.",
+            "स्क्रीनशॉट, ईमेल, संदेश, तारीखें और गवाहों के नाम सुरक्षित रखें।",
+            "ਸਕ੍ਰੀਨਸ਼ਾਟ, ਈਮੇਲ, ਤਰੀਕਾਂ ਅਤੇ ਗਵਾਹਾਂ ਦੇ ਨਾਮ ਸੰਭਾਲ ਕੇ ਰੱਖੋ।",
+          ],
+          [
+            "Submit a written complaint to your company's Internal Complaints Committee (ICC) within 3 months.",
+            "कंपनी की आंतरिक शिकायत समिति (ICC) को 3 महीने के भीतर लिखित शिकायत सौंपें।",
+            "ਕੰਪਨੀ ਦੀ ICC ਨੂੰ 3 ਮਹੀਨਿਆਂ ਵਿੱਚ ਲਿਖਤੀ ਸ਼ਿਕਾਇਤ ਦਿਓ।",
+          ],
+          [
+            "If the company lacks an ICC or ignores you, file directly on the Govt SHe-Box portal (shebox.wcd.gov.in).",
+            "यदि ICC नहीं है या कार्रवाई नहीं होती, तो सरकारी SHe-Box पोर्टल (shebox.wcd.gov.in) पर शिकायत करें।",
+            "ਜੇ ICC ਨਹੀਂ ਹੈ ਤਾਂ ਸਿੱਧਾ SHe-Box ਪੋਰਟਲ (shebox.wcd.gov.in) 'ਤੇ ਸ਼ਿਕਾਇਤ ਦਰਜ ਕਰੋ।",
+          ],
+        ],
+        helpline: ["Women Helpline: 181 | SHe-Box Portal", "महिला हेल्पलाइन: 181 | SHe-Box", "ਮਹਿਲਾ ਹੈਲਪਲਾਈਨ: 181 | SHe-Box"],
+        dial: "181",
+      },
+      res_posh_lcc: {
+        type: "warning",
+        badge: ["DISTRICT COMMITTEE REMEDY", "ज़िला समिति उपाय", "ਜ਼ਿਲ੍ਹਾ ਕਮੇਟੀ ਉਪਾਅ"],
+        title: [
+          "APPROACH THE DISTRICT LOCAL COMMITTEE (LC) — NOT YOUR EMPLOYER",
+          "अपने नियोक्ता के बजाय सीधे ज़िला स्थानीय समिति (LC) के पास जाएं",
+          "ਮਾਲਕ ਦੀ ਬਜਾਏ ਸਿੱਧਾ ਜ਼ਿਲ੍ਹਾ ਲੋਕਲ ਕਮੇਟੀ (LC) ਕੋਲ ਜਾਓ",
+        ],
+        summary: [
+          "Small workplaces (<10 staff), domestic workers, and complaints against an owner/boss are heard independently by the Local Committee appointed by the District Collector/Magistrate.",
+          "छोटे कार्यस्थलों (10 से कम कर्मचारी), घरेलू कामगारों या मालिक के विरुद्ध शिकायतों की सुनवाई ज़िला मजिस्ट्रेट की स्थानीय समिति (LC) करती है।",
+          "ਛੋਟੇ ਦਫ਼ਤਰਾਂ ਜਾਂ ਮਾਲਕ ਵਿਰੁੱਧ ਸ਼ਿਕਾਇਤਾਂ ਦੀ ਸੁਣਵਾਈ ਜ਼ਿਲ੍ਹਾ ਮੈਜਿਸਟ੍ਰੇਟ ਦੀ ਲੋਕਲ ਕਮੇਟੀ (LC) ਕਰਦੀ ਹੈ।",
+        ],
+        statute: "POSH Act, 2013 (Sec 6 & 9)",
+        steps: [
+          [
+            "Gather all evidence (messages, call logs, payment records, witnesses).",
+            "सभी प्रमाण (संदेश, कॉल रिकॉर्ड, भुगतान रसीद और गवाह) एकत्र करें।",
+            "ਸਾਰੇ ਸਬੂਤ (ਸੁਨੇਹੇ, ਕਾਲ ਰਿਕਾਰਡ ਅਤੇ ਗਵਾਹ) ਇਕੱਠੇ ਕਰੋ।",
+          ],
+          [
+            "Submit your complaint to the Local Committee at the District Collector / DM office or on shebox.wcd.gov.in.",
+            "ज़िला कलेक्टर कार्यालय की स्थानीय समिति (LC) या shebox.wcd.gov.in पर शिकायत दर्ज करें।",
+            "ਜ਼ਿਲ੍ਹਾ ਕਲੈਕਟਰ ਦਫ਼ਤਰ ਦੀ ਲੋਕਲ ਕਮੇਟੀ ਜਾਂ shebox.wcd.gov.in 'ਤੇ ਸ਼ਿਕਾਇਤ ਕਰੋ।",
+          ],
+          [
+            "If conduct also involves physical assault or stalking, you may simultaneously file a police FIR (call 181 or 112).",
+            "यदि मारपीट या पीछा करने की घटना हो, तो पुलिस FIR भी दर्ज कराई जा सकती है (181 या 112)।",
+            "ਜੇ ਸਰੀਰਕ ਹਮਲਾ ਜਾਂ ਪਿੱਛਾ ਕਰਨਾ ਹੋਵੇ ਤਾਂ ਪੁਲਿਸ FIR ਵੀ ਦਰਜ ਕਰਵਾਓ।",
+          ],
+        ],
+        helpline: ["Women Helpline: 181 | Free Legal Aid: 15100", "महिला हेल्पलाइन: 181 | मुफ्त सहायता: 15100", "ਮਹਿਲਾ ਹੈਲਪਲਾਈਨ: 181 | ਮੁਫ਼ਤ ਸਹਾਇਤਾ: 15100"],
+        dial: "181",
+      },
+    },
+  },
 ];
 
 export default function DecisionTrees() {
@@ -837,7 +1203,7 @@ export default function DecisionTrees() {
           </button>
         </div>
 
-        {/* 4 Everyday Real-Life Situations */}
+        {/* Everyday Real-Life Situations */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
           {SITUATIONS.map((s) => {
             const isSelected = s.id === selectedSituationId;

@@ -154,8 +154,8 @@ const ACTS = [
     enacted: ["25 December 2023 (assent)", "25 दिसंबर 2023 (स्वीकृति)", "25 ਦਸੰਬਰ 2023 (ਮਨਜ਼ੂਰੀ)"],
     effective: ["1 July 2024", "1 जुलाई 2024", "1 ਜੁਲਾਈ 2024"],
     version: ["In force", "लागू", "ਲਾਗੂ"],
-    href: "https://www.mha.gov.in",
-    q: ["What is the punishment for theft under BNS?", "बीएनएस में चोरी की सज़ा क्या है?", "ਬੀਐਨਐਸ ਵਿੱਚ ਚੋਰੀ ਦੀ ਸਜ਼ਾ ਕੀ ਹੈ?"],
+    href: "https://www.indiacode.nic.in/simple-search?query=Bharatiya+Nyaya+Sanhita+2023",
+    q: ["What are the key offences under the Bharatiya Nyaya Sanhita?", "भारतीय न्याय संहिता के प्रमुख अपराध क्या हैं?", "ਭਾਰਤੀ ਨਿਆਂ ਸੰਹਿਤਾ ਦੇ ਮੁੱਖ ਅਪਰਾਧ ਕੀ ਹਨ?"],
   },
   {
     key: "nagarik", category: "criminal", tone: "var(--c-blue)", tag: "bharatiya_nagarik_suraksha_sanhita",
@@ -165,8 +165,8 @@ const ACTS = [
     enacted: ["25 December 2023 (assent)", "25 दिसंबर 2023 (स्वीकृति)", "25 ਦਸੰਬਰ 2023 (ਮਨਜ਼ੂਰੀ)"],
     effective: ["1 July 2024", "1 जुलाई 2024", "1 ਜੁਲਾਈ 2024"],
     version: ["In force", "लागू", "ਲਾਗੂ"],
-    href: "https://www.mha.gov.in",
-    q: ["How does bail work under BNSS?", "बीएनएसएस में जमानत कैसे मिलती है?", "ਬੀਐਨਐਸਐਸ ਵਿੱਚ ਜ਼ਮਾਨਤ ਕਿਵੇਂ ਮਿਲਦੀ ਹੈ?"],
+    href: "https://www.indiacode.nic.in/simple-search?query=Bharatiya+Nagarik+Suraksha+Sanhita+2023",
+    q: ["What are my arrest and bail rights under BNSS?", "बीएनएसएस के तहत मेरी गिरफ्तारी और जमानत के अधिकार क्या हैं?", "ਬੀਐਨਐਸਐਸ ਅਧੀਨ ਮੇਰੇ ਗ੍ਰਿਫ਼ਤਾਰੀ ਅਤੇ ਜ਼ਮਾਨਤ ਅਧਿਕਾਰ ਕੀ ਹਨ?"],
   },
   {
     key: "sakshya", category: "criminal", tone: "var(--c-purple)", tag: "bharatiya_sakshya_adhiniyam",
@@ -176,8 +176,8 @@ const ACTS = [
     enacted: ["25 December 2023 (assent)", "25 दिसंबर 2023 (स्वीकृति)", "25 ਦਸੰਬਰ 2023 (ਮਨਜ਼ੂਰੀ)"],
     effective: ["1 July 2024", "1 जुलाई 2024", "1 ਜੁਲਾਈ 2024"],
     version: ["In force", "लागू", "ਲਾਗੂ"],
-    href: "https://www.mha.gov.in",
-    q: ["Are electronic records valid evidence?", "क्या इलेक्ट्रॉनिक रिकॉर्ड वैध साक्ष्य हैं?", "ਕੀ ਇਲੈਕਟ੍ਰਾਨਿਕ ਰਿਕਾਰਡ ਜਾਇਜ਼ ਸਬੂਤ ਹਨ?"],
+    href: "https://www.indiacode.nic.in/simple-search?query=Bharatiya+Sakshya+Adhiniyam+2023",
+    q: ["How are electronic records proved under BSA 2023?", "बीएसए 2023 में इलेक्ट्रॉनिक रिकॉर्ड कैसे साबित होते हैं?", "ਬੀਐਸਏ 2023 ਵਿੱਚ ਇਲੈਕਟ੍ਰਾਨਿਕ ਰਿਕਾਰਡ ਕਿਵੇਂ ਸਾਬਤ ਹੁੰਦੇ ਹਨ?"],
   },
   {
     key: "information technology", category: "tech_safety", tone: "var(--c-green)", tag: "information_technology_act",
@@ -187,7 +187,7 @@ const ACTS = [
     enacted: ["9 June 2000 (assent)", "9 जून 2000 (स्वीकृति)", "9 ਜੂਨ 2000 (ਮਨਜ਼ੂਰੀ)"],
     effective: ["17 October 2000", "17 अक्टूबर 2000", "17 ਅਕਤੂਬਰ 2000"],
     version: ["As amended", "संशोधनों सहित", "ਸੋਧਾਂ ਸਮੇਤ"],
-    href: "https://www.meity.gov.in",
+    href: "https://www.indiacode.nic.in/handle/123456789/1999?locale=en",
     q: ["What does the IT Act say about identity theft?", "आईटी एक्ट पहचान की चोरी के बारे में क्या कहता है?", "ਆਈਟੀ ਐਕਟ ਪਛਾਣ ਦੀ ਚੋਰੀ ਬਾਰੇ ਕੀ ਕਹਿੰਦਾ ਹੈ?"],
   },
   {
@@ -198,7 +198,7 @@ const ACTS = [
     enacted: ["9 August 2019 (assent)", "9 अगस्त 2019 (स्वीकृति)", "9 ਅਗਸਤ 2019 (ਮਨਜ਼ੂਰੀ)"],
     effective: ["20 July 2020 (main provisions)", "20 जुलाई 2020 (मुख्य प्रावधान)", "20 ਜੁਲਾਈ 2020 (ਮੁੱਖ ਉਪਬੰਧ)"],
     version: ["In force", "लागू", "ਲਾਗੂ"],
-    href: "https://consumeraffairs.nic.in",
+    href: "https://www.indiacode.nic.in/handle/123456789/18555?locale=en",
     q: ["What are my rights as a consumer?", "उपभोक्ता के रूप में मेरे क्या अधिकार हैं?", "ਖਪਤਕਾਰ ਵਜੋਂ ਮੇਰੇ ਕੀ ਅਧਿਕਾਰ ਹਨ?"],
   },
   {
@@ -209,7 +209,7 @@ const ACTS = [
     enacted: ["15 June 2005 (assent)", "15 जून 2005 (स्वीकृति)", "15 ਜੂਨ 2005 (ਮਨਜ਼ੂਰੀ)"],
     effective: ["12 October 2005", "12 अक्टूबर 2005", "12 ਅਕਤੂਬਰ 2005"],
     version: ["As amended", "संशोधनों सहित", "ਸੋਧਾਂ ਸਮੇਤ"],
-    href: "https://rti.gov.in",
+    href: "https://www.indiacode.nic.in/handle/123456789/15308?locale=en",
     q: ["How do I use the RTI Act?", "आरटीआई एक्ट का उपयोग कैसे करूँ?", "ਆਰਟੀਆਈ ਐਕਟ ਦੀ ਵਰਤੋਂ ਕਿਵੇਂ ਕਰਾਂ?"],
   },
   {

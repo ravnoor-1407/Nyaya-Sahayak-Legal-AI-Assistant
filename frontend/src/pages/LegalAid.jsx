@@ -79,6 +79,7 @@ export default function LegalAid() {
   const [disputeType, setDisputeType] = useState("");
   const [forum, setForum] = useState("district");
   const [applicantName, setApplicantName] = useState("");
+  const [districtQuery, setDistrictQuery] = useState("");
 
   // UI state for application draft
   const [showApplication, setShowApplication] = useState(false);
@@ -1027,6 +1028,61 @@ Helpline: National Legal Aid Helpline 15100 (Toll-Free 24x7)`;
                 <RotateCcw size={14} />
                 <span>{tr("Retake Quiz", "पुनः जाँच करें", "ਦੁਬਾਰਾ ਜਾਂਚੋ")}</span>
               </button>
+            </div>
+
+            {/* District DLSA / Tele-Law Walk-In Finder */}
+            <div className="mt-4 pt-4 border-t border-line space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-xs font-black text-ink uppercase tracking-wider">
+                  {tr("Find Your District DLSA Walk-In Office & Tele-Law Centre", "अपना ज़िला DLSA कार्यालय एवं टेली-लॉ केंद्र खोजें", "ਆਪਣਾ ਜ਼ਿਲ੍ਹਾ DLSA ਦਫ਼ਤਰ ਅਤੇ ਟੈਲੀ-ਲਾਅ ਕੇਂਦਰ ਲੱਭੋ")}
+                </span>
+                <span className="text-[11px] text-muted">{selectedStateObj.dlsaName}</span>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={districtQuery}
+                  onChange={(e) => setDistrictQuery(e.target.value)}
+                  placeholder={tr("Enter your district or city (e.g. Jalandhar, Pune, Lucknow)", "अपना ज़िला या शहर लिखें (उदा. जालंधर, पुणे, लखनऊ)", "ਆਪਣਾ ਜ਼ਿਲ੍ਹਾ ਜਾਂ ਸ਼ਹਿਰ ਲਿਖੋ (ਉਦਾ. ਜਲੰਧਰ, ਪੁਣੇ)")}
+                  className="input input-sm flex-1 text-xs bg-surface border-line"
+                />
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${districtQuery.trim() || selectedStateObj.name} District Legal Services Authority DLSA`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-sm btn-primary text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                >
+                  <span>{tr("Locate DLSA on Maps", "मैप्स पर DLSA खोजें", "ਮੈਪਸ 'ਤੇ DLSA ਲੱਭੋ")}</span>
+                  <ExternalLink size={13} />
+                </a>
+                {selectedStateObj.portal_url && (
+                  <a
+                    href={selectedStateObj.portal_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-sm btn-ghost border border-line text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <span>{tr("State SLSA Portal", "राज्य SLSA पोर्टल", "ਰਾਜ SLSA ਪੋਰਟਲ")}</span>
+                    <ExternalLink size={13} />
+                  </a>
+                )}
+                <a
+                  href="https://www.tele-law.in/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-sm btn-ghost border border-line text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                >
+                  <span>{tr("Tele-Law (CSC)", "टेली-लॉ केंद्र", "ਟੈਲੀ-ਲਾਅ")}</span>
+                  <ExternalLink size={13} />
+                </a>
+              </div>
+              <p className="text-[11px] text-muted">
+                {tr(
+                  "Walk into the Front Office of your District Court DLSA with Aadhaar/ID + relevant category certificate. Free legal advice is also available at Common Service Centres (CSCs) via Tele-Law.",
+                  "आधार/पहचान पत्र व प्रमाणपत्र के साथ ज़िला अदालत के DLSA फ्रंट ऑफिस जाएँ, या नज़दीकी CSC में टेली-लॉ से मुफ्त सलाह लें।",
+                  "ਆਧਾਰ/ਪਛਾਣ ਪੱਤਰ ਨਾਲ ਜ਼ਿਲ੍ਹਾ ਅਦਾਲਤ ਦੇ DLSA ਫਰੰਟ ਆਫਿਸ ਜਾਓ, ਜਾਂ CSC 'ਤੇ ਟੈਲੀ-ਲਾਅ ਰਾਹੀਂ ਮੁਫ਼ਤ ਸਲਾਹ ਲਓ।"
+                )}
+              </p>
             </div>
           </div>
 

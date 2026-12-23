@@ -305,6 +305,7 @@ export default function Assistant() {
                       sources={m.sources}
                       lang={m.lang}
                       grounding_audit={m.grounding_audit}
+                      onFollowUp={i === msgs.length - 1 && !busy && m.sources?.length > 0 ? send : null}
                     />
                   </div>
                 </div>

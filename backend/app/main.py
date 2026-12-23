@@ -395,6 +395,10 @@ REQUIREMENTS:
    - For Cheque Bounce: Cite Section 138 of Negotiable Instruments Act, 1881 with statutory 15-day demand.
    - For Consumer Notice: Cite Consumer Protection Act, 2019 for deficiency in service and unfair trade practice.
    - For Tenant Notice: Cite statutory tenancy rights and 15-day refund demand.
+   - For RTI Application: Format under Section 6(1) of the Right to Information Act, 2005 addressed to the Public Information Officer (PIO), noting Rs. 10 fee (BPL exempt under Sec 7(5)) and 30-day statutory reply window (48 hours for life/liberty).
+   - For SP Complaint (FIR Refusal): Cite Section 173(4) BNSS, 2023 addressed to the Superintendent of Police / DCP by Registered Post, enclosing the refused complaint copy.
+   - For Bank / UPI Fraud Dispute: Cite RBI Customer Protection (Zero/Limited Liability) Circular for unauthorized electronic banking transactions, noting 1930 cybercrime ticket & cybercrime.gov.in reference.
+   - For Sec 138 Reply Notice: Draft a respectful, denial-and-defence reply to a cheque dishonour legal notice preserving defences without admitting liability.
 3. Write clean, complete, ready-to-print legal text in {lang} language."""
 
     try:
@@ -440,6 +444,135 @@ Copy retained for legal record.
 
 {c_name}
 (Complainant / Payee)"""
+    elif dt == "rti_application":
+        draft_text = f"""APPLICATION FOR INFORMATION UNDER SECTION 6(1)
+OF THE RIGHT TO INFORMATION ACT, 2005
+
+Date: {time.strftime('%d/%m/%Y')}
+
+TO,
+THE PUBLIC INFORMATION OFFICER (PIO),
+{op_name}
+{incident_place}
+
+1. FULL NAME OF APPLICANT: {c_name}
+2. ADDRESS: {c_addr}
+3. CONTACT (Phone / Email): {c_contact}
+
+4. PARTICULARS OF INFORMATION SOUGHT:
+   Period / Reference Date: {incident_dt}
+   {desc}
+
+   Please furnish certified copies of the relevant records, file notings, and action-taken reports (if applicable) under Section 2(j) of the RTI Act, 2005.
+
+5. APPLICATION FEE:
+   Enclosed application fee of Rs. 10/- via Postal Order / DD / Online Portal (or attach BPL Card copy for complete fee exemption under proviso to Section 7(5) of the RTI Act, 2005).
+
+6. STATUTORY TIMELINE:
+   Under Section 7(1) of the RTI Act, 2005, information is required to be furnished within 30 days of receipt (or 48 hours if it concerns life or liberty).
+
+7. I hereby declare that I am a citizen of India.
+
+Yours faithfully,
+
+{c_name}
+(Applicant)"""
+    elif dt == "sp_complaint":
+        draft_text = f"""APPLICATION UNDER SECTION 173(4) OF THE BHARATIYA NAGARIK SURAKSHA SANHITA, 2023 (BNSS)
+(SENT BY REGISTERED POST A.D. / SPEED POST)
+
+Date: {time.strftime('%d/%m/%Y')}
+
+TO,
+THE SUPERINTENDENT OF POLICE (SP) / DEPUTY COMMISSIONER OF POLICE (DCP),
+{incident_place}
+
+FROM,
+{c_name}
+{c_addr}
+Contact: {c_contact}
+
+SUBJECT: REFUSAL BY SHO ({police_stn}) TO REGISTER FIR — REQUEST FOR DIRECTION UNDER SECTION 173(4) BNSS, 2023
+
+Respected Sir/Madam,
+
+1. That on {incident_dt}, a cognizable offence occurred at {incident_place} involving {op_name}.
+2. Substance of Information / Facts: {desc}
+3. That I approached the Officer-in-Charge of {police_stn} to register a First Information Report under Section 173(1) BNSS, 2023 (which is mandatory as affirmed by the Hon'ble Supreme Court in Lalita Kumari v. Govt. of U.P., (2014) 2 SCC 1). However, the concerned officer refused / failed to register the FIR.
+4. A copy of my written complaint originally submitted to the police station is enclosed herewith.
+
+PRAYER:
+Under Section 173(4) of the BNSS, 2023, it is respectfully requested that you either investigate the matter personally or direct an officer subordinate to you to immediately register an FIR, initiate investigation, and furnish a free copy of the FIR to the Complainant.
+
+Yours faithfully,
+
+{c_name}
+(Complainant)"""
+    elif dt == "bank_fraud":
+        draft_text = f"""FORMAL DISPUTE LETTER — UNAUTHORIZED ELECTRONIC / UPI TRANSACTION
+(PURSUANT TO RBI CIRCULAR ON LIMITING LIABILITY OF CUSTOMERS)
+
+Date: {time.strftime('%d/%m/%Y')}
+
+TO,
+THE BRANCH MANAGER / NODAL GRIEVANCE OFFICER,
+{bank}
+{incident_place}
+
+FROM,
+{c_name}
+{c_addr}
+Contact: {c_contact}
+
+SUBJECT: IMMEDIATE DISPUTE & REVERSAL REQUEST — UNAUTHORIZED TRANSACTION OF RS. {amount}/- (DATED {incident_dt})
+
+Sir/Madam,
+
+1. I maintain a bank account with your branch ({bank}). I hereby formally notify you of an unauthorized / fraudulent electronic transaction of Rs. {amount}/- debited on {incident_dt}.
+2. Details (UTR / Reference No. / Mode / Incident Facts): {desc}
+3. I have promptly reported this fraud to the National Cyber Crime Reporting Helpline (1930) / cybercrime.gov.in (attach Acknowledgment No.: [ACK NO.]) and requested immediate blocking/re-issuance of compromised credentials.
+4. Under the Reserve Bank of India (RBI) circular on Customer Protection — Limiting Liability of Customers in Unauthorised Electronic Banking Transactions, prompt reporting within 3 working days entitles the customer to zero/limited liability pending investigation.
+
+REQUESTED ACTION:
+a) Register this formal dispute and furnish a written Complaint / SR Number;
+b) Initiate immediate chargeback / lien / freeze coordination with the beneficiary bank and NPCI/I4C;
+c) Grant provisional shadow reversal within 10 working days as per RBI norms.
+
+Yours faithfully,
+
+{c_name}"""
+    elif dt == "cheque_reply":
+        draft_text = f"""FORMAL REPLY TO STATUTORY LEGAL NOTICE
+(UNDER SECTION 138 OF THE NEGOTIABLE INSTRUMENTS ACT, 1881)
+
+REGISTERED A.D. / SPEED POST — WITHOUT PREJUDICE
+Date: {time.strftime('%d/%m/%Y')}
+
+TO,
+{op_name} (Noticee's Advocate / Payee)
+{incident_place}
+
+FROM,
+{c_name}
+{c_addr}
+Contact: {c_contact}
+
+SUBJECT: REPLY TO YOUR LEGAL DEMAND NOTICE DATED {incident_dt} REGARDING CHEQUE NO. {chq_num} FOR RS. {amount}/- DRAWN ON {bank}
+
+Sir/Madam,
+
+In response to your legal notice referenced above, I hereby submit my formal reply without prejudice to all legal rights and defences:
+
+1. Preliminary Denial: All allegations, claims, and assertions of criminal liability under Section 138 of the Negotiable Instruments Act, 1881 are denied as misconceived, exaggerated, and legally unsustainable unless specifically admitted herein.
+2. Specific Facts & Defence: {desc}
+3. That there exists no legally enforceable debt or liability of Rs. {amount}/- payable on the date of presentation of Cheque No. {chq_num} ({bank}) as required under Section 138 of the NI Act.
+4. You are therefore requested to withdraw your unwarranted demand notice immediately. Should any proceeding be initiated despite this reply, the same shall be contested strictly in accordance with law at your sole risk and cost.
+
+Copy retained for record.
+
+Yours faithfully,
+
+{c_name}"""
     elif dt in ("tenant_notice", "rent_notice", "security_deposit"):
         draft_text = f"""LEGAL DEMAND NOTICE FOR REFUND OF SECURITY DEPOSIT
 (UNDER APPLICABLE CONTRACT & TENANCY LAWS)

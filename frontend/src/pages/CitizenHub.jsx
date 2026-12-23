@@ -127,6 +127,79 @@ const BOOKS = [
     ],
     ask: ["What should I do if I lose money in an online fraud?", "ऑनलाइन धोखाधड़ी में पैसा गँवाने पर क्या करूँ?", "ਆਨਲਾਈਨ ਧੋਖਾਧੜੀ ਵਿੱਚ ਪੈਸੇ ਗੁਆਉਣ 'ਤੇ ਕੀ ਕਰਾਂ?"],
   },
+  {
+    id: "cheque", tone: "var(--c-rose)",
+    cat: ["Commercial and banking", "वाणिज्यिक और बैंकिंग", "ਵਪਾਰਕ ਅਤੇ ਬੈਂਕਿੰਗ"],
+    law: "Negotiable Instruments Act, 1881 (Sections 138 & 142)",
+    title: ["Cheque bounce notice & timeline guide", "चेक बाउंस नोटिस और समय-सीमा मार्गदर्शिका", "ਚੈੱਕ ਬਾਊਂਸ ਨੋਟਿਸ ਅਤੇ ਸਮਾਂ-ਸੀਮਾ ਗਾਈਡ"],
+    desc: ["Strict statutory deadlines after a cheque is returned unpaid.", "चेक बाउंस होने के बाद अनिवार्य कानूनी समय-सीमाएँ और कदम।", "ਚੈੱਕ ਬਾਊਂਸ ਹੋਣ ਤੋਂ ਬਾਅਦ ਲਾਜ਼ਮੀ ਕਾਨੂੰਨੀ ਸਮਾਂ-ਸੀਮਾਵਾਂ।"],
+    rights: [
+      ["The cheque must be presented within its 3-month validity period.", "चेक उसकी 3 महीने की वैधता अवधि के भीतर बैंक में प्रस्तुत होना चाहिए।", "ਚੈੱਕ 3 ਮਹੀਨਿਆਂ ਦੀ ਵੈਧਤਾ ਦੇ ਅੰਦਰ ਪੇਸ਼ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।"],
+      ["Payee must send a written demand notice within 30 days of receiving the bank return memo.", "बैंक रिटर्न मेमो मिलने के 30 दिन के भीतर लिखित मांग नोटिस भेजना ज़रूरी है।", "ਬੈਂਕ ਰਿਟਰਨ ਮੈਮੋ ਦੇ 30 ਦਿਨਾਂ ਵਿੱਚ ਲਿਖਤੀ ਨੋਟਿਸ ਭੇਜਣਾ ਜ਼ਰੂਰੀ ਹੈ।"],
+      ["The drawer gets 15 days from receipt of notice to make payment before any offence arises.", "नोटिस मिलने के बाद भुगतान करने के लिए 15 दिन का समय मिलता है।", "ਨੋਟਿਸ ਮਿਲਣ ਤੋਂ ਬਾਅਦ ਭੁਗਤਾਨ ਲਈ 15 ਦਿਨ ਮਿਲਦੇ ਹਨ।"],
+      ["Under Dashrath Rupsingh Rathod / Sec 142(2), jurisdiction lies where the payee maintains their account.", "धारा 142(2) के अनुसार केस वहाँ दायर होता है जहाँ प्राप्तकर्ता का बैंक खाता है।", "ਧਾਰਾ 142(2) ਅਨੁਸਾਰ ਕੇਸ ਉੱਥੇ ਹੁੰਦਾ ਹੈ ਜਿੱਥੇ ਪ੍ਰਾਪਤਕਰਤਾ ਦਾ ਬੈਂਕ ਖਾਤਾ ਹੈ।"],
+    ],
+    steps: [
+      ["Preserve the original dishonoured cheque, bank return memo, and proof of debt/invoice.", "असली चेक, बैंक रिटर्न मेमो और लेन-देन का प्रमाण सुरक्षित रखें।", "ਅਸਲ ਚੈੱਕ, ਰਿਟਰਨ ਮੈਮੋ ਅਤੇ ਕਰਜ਼ੇ ਦਾ ਸਬੂਤ ਸੰਭਾਲ ਕੇ ਰੱਖੋ।"],
+      ["Send a 15-day statutory notice via Registered AD / Speed Post within 30 days (use our AI Drafting Studio).", "30 दिन में स्पीड पोस्ट से 15-दिवसीय नोटिस भेजें (ड्राफ्टिंग स्टूडियो का उपयोग करें)।", "30 ਦਿਨਾਂ ਵਿੱਚ ਸਪੀਡ ਪੋਸਟ ਰਾਹੀਂ 15-ਦਿਨਾਂ ਦਾ ਨੋਟਿਸ ਭੇਜੋ।"],
+      ["If unpaid after 15 days, file a complaint before the Judicial Magistrate within the next 30 days.", "15 दिन बाद भी भुगतान न होने पर अगले 30 दिन के भीतर मजिस्ट्रेट कोर्ट में शिकायत दर्ज करें।", "15 ਦਿਨਾਂ ਬਾਅਦ ਵੀ ਪੈਸੇ ਨਾ ਮਿਲਣ 'ਤੇ ਅਗਲੇ 30 ਦਿਨਾਂ ਵਿੱਚ ਅਦਾਲਤ ਵਿੱਚ ਕੇਸ ਕਰੋ।"],
+    ],
+    ask: ["What is the exact timeline to file a Section 138 cheque bounce case?", "धारा 138 चेक बाउंस केस की सही समय-सीमा क्या है?", "ਧਾਰਾ 138 ਚੈੱਕ ਬਾਊਂਸ ਕੇਸ ਦੀ ਸਹੀ ਸਮਾਂ-ਸੀਮਾ ਕੀ ਹੈ?"],
+  },
+  {
+    id: "rent", tone: "var(--c-gold)",
+    cat: ["Housing and tenancy", "आवास और किरायेदारी", "ਰਿਹਾਇਸ਼ ਅਤੇ ਕਿਰਾਏਦਾਰੀ"],
+    law: "State Rent Control Acts | Indian Contract Act, 1872",
+    title: ["Rent, security deposit & illegal eviction guide", "किराया, सिक्योरिटी डिपॉजिट और अवैध बेदखली गाइड", "ਕਿਰਾਇਆ, ਸਕਿਓਰਿਟੀ ਡਿਪਾਜ਼ਿਟ ਅਤੇ ਬੇਦਖਲੀ ਗਾਈਡ"],
+    desc: ["Protecting tenants and landlords with written agreements and fair notice.", "लिखित अनुबंध, उचित नोटिस और डिपॉजिट वापसी के नियम।", "ਲਿਖਤੀ ਇਕਰਾਰਨਾਮੇ, ਨੋਟਿਸ ਅਤੇ ਡਿਪਾਜ਼ਿਟ ਵਾਪਸੀ ਦੇ ਨਿਯਮ।"],
+    rights: [
+      ["A landlord cannot lock you out or disconnect electricity/water without a court order.", "मकान मालिक बिना अदालत आदेश के ताला नहीं लगा सकता या बिजली-पानी नहीं काट सकता।", "ਮਕਾਨ ਮਾਲਕ ਬਿਨਾਂ ਅਦਾਲਤੀ ਹੁਕਮ ਦੇ ਤਾਲਾ ਜਾਂ ਬਿਜਲੀ-ਪਾਣੀ ਨਹੀਂ ਕੱਟ ਸਕਦਾ।"],
+      ["Refundable security deposits can only be reduced for actual, documented damage beyond normal wear and tear.", "सिक्योरिटी डिपॉजिट से केवल सामान्य टूट-फूट से अधिक प्रमाणित नुकसान ही काटा जा सकता है।", "ਸਕਿਓਰਿਟੀ ਡਿਪਾਜ਼ਿਟ ਤੋਂ ਸਿਰਫ਼ ਸਾਬਤ ਹੋਏ ਨੁਕਸਾਨ ਦੀ ਰਕਮ ਹੀ ਕੱਟੀ ਜਾ ਸਕਦੀ ਹੈ।"],
+      ["Written rent receipts and a signed agreement protect both tenant and owner.", "लिखित किराया रसीद और हस्ताक्षरित अनुबंध दोनों पक्षों की सुरक्षा करते हैं।", "ਲਿਖਤੀ ਕਿਰਾਏ ਦੀ ਰਸੀਦ ਅਤੇ ਇਕਰਾਰਨਾਮਾ ਦੋਵਾਂ ਧਿਰਾਂ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖਦਾ ਹੈ।"],
+    ],
+    steps: [
+      ["Always document move-in and move-out condition with dated photos and videos.", "घर में आने और खाली करने समय की तारीख वाली फोटो व वीडियो सुरक्षित रखें।", "ਘਰ ਵਿੱਚ ਆਉਣ ਅਤੇ ਛੱਡਣ ਵੇਲੇ ਦੀਆਂ ਫੋਟੋਆਂ ਤੇ ਵੀਡੀਓ ਰੱਖੋ।"],
+      ["If deposit is withheld, send a 15-day written demand notice via Speed Post.", "डिपॉजिट रोके जाने पर स्पीड पोस्ट से 15-दिवसीय लिखित नोटिस भेजें।", "ਡਿਪਾਜ਼ਿਟ ਰੋਕਣ 'ਤੇ ਸਪੀਡ ਪੋਸਟ ਰਾਹੀਂ 15-ਦਿਨਾਂ ਦਾ ਨੋਟਿਸ ਭੇਜੋ।"],
+      ["For forceful lock-out, call 112 immediately and approach the Rent Authority / Civil Court.", "ज़बरन ताला लगाने पर तुरंत 112 पर कॉल करें और रेंट अथॉरिटी / सिविल कोर्ट जाएँ।", "ਜ਼ਬਰਦਸਤੀ ਤਾਲਾ ਲਾਉਣ 'ਤੇ 112 'ਤੇ ਕਾਲ ਕਰੋ ਅਤੇ ਰੈਂਟ ਅਥਾਰਟੀ ਜਾਓ।"],
+    ],
+    ask: ["Can a landlord keep my security deposit or cut electricity without a court order?", "क्या मकान मालिक बिना अदालत आदेश के डिपॉजिट रोक सकता है या बिजली काट सकता है?", "ਕੀ ਮਕਾਨ ਮਾਲਕ ਬਿਨਾਂ ਅਦਾਲਤੀ ਹੁਕਮ ਦੇ ਡਿਪਾਜ਼ਿਟ ਰੋਕ ਸਕਦਾ ਹੈ ਜਾਂ ਬਿਜਲੀ ਕੱਟ ਸਕਦਾ ਹੈ?"],
+  },
+  {
+    id: "dv", tone: "var(--c-purple)",
+    cat: ["Women & family protection", "महिला और परिवार सुरक्षा", "ਮਹਿਲਾ ਅਤੇ ਪਰਿਵਾਰ ਸੁਰੱਖਿਆ"],
+    law: "Protection of Women from Domestic Violence Act, 2005",
+    title: ["Domestic violence protection & rights guide", "घरेलू हिंसा सुरक्षा और कानूनी अधिकार गाइड", "ਘਰੇਲੂ ਹਿੰਸਾ ਸੁਰੱਖਿਆ ਅਤੇ ਅਧਿਕਾਰ ਗਾਈਡ"],
+    desc: ["Emergency help, right to live in the shared household, and free legal aid.", "तत्काल मदद, साझा घर में रहने का अधिकार और मुफ्त सरकारी वकील।", "ਤੁਰੰਤ ਮਦਦ, ਸਾਂਝੇ ਘਰ ਵਿੱਚ ਰਹਿਣ ਦਾ ਅਧਿਕਾਰ ਅਤੇ ਮੁਫ਼ਤ ਵਕੀਲ।"],
+    rights: [
+      ["Covers physical, verbal, emotional, sexual, and economic abuse.", "इसमें शारीरिक, मौखिक, मानसिक, यौन और आर्थिक प्रताड़ना शामिल है।", "ਇਸ ਵਿੱਚ ਸਰੀਰਕ, ਮਾਨਸਿਕ ਅਤੇ ਆਰਥਿਕ ਸ਼ੋਸ਼ਣ ਸ਼ਾਮਲ ਹੈ।"],
+      ["Right to reside in the shared household — cannot be thrown out unlawfully (Sec 17).", "साझा घर में रहने का अधिकार — गैरकानूनी रूप से बाहर नहीं निकाला जा सकता (धारा 17)।", "ਸਾਂਝੇ ਘਰ ਵਿੱਚ ਰਹਿਣ ਦਾ ਅਧਿਕਾਰ (ਧਾਰਾ 17)।"],
+      ["Eligible for free legal representation regardless of income (Sec 12(c) LSA Act).", "आय की परवाह किए बिना मुफ्त सरकारी वकील का अधिकार (धारा 12(c))।", "ਆਮਦਨ ਦੇ ਬਿਨਾਂ ਮੁਫ਼ਤ ਸਰਕਾਰੀ ਵਕੀਲ ਦਾ ਅਧਿਕਾਰ।"],
+    ],
+    steps: [
+      ["In immediate danger, call 112 or the 24×7 Women Helpline 181.", "तत्काल खतरे में तुरंत 112 या 24×7 महिला हेल्पलाइन 181 पर कॉल करें।", "ਤੁਰੰਤ ਖਤਰੇ ਵਿੱਚ 112 ਜਾਂ ਮਹਿਲਾ ਹੈਲਪਲਾਈਨ 181 'ਤੇ ਕਾਲ ਕਰੋ।"],
+      ["Visit a One Stop Centre (Sakhi) or District Protection Officer to record a Domestic Incident Report (DIR).", "सखी सेंटर या संरक्षण अधिकारी के पास घरेलू घटना रिपोर्ट (DIR) दर्ज कराएँ।", "ਸਖੀ ਸੈਂਟਰ ਜਾਂ ਪ੍ਰੋਟੈਕਸ਼ਨ ਅਫ਼ਸਰ ਕੋਲ DIR ਦਰਜ ਕਰਵਾਓ।"],
+      ["Request Protection, Residence, and Maintenance orders before the Judicial Magistrate.", "मजिस्ट्रेट के समक्ष सुरक्षा, आवास और गुजारा भत्ता आदेश मांगें।", "ਮੈਜਿਸਟ੍ਰੇਟ ਅੱਗੇ ਸੁਰੱਖਿਆ, ਰਿਹਾਇਸ਼ ਅਤੇ ਗੁਜ਼ਾਰਾ ਭੱਤਾ ਮੰਗੋ।"],
+    ],
+    ask: ["What protection and residence rights does a woman have under the Domestic Violence Act 2005?", "घरेलू हिंसा अधिनियम 2005 में महिला को कौन से सुरक्षा और आवास अधिकार मिलते हैं?", "ਘਰੇਲੂ ਹਿੰਸਾ ਐਕਟ 2005 ਤਹਿਤ ਔਰਤ ਦੇ ਕੀ ਅਧਿਕਾਰ ਹਨ?"],
+  },
+  {
+    id: "traffic", tone: "var(--c-green)",
+    cat: ["Traffic & Lok Adalat", "ट्रैफिक और लोक अदालत", "ਟ੍ਰੈਫਿਕ ਅਤੇ ਲੋਕ ਅਦਾਲਤ"],
+    law: "Motor Vehicles Act, 1988 | Legal Services Authorities Act, 1987",
+    title: ["Traffic e-Challan & Lok Adalat settlement guide", "ट्रैफिक ई-चालान और लोक अदालत निपटारा गाइड", "ਟ੍ਰੈਫਿਕ ਈ-ਚਲਾਨ ਅਤੇ ਲੋਕ ਅਦਾਲਤ ਗਾਈਡ"],
+    desc: ["How to verify, dispute, or settle pending challans in National Lok Adalat.", "लंबित चालान जांचने, गलत चालान का विरोध करने और लोक अदालत में निपटारे की प्रक्रिया।", "ਚਲਾਨ ਜਾਂਚਣ, ਗਲਤ ਚਲਾਨ ਚੁਣੌਤੀ ਦੇਣ ਅਤੇ ਲੋਕ ਅਦਾਲਤ ਵਿੱਚ ਨਿਪਟਾਰੇ ਦੀ ਵਿਧੀ।"],
+    rights: [
+      ["Digital documents in DigiLocker and mParivahan are legally valid across India (MV Rules).", "डिजीलॉकर और एम-परिवहन के डिजिटल दस्तावेज़ पूरे भारत में कानूनी रूप से मान्य हैं।", "DigiLocker ਅਤੇ mParivahan ਦੇ ਡਿਜੀਟਲ ਦਸਤਾਵੇਜ਼ ਕਾਨੂੰਨੀ ਤੌਰ 'ਤੇ ਵੈਧ ਹਨ।"],
+      ["You may contest a wrongful e-challan online via the Parivahan grievance portal or virtual court.", "गलत ई-चालान को परिवहन शिकायत पोर्टल या वर्चुअल कोर्ट में चुनौती दी जा सकती है।", "ਗਲਤ ਈ-ਚਲਾਨ ਨੂੰ ਪੋਰਟਲ ਜਾਂ ਵਰਚੁਅਲ ਕੋਰਟ ਵਿੱਚ ਚੁਣੌਤੀ ਦਿੱਤੀ ਜਾ ਸਕਦੀ ਹੈ।"],
+      ["Pending compoundable challans can often be settled faster with reduced fines at National Lok Adalat.", "राष्ट्रीय लोक अदालत में लंबित चालानों का तेज़ी और कम जुर्माने के साथ निपटारा हो सकता है।", "ਨੈਸ਼ਨਲ ਲੋਕ ਅਦਾਲਤ ਵਿੱਚ ਲੰਬਿਤ ਚਲਾਨਾਂ ਦਾ ਤੇਜ਼ੀ ਨਾਲ ਨਿਪਟਾਰਾ ਹੋ ਸਕਦਾ ਹੈ।"],
+    ],
+    steps: [
+      ["Check pending challans officially only on echallan.parivahan.gov.in (beware of fake SMS links!).", "चालान केवल echallan.parivahan.gov.in पर जाँचें (फर्जी SMS लिंक से बचें!)।", "ਚਲਾਨ ਸਿਰਫ਼ echallan.parivahan.gov.in 'ਤੇ ਜਾਂਚੋ (ਫਰਜ਼ੀ ਲਿੰਕਾਂ ਤੋਂ ਬਚੋ!)।"],
+      ["Raise a written grievance with photo/date proof if the challan shows a wrong vehicle or location.", "गलत वाहन या स्थान होने पर फोटो प्रमाण सहित ऑनलाइन शिकायत दर्ज करें।", "ਗਲਤ ਗੱਡੀ ਜਾਂ ਥਾਂ ਹੋਣ 'ਤੇ ਫੋਟੋ ਸਬੂਤ ਨਾਲ ਸ਼ਿਕਾਇਤ ਕਰੋ।"],
+      ["Track upcoming National Lok Adalat dates on nalsa.gov.in to settle compoundable traffic challans.", "लोक अदालत की तारीखें nalsa.gov.in पर देखें और चालान निपटाएँ।", "ਲੋਕ ਅਦਾਲਤ ਦੀਆਂ ਤਰੀਕਾਂ nalsa.gov.in 'ਤੇ ਵੇਖੋ।"],
+    ],
+    ask: ["Are DigiLocker driving licences valid and how do I dispute a wrong traffic e-challan?", "क्या डिजीलॉकर लाइसेंस मान्य है और गलत ई-चालान कैसे चुनौती दें?", "ਕੀ DigiLocker ਲਾਇਸੈਂਸ ਵੈਧ ਹੈ ਅਤੇ ਗਲਤ ਈ-ਚਲਾਨ ਕਿਵੇਂ ਚੁਣੌਤੀ ਦੇਈਏ?"],
+  },
 ];
 
 export default function CitizenHub({ defaultTab = "handbooks" }) {
@@ -222,7 +295,7 @@ export default function CitizenHub({ defaultTab = "handbooks" }) {
               {tr("Core Civic Rights Guides", "प्रमुख नागरिक अधिकार मार्गदर्शिकाएँ", "ਮੁੱਖ ਨਾਗਰਿਕ ਅਧਿਕਾਰ ਗਾਈਡਾਂ")}
             </span>
             <span className="text-xs text-muted">
-              {tr("6 Verified Handbooks", "6 सत्यापित पुस्तिकाएँ", "6 ਪ੍ਰਮਾਣਿਤ ਗਾਈਡਾਂ")}
+              {tr("10 Verified Handbooks", "10 सत्यापित पुस्तिकाएँ", "10 ਪ੍ਰਮਾਣਿਤ ਗਾਈਡਾਂ")}
             </span>
           </div>
 

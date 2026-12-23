@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { FileText, Copy, Printer, Check, Sparkles, AlertCircle, RefreshCw, Download } from "lucide-react";
+import { FileText, Copy, Printer, Check, Sparkles, AlertCircle, RefreshCw, Download, Bookmark } from "lucide-react";
 import { useLang } from "../LangContext";
 import { draftDocument } from "../api";
+import { saveDraftLocal } from "../lib/storage";
 
 const PRESETS = {
   theft: {
@@ -58,6 +59,7 @@ export default function FirDraftStudio() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [savedOk, setSavedOk] = useState(false);
 
   const loadPreset = (key) => {
     const p = PRESETS[key];
@@ -96,10 +98,18 @@ export default function FirDraftStudio() {
       const facts = formData.description || "[Describe facts here]";
       if (docType === "cheque_notice") {
         setDraft(`LEGAL DEMAND NOTICE\n(UNDER SECTION 138 OF THE NEGOTIABLE INSTRUMENTS ACT, 1881)\nDate: ${todayStr}\n\nTO: ${opp}, ${place}\nFROM: ${name}, ${addr} (${contact})\n\nSUBJECT: Statutory Demand Notice — Dishonour of Cheque No. ${formData.cheque_number || "[Cheque No.]"} for Rs. ${amt}/- drawn on ${formData.bank_name || "[Bank Name]"}\n\n1. Cheque No. ${formData.cheque_number || "[Cheque No.]"} dated ${dt} for Rs. ${amt}/- was issued towards legally enforceable liability.\n2. Upon presentation, the cheque was returned unpaid (attach bank return memo date).\n3. Facts: ${facts}\n\nDEMAND: Pay Rs. ${amt}/- within 15 days of receipt of this notice, failing which criminal proceedings under Section 138 NI Act, 1881 may be initiated.\n\n(Generated offline — verify with an advocate before dispatch.)\n\n${name}`);
+      } else if (docType === "cheque_reply") {
+        setDraft(`FORMAL REPLY TO STATUTORY LEGAL NOTICE\n(UNDER SECTION 138 OF THE NEGOTIABLE INSTRUMENTS ACT, 1881)\nREGISTERED A.D. / SPEED POST — WITHOUT PREJUDICE\nDate: ${todayStr}\n\nTO: ${opp} (Payee / Advocate), ${place}\nFROM: ${name}, ${addr} (${contact})\n\nSUBJECT: Reply to Demand Notice dated ${dt} — Cheque No. ${formData.cheque_number || "[Cheque No.]"} for Rs. ${amt}/- drawn on ${formData.bank_name || "[Bank Name]"}\n\n1. Preliminary Denial: All allegations of criminal liability under Section 138 NI Act, 1881 are denied as misconceived and unsustainable unless specifically admitted.\n2. Specific Defence & Facts: ${facts}\n3. There exists no legally enforceable debt or liability of Rs. ${amt}/- payable on the date of presentation.\n4. Kindly withdraw the demand notice immediately.\n\n(Generated offline — verify with an advocate before dispatch.)\n\n${name}`);
       } else if (docType === "consumer_notice") {
         setDraft(`LEGAL NOTICE — DEFICIENCY IN SERVICE\n(UNDER THE CONSUMER PROTECTION ACT, 2019)\nDate: ${todayStr}\n\nTO: ${opp}, ${place}\nFROM: ${name}, ${addr} (${contact})\n\n1. Goods/services purchased on ${dt} for Rs. ${amt}/-.\n2. Particulars of deficiency / unfair trade practice: ${facts}\n\nDEMAND: Refund/rectify Rs. ${amt}/- within 15 days of receipt, failing which a complaint may be filed before the District Consumer Disputes Redressal Commission (e-Jagriti / Section 35).\n\n(Generated offline — verify with an advocate before dispatch.)\n\n${name}`);
       } else if (docType === "tenant_notice") {
         setDraft(`LEGAL DEMAND NOTICE — REFUND OF SECURITY DEPOSIT\n(UNDER APPLICABLE CONTRACT & TENANCY LAWS)\nDate: ${todayStr}\n\nTO: ${opp} (Landlord / Owner), ${place}\nFROM: ${name} (Former Tenant), ${addr} (${contact})\n\n1. Premises at ${place} vacated peacefully on ${dt} after clearing agreed dues.\n2. Refundable security deposit withheld: Rs. ${amt}/-.\n3. Facts: ${facts}\n\nDEMAND: Refund Rs. ${amt}/- (or provide itemized proof of lawful deductions) within 15 days of receipt, failing which recovery proceedings may be initiated before the competent Rent Authority / Civil Court.\n\n(Generated offline — verify with an advocate before dispatch.)\n\n${name}`);
+      } else if (docType === "rti_application") {
+        setDraft(`APPLICATION FOR INFORMATION UNDER SECTION 6(1)\n(RIGHT TO INFORMATION ACT, 2005)\nDate: ${todayStr}\n\nTO: The Central / State Public Information Officer (PIO),\n${opp}, ${place}\nFROM: ${name}, ${addr} (${contact})\n\nSUBJECT: Request for Information under the RTI Act, 2005\n\n1. Particulars of information requested:\n${facts}\n2. Time period to which the information relates: ${dt}\n3. Fee Enclosed: Rs. 10/- via Postal Order / Online (exempt if BPL — attach BPL certificate).\n4. I am a citizen of India. Kindly supply certified copies / written response within 30 days under Section 7(1) (48 hours if concerning life or liberty).\n\n(Generated offline — verify department address before dispatch.)\n\nSignature: ___________________ (${name})`);
+      } else if (docType === "sp_complaint") {
+        setDraft(`REPRESENTATION TO SUPERINTENDENT OF POLICE / DCP\n(UNDER SECTION 173(4), BHARATIYA NAGARIK SURAKSHA SANHITA, 2023)\nDate: ${todayStr}\n\nTO: The Superintendent of Police / DCP, ${place}\nFROM: ${name}, ${addr} (${contact})\n\nSUBJECT: Non-registration of FIR by SHO, ${formData.police_station || "[Police Station]"} — Request under Sec 173(4) BNSS\n\n1. On ${dt}, I approached ${formData.police_station || "[Police Station]"} to report a cognizable offence committed at ${place}.\n2. Substance of Information & Refusal Facts: ${facts}\n3. Under Lalita Kumari v. Govt. of U.P. (2014) and Section 173(1) BNSS, registration of FIR is mandatory for cognizable offences.\n\nPRAYER: Direct registration of an FIR immediately under Section 173(4) BNSS and furnish a free copy under Section 173(2).\n\n(Generated offline — send via Registered Post / Speed Post and keep receipt.)\n\nSignature: ___________________ (${name})`);
+      } else if (docType === "bank_fraud") {
+        setDraft(`FORMAL DISPUTE LETTER — UNAUTHORIZED UPI / BANK TRANSACTION\n(PURSUANT TO RBI CUSTOMER LIABILITY CIRCULAR)\nDate: ${todayStr}\n\nTO: The Branch Manager / Nodal Grievance Officer,\n${formData.bank_name || opp}, ${place}\nFROM: ${name}, ${addr} (${contact})\n\nSUBJECT: Immediate Dispute & Reversal — Unauthorized Debit of Rs. ${amt}/- (Dated ${dt})\n\n1. An unauthorized / fraudulent electronic transaction of Rs. ${amt}/- occurred on ${dt}.\n2. UTR / Reference / Incident Details: ${facts}\n3. Reported to Cyber Crime Helpline 1930 / cybercrime.gov.in (Ack No.: [ATTACH ACK NO.]).\n4. Under RBI guidelines on Limiting Liability of Customers in Unauthorised Electronic Banking Transactions, prompt reporting within 3 working days protects the customer.\n\nDEMAND: Register complaint, initiate immediate chargeback/lien coordination, and provide provisional reversal within 10 working days.\n\n(Generated offline — submit immediately and obtain stamped acknowledgement.)\n\n${name}`);
       } else {
         setDraft(`FORMAL POLICE COMPLAINT / ZERO-FIR APPLICATION\n(UNDER SECTION 173, BHARATIYA NAGARIK SURAKSHA SANHITA, 2023)\nDate: ${todayStr}\n\nTO: Station House Officer (SHO), ${formData.police_station || "[Police Station]"}\nFROM: ${name}, ${addr} (${contact})\n\n1. Incident Date & Time: ${dt}\n2. Place of Occurrence: ${place}\n3. Suspect/Accused (if known): ${opp}\n4. Facts: ${facts}\n\nPRAYER: Register an FIR under Section 173(1) BNSS, 2023 and furnish a free copy under Section 173(2) BNSS.\n\nVerification: Declared true to the best of my knowledge and belief.\n\nSignature: ___________________ (${name})`);
       }
@@ -115,6 +125,28 @@ export default function FirDraftStudio() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const DOC_TITLES = {
+    fir: "FORMAL POLICE COMPLAINT (ZERO-FIR) UNDER SEC 173 BNSS",
+    sp_complaint: "REPRESENTATION TO SP / DCP UNDER SEC 173(4) BNSS (FIR REFUSAL)",
+    cheque_notice: "STATUTORY DEMAND NOTICE UNDER SEC 138 NEGOTIABLE INSTRUMENTS ACT",
+    cheque_reply: "REPLY TO STATUTORY NOTICE UNDER SEC 138 NI ACT",
+    consumer_notice: "LEGAL NOTICE FOR DEFICIENCY IN SERVICE (CONSUMER PROTECTION ACT)",
+    tenant_notice: "LEGAL DEMAND NOTICE FOR SECURITY DEPOSIT REFUND",
+    rti_application: "RTI APPLICATION UNDER SECTION 6(1), RTI ACT 2005",
+    bank_fraud: "DISPUTE LETTER — UNAUTHORIZED UPI / BANK TRANSACTION (RBI NORMS)",
+  };
+
+  const handleSaveDraft = () => {
+    if (!draft) return;
+    saveDraftLocal({
+      docType,
+      title: DOC_TITLES[docType] || "Legal Draft",
+      text: draft,
+    });
+    setSavedOk(true);
+    setTimeout(() => setSavedOk(false), 2200);
+  };
+
   const handlePrint = () => {
     if (!draft) return;
     const printWindow = window.open("", "_blank", "width=850,height=1000");
@@ -122,14 +154,7 @@ export default function FirDraftStudio() {
       window.print();
       return;
     }
-    const cleanDocTitle =
-      docType === "fir"
-        ? "FORMAL POLICE COMPLAINT (ZERO-FIR) UNDER SEC 173 BNSS"
-        : docType === "cheque_notice"
-        ? "STATUTORY DEMAND NOTICE UNDER SEC 138 NEGOTIABLE INSTRUMENTS ACT"
-        : docType === "consumer_notice"
-        ? "LEGAL NOTICE FOR DEFICIENCY IN SERVICE (CONSUMER PROTECTION ACT)"
-        : "LEGAL DEMAND NOTICE FOR SECURITY DEPOSIT REFUND";
+    const cleanDocTitle = DOC_TITLES[docType] || "FORMAL LEGAL DRAFT";
 
     const escapedDraft = draft
       .replace(/&/g, "&amp;")
@@ -278,10 +303,14 @@ export default function FirDraftStudio() {
         {/* Document Type Selector */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-5">
           {[
-            ["fir", tr("Zero-FIR / Police Complaint", "ज़ीरो एफआईआर / पुलिस शिकायत", "ਜ਼ੀਰੋ ਐਫ਼ਆਈਆਰ / ਪੁਲਿਸ ਸ਼ਿਕਾਇਤ"), "Sec 173 BNSS"],
+            ["fir", tr("Zero-FIR / Police Complaint", "ज़ीरो एफआईआर / पुलिस शिकायत", "ਜ਼ੀਰੋ ਐਫ਼ਆਈਆਰ / ਪੁਲਿਸ ਸ਼ਿਕਾਇਤ"), "Sec 173(1) BNSS"],
+            ["sp_complaint", tr("SP Complaint (FIR Refusal)", "एसपी शिकायत (FIR मना होने पर)", "ਐਸਪੀ ਸ਼ਿਕਾਇਤ (FIR ਇਨਕਾਰ)"), "Sec 173(4) BNSS"],
             ["cheque_notice", tr("Cheque Dishonour Notice", "चेक अनादर नोटिस", "ਚੈੱਕ ਬਾਊਂਸ ਨੋਟਿਸ"), "Sec 138 NI Act"],
+            ["cheque_reply", tr("Sec 138 Reply Notice", "धारा 138 नोटिस का जवाब", "ਧਾਰਾ 138 ਨੋਟਿਸ ਦਾ ਜਵਾਬ"), "Defence Reply"],
             ["consumer_notice", tr("Consumer Deficiency Notice", "उपभोक्ता शिकायत नोटिस", "ਖਪਤਕਾਰ ਨੋਟਿਸ"), "Consumer Act 2019"],
             ["tenant_notice", tr("Security Deposit Refund", "जमानत राशि वापसी नोटिस", "ਸੁਰੱਖਿਆ ਡਿਪਾਜ਼ਿਟ ਵਾਪਸੀ"), "Tenancy Rights"],
+            ["rti_application", tr("RTI Application", "आरटीआई आवेदन", "ਆਰਟੀਆਈ ਅਰਜ਼ੀ"), "Sec 6(1) RTI Act"],
+            ["bank_fraud", tr("UPI / Bank Fraud Dispute", "यूपीआई / बैंक फ्रॉड विवाद", "UPI / ਬੈਂਕ ਫਰਾਡ ਵਿਵਾਦ"), "RBI Norms"],
           ].map(([id, title, tag]) => (
             <button
               key={id}
@@ -344,28 +373,57 @@ export default function FirDraftStudio() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-semibold text-muted block mb-1">
-                {docType === "fir"
-                  ? tr("Concerned Police Station / Location", "संबंधित थाना / स्थान", "ਸੰਬੰਧਿਤ ਪੁਲਿਸ ਥਾਣਾ / ਸਥਾਨ")
+                {docType === "fir" || docType === "sp_complaint"
+                  ? tr("Concerned Police Station / District", "संबंधित थाना / ज़िला", "ਸੰਬੰਧਿਤ ਪੁਲਿਸ ਥਾਣਾ / ਜ਼ਿਲ੍ਹਾ")
+                  : docType === "rti_application"
+                  ? tr("Public Authority / Dept (PIO)", "सरकारी विभाग / पीआईओ", "ਸਰਕਾਰੀ ਵਿਭਾਗ / PIO")
+                  : docType === "bank_fraud"
+                  ? tr("Bank Name & Branch / Nodal Officer", "बैंक का नाम व शाखा", "ਬੈਂਕ ਦਾ ਨਾਮ ਅਤੇ ਸ਼ਾਖਾ")
                   : tr("Opposite Party Name (Company / Person)", "विपक्षी पक्षकार का नाम", "ਦੂਜੀ ਧਿਰ ਦਾ ਨਾਮ")}
               </label>
               <input
                 type="text"
                 className="input w-full text-sm"
-                value={docType === "fir" ? formData.police_station || "" : formData.opposite_party || ""}
+                value={
+                  docType === "fir" || docType === "sp_complaint"
+                    ? formData.police_station || ""
+                    : docType === "bank_fraud"
+                    ? formData.bank_name || ""
+                    : formData.opposite_party || ""
+                }
                 onChange={(e) =>
-                  handleField(docType === "fir" ? "police_station" : "opposite_party", e.target.value)
+                  handleField(
+                    docType === "fir" || docType === "sp_complaint"
+                      ? "police_station"
+                      : docType === "bank_fraud"
+                      ? "bank_name"
+                      : "opposite_party",
+                    e.target.value
+                  )
                 }
                 placeholder={
-                  docType === "fir"
+                  docType === "fir" || docType === "sp_complaint"
                     ? tr(
-                        "e.g. Sector 17 Central Police Station, Chandigarh (Jurisdictional station)",
-                        "उदा. थाना सेक्टर 17, चंडीगढ़ (संबंधित पुलिस थाना)",
-                        "ਉਦਾ. ਥਾਣਾ ਸੈਕਟਰ 17, ਚੰਡੀਗੜ੍ਹ (ਸੰਬੰਧਿਤ ਪੁਲਿਸ ਥਾਣਾ)"
+                        "e.g. Sector 17 Central Police Station, Chandigarh",
+                        "उदा. थाना सेक्टर 17, चंडीगढ़",
+                        "ਉਦਾ. ਥਾਣਾ ਸੈਕਟਰ 17, ਚੰਡੀਗੜ੍ਹ"
+                      )
+                    : docType === "rti_application"
+                    ? tr(
+                        "e.g. Municipal Corporation / District Collector Office",
+                        "उदा. नगर निगम / ज़िला कलेक्टर कार्यालय",
+                        "ਉਦਾ. ਨਗਰ ਨਿਗਮ / ਜ਼ਿਲ੍ਹਾ ਕਲੈਕਟਰ ਦਫ਼ਤਰ"
+                      )
+                    : docType === "bank_fraud"
+                    ? tr(
+                        "e.g. State Bank of India, Main Branch, Ludhiana",
+                        "उदा. भारतीय स्टेट बैंक, मुख्य शाखा, लुधियाना",
+                        "ਉਦਾ. ਸਟੇਟ ਬੈਂਕ ਆਫ਼ ਇੰਡੀਆ, ਮੁੱਖ ਸ਼ਾਖਾ, ਲੁਧਿਆਣਾ"
                       )
                     : tr(
-                        "e.g. M/s ABC Retail Pvt. Ltd. / Landlord Name (Full legal name)",
-                        "उदा. मेसर्स एबीसी रिटेल प्राइवेट लिमिटेड / मकान मालिक का नाम",
-                        "ਉਦਾ. ਮੈਸਰਜ਼ ਏਬੀਸੀ ਰਿਟੇਲ ਲਿਮਿਟੇਡ / ਮਕਾਨ ਮਾਲਕ ਦਾ ਨਾਮ"
+                        "e.g. M/s ABC Retail Pvt. Ltd. / Landlord Name",
+                        "उदा. मेसर्स एबीसी रिटेल / मकान मालिक का नाम",
+                        "ਉਦਾ. ਮੈਸਰਜ਼ ਏਬੀਸੀ ਰਿਟੇਲ / ਮਕਾਨ ਮਾਲਕ ਦਾ ਨਾਮ"
                       )
                 }
               />
@@ -388,7 +446,7 @@ export default function FirDraftStudio() {
             </div>
           </div>
 
-          {docType === "cheque_notice" && (
+          {(docType === "cheque_notice" || docType === "cheque_reply") && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-xs font-semibold text-muted block mb-1">Cheque Number *</label>
@@ -418,6 +476,35 @@ export default function FirDraftStudio() {
                   value={formData.amount || ""}
                   onChange={(e) => handleField("amount", e.target.value)}
                   placeholder="e.g. 2,50,000 (Exact cheque amount in Rs.)"
+                />
+              </div>
+            </div>
+          )}
+
+          {(docType === "bank_fraud" || docType === "consumer_notice" || docType === "tenant_notice") && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-muted block mb-1">
+                  {tr("Disputed Amount (Rs.)", "विवादित राशि (₹)", "ਵਿਵਾਦਿਤ ਰਕਮ (₹)")}
+                </label>
+                <input
+                  type="text"
+                  className="input w-full text-sm"
+                  value={formData.amount || ""}
+                  onChange={(e) => handleField("amount", e.target.value)}
+                  placeholder={tr("e.g. 25,000", "उदा. 25,000", "ਉਦਾ. 25,000")}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-muted block mb-1">
+                  {tr("City / Branch / Premises Location", "शहर / शाखा / संपत्ति स्थान", "ਸ਼ਹਿਰ / ਸ਼ਾਖਾ / ਸਥਾਨ")}
+                </label>
+                <input
+                  type="text"
+                  className="input w-full text-sm"
+                  value={formData.location || ""}
+                  onChange={(e) => handleField("location", e.target.value)}
+                  placeholder={tr("e.g. Model Town, Jalandhar", "उदा. मॉडल टाउन, जालंधर", "ਉਦਾ. ਮਾਡਲ ਟਾਊਨ, ਜਲੰਧਰ")}
                 />
               </div>
             </div>
@@ -479,7 +566,15 @@ export default function FirDraftStudio() {
                 {tr("Statutory Legal Draft Ready", "वैधानिक कानूनी प्रारूप तैयार है", "ਕਾਨੂੰਨੀ ਡਰਾਫਟ ਤਿਆਰ ਹੈ")}
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSaveDraft}
+                className="btn btn-sm btn-ghost border border-line flex items-center gap-1.5 text-xs font-bold text-ink hover:bg-surface-2"
+              >
+                {savedOk ? <Check size={14} className="text-emerald-500" /> : <Bookmark size={14} />}
+                <span>{savedOk ? tr("Saved!", "सहेजा गया!", "ਸੰਭਾਲਿਆ!") : tr("Save to Dashboard", "डैशबोर्ड में सहेजें", "ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਸੰਭਾਲੋ")}</span>
+              </button>
               <button
                 type="button"
                 onClick={handleCopy}
