@@ -93,9 +93,11 @@ export default function InstallPwaBanner() {
           aria-label="Install App"
           className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-[400px] z-50 p-4 rounded-2xl bg-surface border-2 border-amber-500 shadow-2xl flex items-start gap-3 backdrop-blur-md"
         >
-          <div className="p-2.5 rounded-xl bg-amber-500/20 text-accent shrink-0 mt-0.5 border border-amber-500/40">
-            <Smartphone size={22} />
-          </div>
+          <img
+            src="/icon-192.png"
+            alt="NyayaSahayak"
+            className="h-11 w-11 rounded-full shrink-0 mt-0.5 shadow-sm ring-2 ring-amber-400/50"
+          />
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
