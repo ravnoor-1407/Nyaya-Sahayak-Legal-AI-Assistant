@@ -88,9 +88,11 @@ export default function Auth() {
 
   // Initialize official Google Identity Services SDK when Client ID is configured
   useEffect(() => {
-    if (!googleClientId) return;
+    if (!googleClientId || (ready && user)) return;
+    let cancelled = false;
     let attempts = 0;
     const initGis = () => {
+      if (cancelled) return;
       if (typeof window !== "undefined" && window.google?.accounts?.id) {
         try {
           window.google.accounts.id.initialize({
@@ -107,7 +109,7 @@ export default function Auth() {
                 const res = await apiGoogleAuth(resp.credential, email, profileName);
                 handleFinishLogin(res.token, { ...res.user, picture: pic || res.user?.picture });
               } catch (ex) {
-                setErr(ex.code || "error");
+                setErr(ex.code || "invalid_google_token");
               } finally {
                 setBusy(false);
               }
@@ -116,49 +118,65 @@ export default function Auth() {
             cancel_on_tap_outside: true,
           });
           setGisLoaded(true);
-
-          const container = document.getElementById("google-official-btn");
-          if (container) {
-            container.innerHTML = "";
-            window.google.accounts.id.renderButton(container, {
-              theme: "outline",
-              size: "large",
-              width: 340,
-              text: "continue_with",
-              shape: "pill",
-              logo_alignment: "center",
-            });
-            setTimeout(() => {
-              if (container.querySelector("iframe") || container.children.length > 0) {
-                setOfficialRendered(true);
-              }
-            }, 600);
-          }
         } catch (e) {
           console.warn("[Google GIS] Init error:", e);
         }
-      } else if (attempts < 15) {
+      } else if (attempts < 20) {
         attempts++;
         setTimeout(initGis, 300);
       }
     };
     initGis();
-  }, [googleClientId, ready]);
+    return () => {
+      cancelled = true;
+    };
+  }, [googleClientId, ready, user]);
+
+  // Render Google's official Sign-In button ONLY AFTER the container div is mounted in the DOM
+  useEffect(() => {
+    if (!googleClientId || !gisLoaded || (ready && user)) return;
+    const container = document.getElementById("google-official-btn");
+    if (!container || !window.google?.accounts?.id) return;
+    try {
+      container.innerHTML = "";
+      window.google.accounts.id.renderButton(container, {
+        theme: "outline",
+        size: "large",
+        width: Math.min(340, Math.max(240, (container.parentElement?.clientWidth || 340))),
+        text: "continue_with",
+        shape: "pill",
+        logo_alignment: "center",
+      });
+      const timer = setTimeout(() => {
+        if (container.querySelector("iframe") || container.children.length > 0) {
+          setOfficialRendered(true);
+        }
+      }, 400);
+      return () => clearTimeout(timer);
+    } catch (e) {
+      console.warn("[Google GIS] Render button error:", e);
+    }
+  }, [googleClientId, gisLoaded, ready, user]);
 
   const messages = {
     bad_name: tr("Enter your name (2 to 60 characters).", "अपना नाम लिखिए (2 से 60 अक्षर)।", "ਆਪਣਾ ਨਾਮ ਲਿਖੋ (2 ਤੋਂ 60 ਅੱਖਰ)।"),
     invalid_email: tr("Enter a valid email address.", "मान्य ईमेल पता लिखिए।", "ਵੈਧ ਈਮੇਲ ਪਤਾ ਲਿਖੋ।"),
     invalid_code: tr("Invalid verification code. Please check and try again.", "अमान्य सत्यापन कोड। कृपया जाँचें और पुनः प्रयास करें।", "ਗਲਤ ਪੁਸ਼ਟੀਕਰਨ ਕੋਡ। ਕਿਰਪਾ ਕਰਕੇ ਜਾਂਚ ਕਰੋ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"),
     otp_expired: tr("Verification code has expired. Please request a new code.", "सत्यापन कोड समाप्त हो गया है। कृपया नया कोड प्राप्त करें।", "ਪੁਸ਼ਟੀਕਰਨ ਕੋਡ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਨਵਾਂ ਕੋਡ ਮੰਗੋ।"),
+    otp_expired_or_not_found: tr("Verification code expired or not found. Please request a new code.", "सत्यापन कोड समाप्त हो गया या नहीं मिला। कृपया नया कोड मँगवाएँ।", "ਕੋਡ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ ਜਾਂ ਨਹੀਂ ਮਿਲਿਆ। ਨਵਾਂ ਕੋਡ ਮੰਗੋ।"),
     too_many: tr("Too many attempts. Wait a few minutes and try again.", "बहुत ज़्यादा कोशिशें। कुछ मिनट रुककर फिर कोशिश कीजिए।", "ਬਹੁਤ ਜ਼ਿਆਦਾ ਕੋਸ਼ਿਸ਼ਾਂ। ਕੁਝ ਮਿੰਟ ਰੁਕ ਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"),
+    too_many_attempts: tr("Too many wrong codes entered. Please request a new verification code.", "कई बार गलत कोड डाला गया। कृपया नया कोड मँगवाएँ।", "ਬਹੁਤ ਵਾਰ ਗਲਤ ਕੋਡ ਪਾਇਆ ਗਿਆ। ਨਵਾਂ ਕੋਡ ਮੰਗੋ।"),
     email_delivery_failed: tr("Could not deliver verification email. Please check your email address or server settings.", "सत्यापन ईमेल नहीं भेजा जा सका। कृपया अपना ईमेल पता या सर्वर सेटिंग्स जाँचें।", "ਪੁਸ਼ਟੀਕਰਨ ਈਮੇਲ ਨਹੀਂ ਭੇਜੀ ਜਾ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ ਆਪਣਾ ਈਮੇਲ ਪਤਾ ਜਾਂ ਸਰਵਰ ਸੈਟਿੰਗਾਂ ਜਾਂਚੋ।"),
     email_exists: tr("An account with this email already exists. Please sign in instead.", "इस ईमेल से पहले से खाता मौजूद है। कृपया साइन इन करें।", "ਇਸ ਈਮੇਲ ਨਾਲ ਪਹਿਲਾਂ ਹੀ ਖਾਤਾ ਮੌਜੂਦ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਸਾਈਨ ਇਨ ਕਰੋ।"),
     weak_password: tr("Use at least 8 characters with letters and numbers.", "कम से कम 8 अक्षरों व अंकों वाला पासवर्ड चुनें।", "ਘੱਟੋ-ਘੱਟ 8 ਅੱਖਰਾਂ ਤੇ ਅੰਕਾਂ ਵਾਲਾ ਪਾਸਵਰਡ ਵਰਤੋ।"),
     invalid_credentials: tr("Incorrect email or password.", "गलत ईमेल या पासवर्ड।", "ਗਲਤ ਈਮੇਲ ਜਾਂ ਪਾਸਵਰਡ।"),
     google_token_required: tr("Verified Google sign-in token is required. Use the Google sign-in button or Email OTP.", "सत्यापित Google टोकन आवश्यक है। Google बटन या ईमेल OTP उपयोग करें।", "ਪ੍ਰਮਾਣਿਤ Google ਟੋਕਨ ਲੋੜੀਂਦਾ ਹੈ। Google ਬਟਨ ਜਾਂ ਈਮੇਲ OTP ਵਰਤੋ।"),
-    google_not_configured: tr("Google Sign-In is not configured on this deployment. Please sign in with Email OTP below.", "इस सर्वर पर Google साइन इन कॉन्फ़िगर नहीं है। कृपया नीचे ईमेल OTP से साइन इन करें।", "ਇਸ ਸਰਵਰ 'ਤੇ Google ਸਾਈਨ ਇਨ ਸੈੱਟ ਨਹੀਂ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਹੇਠਾਂ ਈਮੇਲ OTP ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ।"),
-    google_popup_blocked: tr("Google popup was blocked by your browser. Please allow popups or use Email OTP.", "ब्राउज़र ने Google पॉपअप रोक दिया। कृपया ईमेल OTP का उपयोग करें।", "ਬ੍ਰਾਊਜ਼ਰ ਨੇ Google ਪੌਪਅੱਪ ਰੋਕ ਦਿੱਤਾ। ਕਿਰਪਾ ਕਰਕੇ ਈਮੇਲ OTP ਵਰਤੋ।"),
+    google_not_configured: tr("Google Sign-In is not configured or was blocked (e.g. Brave Shields / Ad Blocker). Allow Google scripts or use Email OTP below.", "Google साइन इन लोड नहीं हुआ या ब्लॉक है (जैसे Brave Shields / Ad Blocker)। नीचे ईमेल OTP उपयोग करें।", "Google ਸਾਈਨ ਇਨ ਬਲਾਕ ਹੈ (ਜਿਵੇਂ Brave Shields)। ਹੇਠਾਂ ਈਮੇਲ OTP ਵਰਤੋ।"),
+    google_popup_blocked: tr("Google popup was blocked by your browser (or Brave Shields). Allow popups for this site or sign in with Email OTP below.", "ब्राउज़र ने Google पॉपअप रोक दिया। कृपया नीचे ईमेल OTP का उपयोग करें।", "ਬ੍ਰਾਊਜ਼ਰ ਨੇ Google ਪੌਪਅੱਪ ਰੋਕ ਦਿੱਤਾ। ਹੇਠਾਂ ਈਮੇਲ OTP ਵਰਤੋ।"),
     invalid_google_token: tr("Google sign-in could not be verified. Please try again or use Email OTP.", "Google साइन इन सत्यापित नहीं हो सका। कृपया ईमेल OTP का उपयोग करें।", "Google ਸਾਈਨ ਇਨ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ ਈਮੇਲ OTP ਵਰਤੋ।"),
+    invalid_google_audience: tr("Google Client ID mismatch between frontend and backend configuration. Please sign in with Email OTP below.", "Google क्लाइंट आईडी कॉन्फ़िगरेशन मेल नहीं खाता। कृपया नीचे ईमेल OTP उपयोग करें।", "Google ਕਲਾਇੰਟ ਆਈਡੀ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ। ਹੇਠਾਂ ਈਮੇਲ OTP ਵਰਤੋ।"),
+    email_not_verified: tr("Your Google email address is not verified by Google.", "आपका Google ईमेल सत्यापित नहीं है।", "ਤੁਹਾਡਾ Google ਈਮੇਲ ਪ੍ਰਮਾਣਿਤ ਨਹੀਂ ਹੈ।"),
+    invalid_google_issuer: tr("Unrecognized Google sign-in issuer. Please use Email OTP below.", "Google साइन इन स्रोत अमान्य है। कृपया ईमेल OTP उपयोग करें।", "Google ਸਾਈਨ ਇਨ ਸਰੋਤ ਅਵੈਧ ਹੈ। ਈਮੇਲ OTP ਵਰਤੋ।"),
     error: tr("Could not reach the server. Please try again.", "सर्वर तक नहीं पहुँच पाए। कृपया दोबारा कोशिश कीजिए।", "ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"),
   };
 
@@ -206,6 +224,15 @@ export default function Auth() {
               setErr(ex.code || "invalid_google_token");
             } finally {
               setBusy(false);
+            }
+          },
+          error_callback: (errResp) => {
+            if (errResp?.type === "popup_failed_to_open") {
+              setErr("google_popup_blocked");
+            } else if (errResp?.type === "popup_closed") {
+              setErr("");
+            } else {
+              setErr("invalid_google_token");
             }
           },
         });
@@ -362,7 +389,7 @@ export default function Auth() {
             {tr(
               "Your information is protected under Articles 21 & 39A compliance. We never share your email or verification codes with third parties.",
               "आपकी जानकारी अनुच्छेद 21 और 39A के अंतर्गत सुरक्षित है। हम कभी भी आपका ईमेल या सत्यापन कोड साझा नहीं करते।",
-              "ਤੁਹਾਡੀ ਜਾਣਕਾਰੀ ਅਨੁਛੇਦ 21 ਅਤੇ 39A ਅਧੀਨ ਸੁਰੱਖਿਅਤ है। ਅਸੀਂ ਕਦੇ ਵੀ ਤੁਹਾਡਾ ਈਮੇਲ ਜਾਂ ਪੁਸ਼ਟੀਕਰਨ ਕੋਡ ਸਾਂਝਾ ਨਹੀਂ ਕਰਦੇ।"
+              "ਤੁਹਾਡੀ ਜਾਣਕਾਰੀ ਅਨੁਛੇਦ 21 ਅਤੇ 39A ਅਧੀਨ ਸੁਰੱਖਿਅਤ ਹੈ। ਅਸੀਂ ਕਦੇ ਵੀ ਤੁਹਾਡਾ ਈਮੇਲ ਜਾਂ ਪੁਸ਼ਟੀਕਰਨ ਕੋਡ ਸਾਂਝਾ ਨਹੀਂ ਕਰਦੇ।"
             )}
           </span>
         </div>
@@ -370,34 +397,6 @@ export default function Auth() {
 
       {/* Right Column: Interactive Sign In / Sign Up Forms */}
       <section className="card card-accent card-raised p-6 sm:p-8">
-        {location.state?.from === "/assistant" && (
-          <div className="mb-5 flex items-start gap-3 rounded-2xl border-2 border-amber-500 bg-amber-500/15 p-4 text-xs shadow-xs">
-            <div className="p-2 rounded-xl bg-amber-500 text-slate-950 shrink-0">
-              <Lock size={16} />
-            </div>
-            <div>
-              <div className="font-black text-sm text-slate-950 dark:text-amber-100 tracking-tight">
-                {tr(
-                  "Sign in required to consult AI Assistant",
-                  "एआई सहायक से पूछने के लिए साइन इन आवश्यक है",
-                  "ਏਆਈ ਸਹਾਇਕ ਨੂੰ ਪੁੱਛਣ ਲਈ ਸਾਈਨ ਇਨ ਲਾਜ਼ਮੀ ਹੈ"
-                )}
-              </div>
-              <div className="mt-1 text-xs font-semibold text-slate-800 dark:text-amber-200 leading-relaxed">
-                {tr(
-                  "Please sign in with Google or Email code to continue to the AI Legal Assistant.",
-                  "एआई कानूनी सहायक का उपयोग करने के लिए कृपया Google या ईमेल कोड से साइन इन करें।",
-                  "ਏਆਈ ਕਾਨੂੰਨੀ ਸਹਾਇਕ ਵਰਤਣ ਲਈ ਕਿਰਪਾ ਕਰਕੇ Google ਜਾਂ ਈਮੇਲ ਕੋਡ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ।"
-                )}
-              </div>
-              {location.state?.q && (
-                <div className="mt-2.5 rounded-xl bg-surface px-3 py-2 font-bold text-ink italic border border-line text-xs shadow-xs">
-                  "{location.state.q}"
-                </div>
-              )}
-            </div>
-          </div>
-        )}
         {/* Google Sign-In: Official GIS button or fallback branded button (never leaves blank space) */}
         {googleClientId && gisLoaded && (
           <div className={`flex justify-center min-h-[44px] ${officialRendered ? "block" : "hidden"}`}>
@@ -542,7 +541,7 @@ export default function Auth() {
             className="mt-4 flex items-start gap-2 rounded-xl border px-3 py-2 text-sm text-red-600 border-red-500/40 bg-red-500/10"
           >
             <AlertTriangle size={15} className="mt-0.5 shrink-0" />
-            <span>{messages[err] || messages.error}</span>
+            <span>{messages[err] || err || messages.error}</span>
           </p>
         )}
         {success && (

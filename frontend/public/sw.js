@@ -52,6 +52,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Always use network-first for HTML navigations so users never load stale cached builds
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(request).then((c) => c || caches.match("/offline.html") || caches.match("/index.html")))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       if (cachedResponse) {
@@ -74,12 +90,7 @@ self.addEventListener("fetch", (event) => {
           }
           return networkResponse;
         })
-        .catch(() => {
-          // If a page navigation fails (user is offline), show offline.html or index.html
-          if (request.mode === "navigate") {
-            return caches.match("/offline.html") || caches.match("/index.html");
-          }
-        });
+        .catch(() => undefined);
     })
   );
 });
