@@ -72,10 +72,9 @@ export default function Auth() {
   const [localCode, setLocalCode] = useState("");
 
 
-  // Google OAuth state (verified server-side only)
+  // Google OAuth state (verified server-side only via OAuth 2.0 popup)
   const googleClientId = (import.meta.env && import.meta.env.VITE_GOOGLE_CLIENT_ID) || "";
   const [gisLoaded, setGisLoaded] = useState(false);
-  const [officialRendered, setOfficialRendered] = useState(false);
 
   // Timer countdown for OTP resend
   useEffect(() => {
@@ -86,77 +85,26 @@ export default function Auth() {
     return () => clearTimeout(t);
   }, [emailTimer]);
 
-  // Initialize official Google Identity Services SDK when Client ID is configured
+  // Detect Google Identity Services SDK load status for the OAuth 2.0 popup flow
+  // (Avoids Google's cross-origin renderButton iframe, which silently fails in Brave/strict COOP browsers.)
   useEffect(() => {
     if (!googleClientId || (ready && user)) return;
     let cancelled = false;
     let attempts = 0;
-    const initGis = () => {
+    const checkGis = () => {
       if (cancelled) return;
-      if (typeof window !== "undefined" && window.google?.accounts?.id) {
-        try {
-          window.google.accounts.id.initialize({
-            client_id: googleClientId,
-            callback: async (resp) => {
-              if (!resp?.credential) return;
-              setBusy(true);
-              clearMessages();
-              try {
-                const payload = parseJwt(resp.credential);
-                const email = payload?.email || "";
-                const profileName = payload?.name || name.trim() || "";
-                const pic = payload?.picture || null;
-                const res = await apiGoogleAuth(resp.credential, email, profileName);
-                handleFinishLogin(res.token, { ...res.user, picture: pic || res.user?.picture });
-              } catch (ex) {
-                setErr(ex.code || "invalid_google_token");
-              } finally {
-                setBusy(false);
-              }
-            },
-            auto_select: false,
-            cancel_on_tap_outside: true,
-          });
-          setGisLoaded(true);
-        } catch (e) {
-          console.warn("[Google GIS] Init error:", e);
-        }
-      } else if (attempts < 20) {
+      if (typeof window !== "undefined" && window.google?.accounts?.oauth2) {
+        setGisLoaded(true);
+      } else if (attempts < 25) {
         attempts++;
-        setTimeout(initGis, 300);
+        setTimeout(checkGis, 250);
       }
     };
-    initGis();
+    checkGis();
     return () => {
       cancelled = true;
     };
   }, [googleClientId, ready, user]);
-
-  // Render Google's official Sign-In button ONLY AFTER the container div is mounted in the DOM
-  useEffect(() => {
-    if (!googleClientId || !gisLoaded || (ready && user)) return;
-    const container = document.getElementById("google-official-btn");
-    if (!container || !window.google?.accounts?.id) return;
-    try {
-      container.innerHTML = "";
-      window.google.accounts.id.renderButton(container, {
-        theme: "outline",
-        size: "large",
-        width: Math.min(340, Math.max(240, (container.parentElement?.clientWidth || 340))),
-        text: "continue_with",
-        shape: "pill",
-        logo_alignment: "center",
-      });
-      const timer = setTimeout(() => {
-        if (container.querySelector("iframe") || container.children.length > 0) {
-          setOfficialRendered(true);
-        }
-      }, 400);
-      return () => clearTimeout(timer);
-    } catch (e) {
-      console.warn("[Google GIS] Render button error:", e);
-    }
-  }, [googleClientId, gisLoaded, ready, user]);
 
   const messages = {
     bad_name: tr("Enter your name (2 to 60 characters).", "अपना नाम लिखिए (2 से 60 अक्षर)।", "ਆਪਣਾ ਨਾਮ ਲਿਖੋ (2 ਤੋਂ 60 ਅੱਖਰ)।"),
@@ -397,23 +345,20 @@ export default function Auth() {
 
       {/* Right Column: Interactive Sign In / Sign Up Forms */}
       <section className="card card-accent card-raised p-6 sm:p-8">
-        {/* Google Sign-In: Official GIS button or fallback branded button (never leaves blank space) */}
-        {googleClientId && gisLoaded && (
-          <div className={`flex justify-center min-h-[44px] ${officialRendered ? "block" : "hidden"}`}>
-            <div id="google-official-btn"></div>
-          </div>
-        )}
-        {(!googleClientId || !gisLoaded || !officialRendered) && (
-          <button
-            type="button"
-            onClick={handleGoogleContinue}
-            disabled={busy}
-            className="btn w-full flex items-center justify-center gap-3 rounded-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-slate-900 py-2.5 text-sm font-bold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-slate-800 shadow-sm transition-all"
-          >
-            <GoogleIcon />
-            <span>{tr("Continue with Google", "Google से आगे बढ़ें", "Google ਨਾਲ ਜਾਰੀ ਰੱਖੋ")}</span>
-          </button>
-        )}
+        {/* Reliable Google OAuth 2.0 Account Chooser Popup Button (works in Brave, Chrome, Mobile) */}
+        <button
+          type="button"
+          onClick={handleGoogleContinue}
+          disabled={busy}
+          className="btn w-full flex items-center justify-center gap-3 rounded-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-slate-900 py-2.5 text-sm font-bold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-slate-800 shadow-sm transition-all"
+        >
+          <GoogleIcon />
+          <span>
+            {busy
+              ? tr("Signing in with Google…", "Google से साइन इन हो रहा है…", "Google ਨਾਲ ਸਾਈਨ ਇਨ ਹੋ ਰਿਹਾ ਹੈ…")
+              : tr("Continue with Google", "Google से आगे बढ़ें", "Google ਨਾਲ ਜਾਰੀ ਰੱਖੋ")}
+          </span>
+        </button>
 
         {/* Divider */}
         <div className="flex items-center gap-3 my-5">
