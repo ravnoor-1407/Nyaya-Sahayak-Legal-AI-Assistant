@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ShieldCheck, LayoutDashboard, LogOut,
@@ -72,9 +72,12 @@ export default function Auth() {
   const [localCode, setLocalCode] = useState("");
 
 
-  // Google OAuth state (verified server-side only via OAuth 2.0 popup)
+  // Google OAuth state (verified server-side only via OAuth 2.0 popup / redirect)
   const googleClientId = (import.meta.env && import.meta.env.VITE_GOOGLE_CLIENT_ID) || "";
   const [gisLoaded, setGisLoaded] = useState(false);
+  const [googleHint, setGoogleHint] = useState("");
+  const tokenClientRef = useRef(null);
+  const popupTimerRef = useRef(null);
 
   // Timer countdown for OTP resend
   useEffect(() => {
@@ -85,8 +88,42 @@ export default function Auth() {
     return () => clearTimeout(t);
   }, [emailTimer]);
 
-  // Detect Google Identity Services SDK load status for the OAuth 2.0 popup flow
-  // (Avoids Google's cross-origin renderButton iframe, which silently fails in Brave/strict COOP browsers.)
+  // Verify an OAuth 2.0 access_token on the backend and finish sign-in
+  const completeGoogleAccessToken = async (accessToken) => {
+    if (popupTimerRef.current) {
+      clearTimeout(popupTimerRef.current);
+      popupTimerRef.current = null;
+    }
+    setGoogleHint("");
+    setBusy(true);
+    clearMessages();
+    try {
+      const res = await apiGoogleAuth(null, "", "", accessToken);
+      handleFinishLogin(res.token, res.user);
+    } catch (ex) {
+      setErr(ex.code || "invalid_google_token");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Handle full-page Google OAuth redirect return (#access_token=...) if used
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.location.hash) return;
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const accessToken = hash.get("access_token");
+    const oauthErr = hash.get("error");
+    if (!accessToken && !oauthErr) return;
+    // Strip sensitive token fragment from URL immediately
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (accessToken) {
+      completeGoogleAccessToken(accessToken);
+    } else if (oauthErr) {
+      setErr(`Google OAuth error: ${oauthErr}`);
+    }
+  }, []);
+
+  // Pre-initialize Google OAuth 2.0 tokenClient on page load (required so click handlers don't trip popup blockers)
   useEffect(() => {
     if (!googleClientId || (ready && user)) return;
     let cancelled = false;
@@ -94,7 +131,53 @@ export default function Auth() {
     const checkGis = () => {
       if (cancelled) return;
       if (typeof window !== "undefined" && window.google?.accounts?.oauth2) {
-        setGisLoaded(true);
+        try {
+          tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
+            client_id: googleClientId,
+            scope: "email profile openid",
+            callback: (tokenResponse) => {
+              if (popupTimerRef.current) {
+                clearTimeout(popupTimerRef.current);
+                popupTimerRef.current = null;
+              }
+              if (tokenResponse?.error) {
+                setGoogleHint("");
+                setErr(`Google OAuth error: ${tokenResponse.error}`);
+                return;
+              }
+              if (!tokenResponse?.access_token) {
+                setGoogleHint("");
+                setErr("invalid_google_token");
+                return;
+              }
+              completeGoogleAccessToken(tokenResponse.access_token);
+            },
+            error_callback: (errResp) => {
+              if (popupTimerRef.current) {
+                clearTimeout(popupTimerRef.current);
+                popupTimerRef.current = null;
+              }
+              setGoogleHint("");
+              if (errResp?.type === "popup_failed_to_open") {
+                setErr("google_popup_blocked");
+              } else if (errResp?.type === "popup_closed") {
+                setErr(
+                  tr(
+                    "Google popup closed before finishing sign-in. If you didn't close it, your browser/Brave Shields may be blocking popups — use Email OTP below or allow popups.",
+                    "Google पॉपअप पूरा होने से पहले बंद हो गया। यदि आपने इसे बंद नहीं किया, तो ब्राउज़र/Brave Shields पॉपअप रोक रहे हैं — नीचे ईमेल OTP का उपयोग करें।",
+                    "Google ਪੌਪਅੱਪ ਪੂਰਾ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਬੰਦ ਹੋ ਗਿਆ। ਹੇਠਾਂ ਈਮੇਲ OTP ਵਰਤੋ।"
+                  )
+                );
+              } else {
+                setErr(`Google OAuth error: ${errResp?.type || errResp?.message || "unknown"}`);
+              }
+            },
+          });
+          setGisLoaded(true);
+        } catch (e) {
+          console.warn("[Google OAuth] Init error:", e);
+          setErr(`Google OAuth init error: ${e?.message || "failed"}`);
+        }
       } else if (attempts < 25) {
         attempts++;
         setTimeout(checkGis, 250);
@@ -103,6 +186,7 @@ export default function Auth() {
     checkGis();
     return () => {
       cancelled = true;
+      if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
     };
   }, [googleClientId, ready, user]);
 
@@ -143,67 +227,73 @@ export default function Auth() {
     }, 450);
   };
 
-  // Google 1-Click Sign-in handler (server-verified OAuth only)
+  // Google 1-Click Sign-in handler (pre-initialized OAuth 2.0 popup, server-verified)
   const handleGoogleContinue = () => {
     clearMessages();
+    setGoogleHint("");
 
     if (!googleClientId) {
       setErr("google_not_configured");
       return;
     }
 
-    // 1. Official Google OAuth 2.0 Popup Flow — send access_token to backend for server-side verification
-    if (window.google?.accounts?.oauth2) {
-      try {
-        const tokenClient = window.google.accounts.oauth2.initTokenClient({
-          client_id: googleClientId,
-          scope: "email profile openid",
-          callback: async (tokenResponse) => {
-            if (tokenResponse?.error || !tokenResponse?.access_token) {
-              setErr("invalid_google_token");
-              return;
-            }
-            setBusy(true);
-            clearMessages();
-            try {
-              const res = await apiGoogleAuth(null, "", "", tokenResponse.access_token);
-              handleFinishLogin(res.token, res.user);
-            } catch (ex) {
-              setErr(ex.code || "invalid_google_token");
-            } finally {
-              setBusy(false);
-            }
-          },
-          error_callback: (errResp) => {
-            if (errResp?.type === "popup_failed_to_open") {
-              setErr("google_popup_blocked");
-            } else if (errResp?.type === "popup_closed") {
-              setErr("");
-            } else {
-              setErr("invalid_google_token");
-            }
-          },
-        });
-        tokenClient.requestAccessToken({ prompt: "select_account" });
-        return;
-      } catch (e) {
-        console.warn("[Google OAuth] Popup init failed, trying GIS prompt:", e);
+    if (!tokenClientRef.current) {
+      if (window.google?.accounts?.oauth2) {
+        // SDK loaded late — report and let user retry
+        setErr(
+          tr(
+            "Google Sign-In just finished loading. Please click 'Continue with Google' once more.",
+            "Google साइन इन अभी लोड हुआ है। कृपया एक बार फिर क्लिक करें।",
+            "Google ਸਾਈਨ ਇਨ ਹੁਣੇ ਲੋਡ ਹੋਇਆ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕਲਿੱਕ ਕਰੋ।"
+          )
+        );
+      } else {
+        setErr("google_not_configured");
       }
+      return;
     }
 
-    // 2. Fallback to GIS One-Tap prompt
-    if (window.google?.accounts?.id) {
-      try {
-        window.google.accounts.id.prompt((notification) => {
-          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-            setErr("google_popup_blocked");
-          }
-        });
-        return;
-      } catch (_) {}
+    try {
+      setGoogleHint(
+        tr(
+          "Opening Google account chooser popup… If no popup appears, allow popups for this site or disable Brave Shields temporarily.",
+          "Google खाता चुनने का पॉपअप खुल रहा है… यदि पॉपअप नहीं खुलता, तो पॉपअप अनुमति दें या नीचे ईमेल OTP उपयोग करें।",
+          "Google ਖਾਤਾ ਚੁਣਨ ਦਾ ਪੌਪਅੱਪ ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ… ਜੇ ਨਾ ਖੁੱਲ੍ਹੇ ਤਾਂ ਹੇਠਾਂ ਈਮੇਲ OTP ਵਰਤੋ।"
+        )
+      );
+      if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
+      popupTimerRef.current = setTimeout(() => {
+        setGoogleHint(
+          tr(
+            "No response from Google popup yet. Check if your browser blocked the popup (top-right address bar), disable Brave Shields, or use Email OTP below.",
+            "Google पॉपअप से कोई प्रतिक्रिया नहीं मिली। पॉपअप ब्लॉकर/Brave Shields जाँचें या नीचे ईमेल OTP उपयोग करें।",
+            "Google ਪੌਪਅੱਪ ਤੋਂ ਕੋਈ ਜਵਾਬ ਨਹੀਂ ਮਿਲਿਆ। ਪੌਪਅੱਪ ਬਲਾਕਰ ਜਾਂਚੋ ਜਾਂ ਈਮੇਲ OTP ਵਰਤੋ।"
+          )
+        );
+      }, 3500);
+      tokenClientRef.current.requestAccessToken({ prompt: "select_account" });
+    } catch (e) {
+      if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
+      setGoogleHint("");
+      setErr(`Google OAuth error: ${e?.message || "popup_failed"}`);
     }
+  };
 
-    setErr("google_not_configured");
+  // Optional full-page Google OAuth redirect (no popup / no iframe; needs /auth in Authorized Redirect URIs)
+  const handleGoogleRedirect = () => {
+    if (!googleClientId) {
+      setErr("google_not_configured");
+      return;
+    }
+    const redirectUri = `${window.location.origin}/auth`;
+    const params = new URLSearchParams({
+      client_id: googleClientId,
+      redirect_uri: redirectUri,
+      response_type: "token",
+      scope: "openid email profile",
+      prompt: "select_account",
+    });
+    window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
   };
 
   // --- Email OTP Handlers ---
@@ -359,6 +449,19 @@ export default function Auth() {
               : tr("Continue with Google", "Google से आगे बढ़ें", "Google ਨਾਲ ਜਾਰੀ ਰੱਖੋ")}
           </span>
         </button>
+
+        {googleHint && (
+          <div className="mt-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-ink space-y-1.5">
+            <p>{googleHint}</p>
+            <button
+              type="button"
+              onClick={handleGoogleRedirect}
+              className="font-bold text-accent underline text-[11px]"
+            >
+              {tr("Or open Google sign-in in full page →", "या पूरे पेज पर Google साइन इन खोलें →", "ਜਾਂ ਪੂਰੇ ਪੰਨੇ 'ਤੇ Google ਸਾਈਨ ਇਨ ਖੋਲ੍ਹੋ →")}
+            </button>
+          </div>
+        )}
 
         {/* Divider */}
         <div className="flex items-center gap-3 my-5">
