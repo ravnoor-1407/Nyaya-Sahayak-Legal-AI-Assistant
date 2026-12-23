@@ -62,6 +62,10 @@ export default function App() {
               <Route path="/bail-calculator" element={<CitizenHub defaultTab="bail" />} />
               <Route path="/scanner" element={<CitizenHub defaultTab="scanner" />} />
               <Route path="/flowcharts" element={<CitizenHub defaultTab="flowcharts" />} />
+              <Route path="/converter" element={<CitizenHub defaultTab="converter" />} />
+              <Route path="/deadlines" element={<CitizenHub defaultTab="limitation" />} />
+              <Route path="/cases" element={<CitizenHub defaultTab="cases" />} />
+              <Route path="/rights-card" element={<CitizenHub defaultTab="card" />} />
               <Route path="/acts" element={<Acts />} />
               <Route path="/search" element={<LawSearch />} />
               <Route path="/official" element={<OfficialActs />} />

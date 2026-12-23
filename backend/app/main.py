@@ -165,11 +165,16 @@ _HINGLISH_PA = re.compile(
 
 
 def detect_query_lang(text: str, fallback: str = "en") -> str:
-    """Auto-detect language from script (Devanagari -> hi, Gurmukhi -> pa) or common Hinglish/Punglish markers."""
+    """Auto-detect language from script (Devanagari -> hi/mr, Gurmukhi -> pa, Bengali -> bn) or Hinglish/Punglish markers."""
     hi_count = sum(1 for ch in text if "\u0900" <= ch <= "\u097f")
     pa_count = sum(1 for ch in text if "\u0a00" <= ch <= "\u0a7f")
+    bn_count = sum(1 for ch in text if "\u0980" <= ch <= "\u09ff")
+    if bn_count > 0 and bn_count >= hi_count and bn_count >= pa_count:
+        return "bn"
     if hi_count > 0 or pa_count > 0:
-        return "hi" if hi_count >= pa_count else "pa"
+        if hi_count >= pa_count:
+            return "mr" if fallback == "mr" else "hi"
+        return "pa"
     if fallback == "en":
         hi_hits = len(_HINGLISH_HI.findall(text))
         pa_hits = len(_HINGLISH_PA.findall(text))
@@ -185,7 +190,7 @@ def chat(body: ChatIn, request: Request, authorization: str | None = Header(defa
     _check_rate_limit(request, "chat", max_hits=30, window_s=60)
     user: Any = user_from_header(authorization)
     q = body.question.strip()[:1000]
-    requested_lang = body.lang if body.lang in ("en", "hi", "pa") else "en"
+    requested_lang = body.lang if body.lang in ("en", "hi", "pa", "mr", "bn") else "en"
     lang = detect_query_lang(q, fallback=requested_lang)
     if not q:
         return {"answer": "Please type a question.", "sources": [],

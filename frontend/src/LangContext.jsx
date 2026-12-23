@@ -21,9 +21,11 @@ export function LangProvider({ children }) {
     }
   }, [lang]);
 
-  const tr = (en, hi, pa) => {
+  const tr = (en, hi, pa, mr, bn) => {
     if (lang === "hi") return hi || en;
     if (lang === "pa") return pa || en;
+    if (lang === "mr") return mr || hi || en;
+    if (lang === "bn") return bn || en;
     return en;
   };
   const t = (k) => k; // fallback for any old page that still calls t()

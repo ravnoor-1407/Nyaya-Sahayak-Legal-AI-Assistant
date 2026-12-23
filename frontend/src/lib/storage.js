@@ -96,6 +96,38 @@ export function removeDeadline(id) {
   return next;
 }
 
+// --- Private Case Timeline & Evidence Locker ---
+const CASES_KEY = "ns_cases";
+
+export function getCases() {
+  return readList(CASES_KEY).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+}
+
+export function saveCaseLocal(caseObj) {
+  const id = caseObj.id || "case_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  const entry = {
+    id,
+    title: caseObj.title || "Untitled Legal Matter",
+    category: caseObj.category || "General",
+    oppositeParty: caseObj.oppositeParty || "",
+    refNumber: caseObj.refNumber || "",
+    events: Array.isArray(caseObj.events) ? caseObj.events : [],
+    evidence: Array.isArray(caseObj.evidence) ? caseObj.evidence : [],
+    notes: caseObj.notes || "",
+    createdAt: caseObj.createdAt || Date.now(),
+    updatedAt: Date.now(),
+  };
+  const next = [entry, ...readList(CASES_KEY).filter((c) => c.id !== id)].slice(0, 20);
+  writeList(CASES_KEY, next);
+  return entry;
+}
+
+export function removeCaseLocal(id) {
+  const next = readList(CASES_KEY).filter((c) => c.id !== id);
+  writeList(CASES_KEY, next);
+  return next;
+}
+
 // --- 1-Click .ics Calendar Reminder Download ---
 function pad2(n) {
   return String(n).padStart(2, "0");

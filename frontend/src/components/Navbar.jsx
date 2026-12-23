@@ -3,14 +3,20 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Scale, Sun, Moon, ChevronDown, Menu, X, HeartHandshake, BookOpen,
   Search, Library, FileText, Phone, Mail, ShieldCheck, Sparkles,
-  LogIn, LogOut, LayoutDashboard, GitFork,
+  LogIn, LogOut, LayoutDashboard, GitFork, ArrowLeftRight, Clock, Briefcase, Shield, Globe,
 } from "lucide-react";
 import { useLang } from "../LangContext";
 import { useTheme } from "../ThemeContext";
 import { useAuth } from "../AuthContext";
 import { useBackendStatus } from "../hooks";
 
-const LANGS = [["en", "EN"], ["hi", "हिंदी"], ["pa", "ਪੰਜਾਬੀ"]];
+const LANGS = [
+  ["en", "EN · English"],
+  ["hi", "हिं · हिंदी"],
+  ["pa", "ਪੰ · ਪੰਜਾਬੀ"],
+  ["mr", "म · मराठी"],
+  ["bn", "বা · বাংলা"],
+];
 
 // Inline styles on purpose: nothing in the stylesheet can override them.
 const ICON_BOX = {
@@ -114,6 +120,26 @@ export default function Navbar() {
           to: "/flowcharts", icon: GitFork, tone: "#10b981",
           name: tr("Decision Trees", "निर्णय वृक्ष", "ਫੈਸਲਾ ਰੁੱਖ"),
           note: tr("Procedural rights flowcharts", "प्रक्रियात्मक अधिकार फ्लोचार्ट", "ਪ੍ਰਕਿਰਿਆ ਫਲੋਚਾਰਟ"),
+        },
+        {
+          to: "/converter", icon: ArrowLeftRight, tone: "var(--c-blue)",
+          name: tr("IPC↔BNS Converter", "कानून कन्वर्टर", "ਕਾਨੂੰਨ ਕਨਵਰਟਰ", "IPC↔BNS कन्व्हर्टर", "IPC↔BNS রূপান্তর"),
+          note: tr("Old ↔ New 2023 sections", "578+ धाराएँ ऑफ़लाइन", "578+ ਧਾਰਾਵਾਂ ਆਫ਼ਲਾਈਨ"),
+        },
+        {
+          to: "/deadlines", icon: Clock, tone: "var(--c-gold)",
+          name: tr("Deadline Calculator", "समय-सीमा कैलकुलेटर", "ਸਮਾਂ-ਸੀਮਾ ਕੈਲਕੁਲੇਟਰ", "मुदत कॅल्क्युलेटर", "সময়সীমা ক্যালকুলেটর"),
+          note: tr("Limitation & .ics alerts", "कानूनी अंतिम तिथि", "ਕਾਨੂੰਨੀ ਅੰਤਿਮ ਮਿਤੀ"),
+        },
+        {
+          to: "/cases", icon: Briefcase, tone: "#10b981",
+          name: tr("Case Locker", "केस लॉकर", "ਕੇਸ ਲਾਕਰ", "केस लॉकर", "কেস লকার"),
+          note: tr("Timeline & lawyer brief", "निजी केस टाइमलाइन", "ਨਿੱਜੀ ਕੇਸ ਟਾਈਮਲਾਈਨ"),
+        },
+        {
+          to: "/rights-card", icon: Shield, tone: "var(--c-rose)",
+          name: tr("Rights Pocket Card", "अधिकार कार्ड", "ਅਧਿਕਾਰ ਕਾਰਡ", "हक्क कार्ड", "অধিকার কার্ড"),
+          note: tr("Printable offline wallet card", "प्रिंट व PNG कार्ड", "ਪ੍ਰਿੰਟ ਅਤੇ PNG ਕਾਰਡ"),
         },
         {
           to: "/legal-aid", icon: HeartHandshake, tone: "var(--c-green)",
@@ -261,22 +287,21 @@ export default function Navbar() {
             >
               {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
             </button>
-            <div role="group" aria-label="Language" className="flex rounded-full border p-0.5 shrink-0">
-              {LANGS.map(([code, label]) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLang(code)}
-                  aria-pressed={lang === code}
-                  className={
-                    "rounded-full px-2 sm:px-2.5 py-1 text-xs font-semibold whitespace-nowrap " +
-                    (lang === code ? "chip-active" : "text-muted")
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <label className="relative flex items-center rounded-full border bg-surface px-2 py-1 shrink-0 hover:border-accent transition-colors" title="Language">
+              <Globe size={13} className="text-accent mr-1 shrink-0" />
+              <select
+                aria-label="Language"
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="bg-transparent text-xs font-bold text-ink focus:outline-none cursor-pointer pr-1"
+              >
+                {LANGS.map(([code, label]) => (
+                  <option key={code} value={code} className="bg-surface text-ink">
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
 
             {ready && !user && (
               <Link to="/auth" className="btn btn-primary btn-sm hidden sm:inline-flex shrink-0 whitespace-nowrap">

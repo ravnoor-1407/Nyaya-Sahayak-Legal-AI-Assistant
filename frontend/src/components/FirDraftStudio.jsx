@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { FileText, Copy, Printer, Check, Sparkles, AlertCircle, RefreshCw, Download, Bookmark } from "lucide-react";
 import { useLang } from "../LangContext";
 import { draftDocument } from "../api";
@@ -110,12 +111,25 @@ const PRESETS = {
 
 export default function FirDraftStudio() {
   const { tr, lang } = useLang();
+  const location = useLocation();
+  const nav = useNavigate();
   const [docType, setDocType] = useState("fir");
   const [formData, setFormData] = useState({});
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [savedOk, setSavedOk] = useState(false);
+  const [prefillBanner, setPrefillBanner] = useState("");
+
+  useEffect(() => {
+    const pf = location.state?.prefill;
+    if (!pf) return;
+    if (pf.docType) setDocType(pf.docType);
+    if (pf.data) setFormData(pf.data);
+    setDraft("");
+    setPrefillBanner(pf.sourceLabel || "Scanned Notice");
+    nav(location.pathname, { replace: true, state: null });
+  }, [location.state]);
 
   const loadPreset = (key) => {
     const p = PRESETS[key];
@@ -369,6 +383,18 @@ export default function FirDraftStudio() {
         </div>
 
         {/* Document Type Selector */}
+        {prefillBanner && (
+          <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-amber-500/60 bg-amber-500/10 px-3.5 py-2.5 text-xs text-ink">
+            <span className="font-semibold">
+              ✨ {tr(
+                `Pre-filled from "${prefillBanner}". Add your name, phone & review facts before generating.`,
+                `"${prefillBanner}" से विवरण भरा गया है। नाम, फ़ोन जोड़ें और जाँचें।`,
+                `"${prefillBanner}" ਤੋਂ ਵੇਰਵੇ ਭਰੇ ਗਏ ਹਨ। ਨਾਮ ਤੇ ਫ਼ੋਨ ਜੋੜੋ।`
+              )}
+            </span>
+            <button type="button" onClick={() => setPrefillBanner("")} className="font-bold text-muted hover:text-ink">✕</button>
+          </div>
+        )}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-5">
           {[
             ["fir", tr("Zero-FIR / Police Complaint", "ज़ीरो एफआईआर / पुलिस शिकायत", "ਜ਼ੀਰੋ ਐਫ਼ਆਈਆਰ / ਪੁਲਿਸ ਸ਼ਿਕਾਇਤ"), "Sec 173(1) BNSS"],

@@ -73,18 +73,34 @@ function buildWhatsAppMessage({ text, question, sources, lang }) {
   const citeList = (sources || []).slice(0, 6).map(chipLabel).join(", ");
   const parts = [];
   if (question) {
-    const qLbl = lang === "hi" ? "*कानूनी प्रश्न:*" : lang === "pa" ? "*ਕਾਨੂੰਨੀ ਸਵਾਲ:*" : "*Legal Question:*";
+    const qLbl =
+      lang === "hi" || lang === "mr" ? "*कानूनी प्रश्न:*"
+      : lang === "pa" ? "*ਕਾਨੂੰਨੀ ਸਵਾਲ:*"
+      : lang === "bn" ? "*আইনি প্রশ্ন:*"
+      : "*Legal Question:*";
     parts.push(`${qLbl} ${question.trim()}`);
   }
-  const aLbl = lang === "hi" ? "*मुख्य जानकारी:*" : lang === "pa" ? "*ਮੁੱਖ ਜਾਣਕਾਰੀ:*" : "*Key Guidance:*";
+  const aLbl =
+    lang === "hi" || lang === "mr" ? "*मुख्य जानकारी:*"
+    : lang === "pa" ? "*ਮੁੱਖ ਜਾਣਕਾਰੀ:*"
+    : lang === "bn" ? "*মূল তথ্য:*"
+    : "*Key Guidance:*";
   parts.push(`${aLbl}\n${body}`);
   if (citeList) {
-    const sLbl = lang === "hi" ? "*संदर्भित धाराएँ:*" : lang === "pa" ? "*ਹਵਾਲਾ ਧਾਰਾਵਾਂ:*" : "*Cited Laws:*";
+    const sLbl =
+      lang === "hi" || lang === "mr" ? "*संदर्भित धाराएँ:*"
+      : lang === "pa" ? "*ਹਵਾਲਾ ਧਾਰਾਵਾਂ:*"
+      : lang === "bn" ? "*উল্লেখিত ধারা:*"
+      : "*Cited Laws:*";
     parts.push(`${sLbl} ${citeList}`);
   }
   const foot =
     lang === "hi"
       ? "📞 *मुफ्त सरकारी वकील (NALSA):* 15100 | *आपातकाल:* 112\n_NyayaSahayak द्वारा साझा (सामान्य जानकारी, कानूनी सलाह नहीं)_"
+      : lang === "mr"
+      ? "📞 *मोफत सरकारी वकील (NALSA):* 15100 | *आपत्कालीन:* 112\n_NyayaSahayak द्वारे सामायिक (सामान्य माहिती, कायदेशीर सल्ला नाही)_"
+      : lang === "bn"
+      ? "📞 *বিনামূল্যে সরকারি আইনজীবী (NALSA):* 15100 | *জরুরি:* 112\n_NyayaSahayak দ্বারা শেয়ার করা (সাধারণ তথ্য, আইনি পরামর্শ নয়)_"
       : lang === "pa"
       ? "📞 *ਮੁਫ਼ਤ ਸਰਕਾਰੀ ਵਕੀਲ (NALSA):* 15100 | *ਐਮਰਜੈਂਸੀ:* 112\n_NyayaSahayak ਰਾਹੀਂ ਸਾਂਝਾ (ਆਮ ਜਾਣਕਾਰੀ, ਕਾਨੂੰਨੀ ਸਲਾਹ ਨਹੀਂ)_"
       : "📞 *Free Legal Aid (NALSA):* 15100 | *Emergency:* 112\n_Shared via NyayaSahayak (General information, not legal advice)_";
@@ -92,7 +108,7 @@ function buildWhatsAppMessage({ text, question, sources, lang }) {
   return parts.join("\n\n");
 }
 
-const VOICE = { en: "en-IN", hi: "hi-IN", pa: "pa-IN" };
+const VOICE = { en: "en-IN", hi: "hi-IN", pa: "pa-IN", mr: "mr-IN", bn: "bn-IN" };
 
 export default function AnswerBlock({
   text,

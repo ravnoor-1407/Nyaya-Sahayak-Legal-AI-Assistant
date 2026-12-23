@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Search, AlertTriangle, ShieldCheck, Clock, Check, RefreshCw, FileText, Sparkles, UploadCloud, File, X, AlertOctagon, CheckCircle2, Trash2, Camera, Image as ImageIcon, EyeOff, Calendar, Undo2 } from "lucide-react";
 import { useLang } from "../LangContext";
 import { analyzeDocument, analyzeDocumentFile } from "../api";
@@ -205,6 +206,7 @@ function validateLegalDocument(text, filename = "") {
 
 export default function DocAnalyzer() {
   const { tr, lang } = useLang();
+  const nav = useNavigate();
   const [docText, setDocText] = useState("");
   const [uploadedFile, setUploadedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -359,6 +361,38 @@ export default function DocAnalyzer() {
     if (/consumer/.test(txt)) return "Consumer Notice Response Deadline";
     if (/deposit|tenancy|rent/.test(txt)) return "Security Deposit / Tenancy Notice Deadline";
     return "Legal Notice Response Deadline";
+  };
+
+  const buildDraftPrefill = () => {
+    const raw = String(docText || "");
+    const low = `${raw} ${result?.analysis || ""}`.toLowerCase();
+    let docType = "fir";
+    if (/138|negotiable instruments|cheque/.test(low)) docType = "cheque_reply";
+    else if (/security deposit|tenancy|rent agreement|landlord/.test(low)) docType = "tenant_notice";
+    else if (/consumer|deficiency in service/.test(low)) docType = "consumer_notice";
+    else if (/refus.*fir|non-registration of fir|173\(4\)/.test(low)) docType = "sp_complaint";
+
+    const chqM = raw.match(/cheque\s*(?:no\.?|number)?\s*[:#]?\s*(\d{5,8})/i);
+    const amtM = raw.match(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i);
+    const toM = raw.match(/(?:from our client|to\s*:)\s*([^\n,.]{3,60})/i);
+    const psM = raw.match(/(police station[^\n,.]{2,50})/i);
+    const dtM = raw.match(/(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4})/i);
+
+    return {
+      docType,
+      sourceLabel: uploadedFile?.name || "Scanned Notice",
+      data: {
+        ...(chqM ? { cheque_number: chqM[1] } : {}),
+        ...(amtM ? { amount: amtM[1] } : {}),
+        ...(dtM ? { date: dtM[1] } : {}),
+        ...(docType === "fir" || docType === "sp_complaint"
+          ? (psM ? { police_station: psM[1].trim() } : {})
+          : (toM ? { opposite_party: toM[1].trim() } : {})),
+        description: raw
+          ? `Responding to notice/document:\n${raw.slice(0, 700).trim()}`
+          : "Responding to uploaded legal notice (please paste key details from the scanned notice).",
+      },
+    };
   };
 
   // Auto-detect explicit notice date (e.g. "20th November 2026" or "02/11/2026") to pre-fill reminder
@@ -1451,6 +1485,14 @@ Standard civil rights and contract law protections apply.
                   >
                     {dlSaved ? <Check size={13} className="text-emerald-500" /> : <Clock size={13} />}
                     <span>{dlSaved ? tr("Saved to Dashboard!", "डैशबोर्ड में सहेजा गया!", "ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਸੰਭਾਲਿਆ!") : tr("Save Deadline to Dashboard", "डैशबोर्ड में सहेजें", "ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਸੰਭਾਲੋ")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => nav("/drafting", { state: { prefill: buildDraftPrefill() } })}
+                    className="btn btn-sm btn-ghost border border-amber-500/70 text-amber-800 dark:text-amber-200 text-xs font-extrabold flex items-center gap-1.5"
+                  >
+                    <FileText size={13} />
+                    <span>{tr("Draft Reply to This Notice →", "इस नोटिस का जवाब तैयार करें →", "ਇਸ ਨੋਟਿਸ ਦਾ ਜਵਾਬ ਤਿਆਰ ਕਰੋ →")}</span>
                   </button>
                 </div>
                 <p className="text-[11px] text-muted">

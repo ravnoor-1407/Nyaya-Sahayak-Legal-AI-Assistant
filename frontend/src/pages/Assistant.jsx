@@ -7,17 +7,20 @@ import { chat } from "../api";
 import { FAQ } from "../data/faq";
 import AnswerBlock from "../components/AnswerBlock";
 
-const VOICE = { en: "en-IN", hi: "hi-IN", pa: "pa-IN" };
+const VOICE = { en: "en-IN", hi: "hi-IN", pa: "pa-IN", mr: "mr-IN", bn: "bn-IN" };
 
 function detectScript(text) {
   if (!text) return null;
   let hi = 0;
   let pa = 0;
+  let bn = 0;
   for (const ch of text) {
     const code = ch.charCodeAt(0);
     if (code >= 0x0900 && code <= 0x097f) hi++;
     else if (code >= 0x0a00 && code <= 0x0a7f) pa++;
+    else if (code >= 0x0980 && code <= 0x09ff) bn++;
   }
+  if (bn > 0 && bn >= hi && bn >= pa) return "bn";
   if (hi > 0 || pa > 0) return hi >= pa ? "hi" : "pa";
   return null;
 }
@@ -383,9 +386,11 @@ export default function Assistant() {
             onChange={(e) => setInput(e.target.value)}
             className="input flex-1"
             placeholder={tr(
-              "Ask any legal question (English, Hindi, Punjabi, or Hinglish)...",
+              "Ask any legal question (English, Hindi, Punjabi, Marathi, Bengali, or Hinglish)...",
               "कोई भी कानूनी प्रश्न पूछिए, जैसे: क्या पुलिस बिना वारंट गिरफ्तार कर सकती है?",
-              "ਕੋਈ ਵੀ ਕਾਨੂੰਨੀ ਸਵਾਲ ਪੁੱਛੋ, ਜਿਵੇਂ: ਕੀ ਪੁਲਿਸ ਬਿਨਾਂ ਵਾਰੰਟ ਗ੍ਰਿਫ਼ਤਾਰ ਕਰ ਸਕਦੀ ਹੈ?"
+              "ਕੋਈ ਵੀ ਕਾਨੂੰਨੀ ਸਵਾਲ ਪੁੱਛੋ, ਜਿਵੇਂ: ਕੀ ਪੁਲਿਸ ਬਿਨਾਂ ਵਾਰੰਟ ਗ੍ਰਿਫ਼ਤਾਰ ਕਰ ਸਕਦੀ ਹੈ?",
+              "कोणताही कायदेशीर प्रश्न विचारा (मराठी, इंग्रजी, हिंदी)…",
+              "যেকোনো আইনি প্রশ্ন জিজ্ঞাসা করুন (বাংলা, ইংরেজি, হিন্দি)…"
             )}
           />
           <button type="submit" disabled={busy || !input.trim()} className="btn btn-primary">

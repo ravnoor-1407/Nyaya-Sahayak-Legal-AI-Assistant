@@ -1,14 +1,18 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   BookOpen, ChevronDown, CheckCircle2, Sparkles, HeartHandshake,
-  FileText, Scale, Search, GitFork
+  FileText, Scale, Search, GitFork, ArrowLeftRight, Clock, Briefcase, Shield
 } from "lucide-react";
 import { useLang } from "../LangContext";
-import FirDraftStudio from "../components/FirDraftStudio";
-import BailCalculator from "../components/BailCalculator";
-import DocAnalyzer from "../components/DocAnalyzer";
-import DecisionTrees from "../components/DecisionTrees";
+const FirDraftStudio = lazy(() => import("../components/FirDraftStudio"));
+const BailCalculator = lazy(() => import("../components/BailCalculator"));
+const DocAnalyzer = lazy(() => import("../components/DocAnalyzer"));
+const DecisionTrees = lazy(() => import("../components/DecisionTrees"));
+const LawConverter = lazy(() => import("../components/LawConverter"));
+const LimitationCalculator = lazy(() => import("../components/LimitationCalculator"));
+const CaseTracker = lazy(() => import("../components/CaseTracker"));
+const EmergencyCard = lazy(() => import("../components/EmergencyCard"));
 
 const BOOKS = [
   {
@@ -213,6 +217,10 @@ export default function CitizenHub({ defaultTab = "handbooks" }) {
     if (location.pathname === "/bail-calculator") return "bail";
     if (location.pathname === "/scanner") return "scanner";
     if (location.pathname === "/flowcharts") return "flowcharts";
+    if (location.pathname === "/converter") return "converter";
+    if (location.pathname === "/deadlines") return "limitation";
+    if (location.pathname === "/cases") return "cases";
+    if (location.pathname === "/rights-card") return "card";
     return defaultTab || "handbooks";
   };
 
@@ -224,11 +232,15 @@ export default function CitizenHub({ defaultTab = "handbooks" }) {
   }, [location.pathname, defaultTab]);
 
   const tabs = [
-    { id: "handbooks", icon: BookOpen, label: tr("Rights Handbooks", "अधिकार मार्गदर्शिकाएँ", "ਅਧਿਕਾਰ ਗਾਈਡਾਂ"), tone: "var(--c-gold)" },
-    { id: "drafting", icon: FileText, label: tr("AI Drafting Studio", "प्रारूपण स्टूडियो", "ਡਰਾਫਟਿੰਗ ਸਟੂਡੀਓ"), tone: "var(--c-rose)" },
-    { id: "bail", icon: Scale, label: tr("Sec 479 Bail Calculator", "जमानत कैलकुलेटर", "ਜ਼ਮਾਨਤ ਕੈਲਕੁਲੇਟਰ"), tone: "var(--c-blue)" },
-    { id: "scanner", icon: Search, label: tr("Doc Risk Scanner", "दस्तावेज़ स्कैनर", "ਦਸਤਾਵੇਜ਼ ਸਕੈਨਰ"), tone: "var(--c-purple)" },
-    { id: "flowcharts", icon: GitFork, label: tr("Decision Trees", "निर्णय वृक्ष", "ਫੈਸਲਾ ਰੁੱਖ"), tone: "#10b981" },
+    { id: "handbooks", icon: BookOpen, label: tr("Rights Handbooks", "अधिकार मार्गदर्शिकाएँ", "ਅਧਿਕਾਰ ਗਾਈਡਾਂ", "हक्क मार्गदर्शिका", "অধিকার নির্দেশিকা"), tone: "var(--c-gold)" },
+    { id: "drafting", icon: FileText, label: tr("AI Drafting Studio", "प्रारूपण स्टूडियो", "ਡਰਾਫਟਿੰਗ ਸਟੂਡੀਓ", "AI मसुदा स्टुडिओ", "AI খসড়া স্টুডিও"), tone: "var(--c-rose)" },
+    { id: "bail", icon: Scale, label: tr("Sec 479 Bail Calculator", "जमानत कैलकुलेटर", "ਜ਼ਮਾਨਤ ਕੈਲਕੁਲੇਟਰ", "जामीन कॅल्क्युलेटर", "জামিন ক্যালকুলেটর"), tone: "var(--c-blue)" },
+    { id: "scanner", icon: Search, label: tr("Doc Risk Scanner", "दस्तावेज़ स्कैनर", "ਦਸਤਾਵੇਜ਼ ਸਕੈਨਰ", "दस्तऐवज स्कॅनर", "নথি স্ক্যানার"), tone: "var(--c-purple)" },
+    { id: "flowcharts", icon: GitFork, label: tr("Decision Trees", "निर्णय वृक्ष", "ਫੈਸਲਾ ਰੁੱਖ", "निर्णय तक्ता", "সিদ্ধান্ত গাছ"), tone: "#10b981" },
+    { id: "converter", icon: ArrowLeftRight, label: tr("IPC↔BNS Converter", "कानून कन्वर्टर", "ਕਾਨੂੰਨ ਕਨਵਰਟਰ", "IPC↔BNS कन्व्हर्टर", "IPC↔BNS রূপান্তর"), tone: "var(--c-blue)" },
+    { id: "limitation", icon: Clock, label: tr("Deadline Calculator", "समय-सीमा कैलकुलेटर", "ਸਮਾਂ-ਸੀਮਾ ਕੈਲਕੁਲੇਟਰ", "मुदत कॅल्क्युलेटर", "সময়সীমা ক্যালকুলেটর"), tone: "var(--c-gold)" },
+    { id: "cases", icon: Briefcase, label: tr("Case Locker", "केस लॉकर", "ਕੇਸ ਲਾਕਰ", "केस लॉकर", "কেস লকার"), tone: "#10b981" },
+    { id: "card", icon: Shield, label: tr("Rights Pocket Card", "अधिकार कार्ड", "ਅਧਿਕਾਰ ਕਾਰਡ", "हक्क कार्ड", "অধিকার কার্ড"), tone: "var(--c-rose)" },
   ];
 
   return (
@@ -275,17 +287,16 @@ export default function CitizenHub({ defaultTab = "handbooks" }) {
         </div>
       </section>
 
-      {/* Tab 1: AI Drafting Studio */}
-      {activeTab === "drafting" && <FirDraftStudio />}
-
-      {/* Tab 2: Section 479 BNSS Bail Calculator */}
-      {activeTab === "bail" && <BailCalculator />}
-
-      {/* Tab 3: Legal Document Scanner & Risk Analyzer */}
-      {activeTab === "scanner" && <DocAnalyzer />}
-
-      {/* Tab 4: Interactive Decision Trees */}
-      {activeTab === "flowcharts" && <DecisionTrees />}
+      <Suspense fallback={<div className="card p-8 text-center text-sm text-muted">{tr("Loading tool…", "लोड हो रहा है…", "ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…")}</div>}>
+        {activeTab === "drafting" && <FirDraftStudio />}
+        {activeTab === "bail" && <BailCalculator />}
+        {activeTab === "scanner" && <DocAnalyzer />}
+        {activeTab === "flowcharts" && <DecisionTrees />}
+        {activeTab === "converter" && <LawConverter />}
+        {activeTab === "limitation" && <LimitationCalculator />}
+        {activeTab === "cases" && <CaseTracker />}
+        {activeTab === "card" && <EmergencyCard />}
+      </Suspense>
 
       {/* Tab 5: Original Legal Handbooks */}
       {activeTab === "handbooks" && (

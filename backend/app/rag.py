@@ -177,6 +177,10 @@ NOT_FOUND = {
     "pa": "ਮੈਨੂੰ ਆਪਣੇ ਕਾਨੂੰਨੀ ਸਰੋਤਾਂ ਵਿੱਚ ਇਹ ਜਾਣਕਾਰੀ ਨਹੀਂ ਮਿਲੀ। ਕਿਰਪਾ ਕਰਕੇ "
           "ਸਵਾਲ ਦੁਬਾਰਾ ਲਿਖੋ ਜਾਂ ਵਕੀਲ / ਮੁਫ਼ਤ ਕਾਨੂੰਨੀ ਸਹਾਇਤਾ ਹੈਲਪਲਾਈਨ "
           "15100 ਨਾਲ ਸੰਪਰਕ ਕਰੋ।",
+    "mr": "मला माझ्या कायदेशीर स्रोतांमध्ये ही माहिती सापडली नाही. कृपया प्रश्न "
+          "पुन्हा लिहा किंवा वकील / मोफत कायदेशीर मदत हेल्पलाइन 15100 वर संपर्क साधा.",
+    "bn": "আমার আইনি সূত্রে এই তথ্যটি পাওয়া যায়নি। অনুগ্রহ করে প্রশ্নটি "
+          "আবার লিখুন অথবা আইনজীবী / বিনামূল্যে আইনি সহায়তা হেল্পলাইন 15100-এ যোগাযোগ করুন।",
 }
 
 # Title matching
@@ -816,8 +820,12 @@ def answer(
     # Auto-detect language if question is written in Indic script and lang is default/en
     hi_count = sum(1 for ch in safe_q if "\u0900" <= ch <= "\u097f")
     pa_count = sum(1 for ch in safe_q if "\u0a00" <= ch <= "\u0a7f")
-    if (hi_count > 0 or pa_count > 0) and lang == "en":
-        lang = "hi" if hi_count >= pa_count else "pa"
+    bn_count = sum(1 for ch in safe_q if "\u0980" <= ch <= "\u09ff")
+    if lang == "en":
+        if bn_count > 0 and bn_count >= hi_count and bn_count >= pa_count:
+            lang = "bn"
+        elif hi_count > 0 or pa_count > 0:
+            lang = "hi" if hi_count >= pa_count else "pa"
 
     fu_mode = _detect_follow_up_mode(safe_q, follow_up)
     anchor_q = _find_anchor_question(history)
