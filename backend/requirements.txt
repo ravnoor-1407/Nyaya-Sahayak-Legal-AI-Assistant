@@ -28,3 +28,6 @@ groq>=0.9.0
 
 # HTTP & Networking
 requests>=2.31.0
+
+# Optional Observability (uncomment or install when setting SENTRY_DSN in production)
+# sentry-sdk[fastapi]>=2.0.0

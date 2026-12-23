@@ -1,50 +1,45 @@
+# render.yaml
+# This file deals with "Render deployment blueprint configuring persistent disk storage for SQLite (app.db) and production environment defaults"
+
 services:
   - type: web
-    name: nyayasahayak-backend
-    runtime: python
+    name: nyaya-sahayak-backend
+    runtime: docker
     rootDir: backend
-    buildCommand: "pip install -r requirements.txt"
-    startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    plan: starter
+    healthCheckPath: /health
+    # Mount a persistent disk so users, sessions, query history, and contact tickets survive redeploys.
+    disk:
+      name: nyaya-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.11.9
-      - key: PRIMARY
-        value: groq
-      - key: GEMINI_MODEL
-        value: "gemini-2.5-flash,gemini-flash-latest"
-      - key: GROQ_MODEL
-        value: "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b"
-      - key: EMBED_MODEL
-        value: intfloat/multilingual-e5-base
-      - key: HF_TOKEN
-        sync: false
       - key: ENVIRONMENT
         value: production
-      - key: DEBUG_OTP
-        value: "false"
+      - key: LOW_MEM
+        value: "1"
+      - key: DB_PATH
+        value: /var/data/app.db
       - key: ALLOWED_ORIGINS
-        value: "*"
+        value: https://nyaya-sahayak-legal-ai-assistant.vercel.app
+      - key: MAX_DIST
+        value: "0.21"
+      - key: MIN_LEX_SIM
+        value: "0.145"
+      # Set these secret keys securely in the Render Dashboard (never commit secret values):
       - key: GEMINI_API_KEY
         sync: false
       - key: GROQ_API_KEY
         sync: false
-      - key: RESEND_API_KEY
+      - key: GOOGLE_CLIENT_ID
         sync: false
-      - key: RESEND_FROM
-        value: "NyayaSahayak <onboarding@resend.dev>"
       - key: BREVO_API_KEY
         sync: false
       - key: BREVO_FROM
-        value: "shineravnoor.2007@gmail.com"
-      - key: GOOGLE_CLIENT_ID
-        value: "275499951357-so6lgqp7qk1sskfeshni6o9fe2fce22f.apps.googleusercontent.com"
-      - key: SMTP_HOST
-        value: smtp.gmail.com
-      - key: SMTP_PORT
-        value: "587"
-      - key: SMTP_USER
         sync: false
-      - key: SMTP_PASSWORD
+      # Optional: enable Sentry error tracking by setting SENTRY_DSN and installing sentry-sdk[fastapi]
+      - key: SENTRY_DSN
         sync: false
-      - key: SMTP_FROM
+      # Optional: Postgres upgrade path for multi-instance deployments
+      - key: DATABASE_URL
         sync: false

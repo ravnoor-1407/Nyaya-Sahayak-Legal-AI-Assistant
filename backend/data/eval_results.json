@@ -1,4 +1,5 @@
 {
+  "dataset": "data/eval.csv",
   "n": 59,
   "skipped": 7,
   "hit1": 0.9322,
@@ -8,20 +9,140 @@
   "refused": 12,
   "out_total": 12,
   "max_dist": 0.21,
+  "min_lex_sim": 0.145,
   "by_lang": {
-    "en": 1.0,
-    "hi": 1.0,
-    "pa": 1.0,
+    "as": 1.0,
     "bn": 1.0,
-    "mr": 1.0,
-    "te": 1.0,
-    "ta": 1.0,
+    "en": 1.0,
     "gu": 1.0,
+    "hi": 1.0,
     "kn": 1.0,
     "ml": 1.0,
+    "mr": 1.0,
     "or": 1.0,
-    "as": 1.0,
+    "pa": 1.0,
+    "ta": 1.0,
+    "te": 1.0,
     "ur": 1.0
+  },
+  "by_lang_detail": {
+    "as": {
+      "n": 1,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "bn": {
+      "n": 2,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 1,
+      "oos_total": 1
+    },
+    "en": {
+      "n": 31,
+      "hit1": 0.9032,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 0.9409,
+      "oos_refused": 5,
+      "oos_total": 5
+    },
+    "gu": {
+      "n": 1,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 1,
+      "oos_total": 1
+    },
+    "hi": {
+      "n": 8,
+      "hit1": 0.875,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 0.9167,
+      "oos_refused": 2,
+      "oos_total": 2
+    },
+    "kn": {
+      "n": 1,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "ml": {
+      "n": 1,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "mr": {
+      "n": 2,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "or": {
+      "n": 1,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "pa": {
+      "n": 6,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 2,
+      "oos_total": 2
+    },
+    "ta": {
+      "n": 2,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "te": {
+      "n": 2,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "ur": {
+      "n": 1,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 1,
+      "oos_total": 1
+    }
   },
   "date": "2026-12-23"
 }

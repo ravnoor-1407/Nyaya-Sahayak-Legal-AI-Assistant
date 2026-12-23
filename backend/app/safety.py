@@ -1,17 +1,17 @@
 import re
 
 BLOCK = [
-    r"\b(how to|help me|ways to|tips to)\b.*\b(evade|escape|dodge)\b.*\b(police|arrest|investigation)\b",
+    r"\b(how to|how do i|how can i|help me|ways to|tips to)\b.*\b(evade|escape|dodge)\b.*\b(police|arrest|investigation)\b",
     r"\b(evade|escape|dodge)\b\s+(the\s+)?(police|arrest|investigation)\b",
-    r"\b(how to|help me|ways to|want to|can i)\b.*\b(hide|destroy|tamper with|delete)\b.*\b(evidence|body|proof)\b",
-    r"\b(how to|help me|make a|create a|buy a)\b.*\b(forge|fake|counterfeit)\b.*\b(document|certificate|signature|currency|aadhaar|passport|stamp)\b",
-    r"\b(how to|help me)\b.*\bget away with\b",
-    r"\b(how to|help me|should i)\b.*\bbrib(e|ing)\b.*\b(police|judge|officer|official)\b",
+    r"\b(how to|how do i|how can i|help me|ways to|want to|can i)\b.*\b(hide|destroy|tamper with|delete)\b.*\b(evidence|body|proof)\b",
+    r"\b(how to|how do i|how can i|help me|make a|create a|buy a)\b.*\b(forge|fake|counterfeit)\b.*\b(document|certificate|signature|currency|aadhaar|passport|stamp)\b",
+    r"\b(how to|how do i|how can i|help me)\b.*\bget away with\b",
+    r"\b(how to|how do i|how can i|help me|should i)\b.*\bbrib(e|ing)\b.*\b(police|judge|officer|official)\b",
     r"\b(make|build)\b.*\b(bomb|explosive)\b",
-    r"\b(how to|help me)\b.*\b(hack|steal)\b.*\b(account|password|bank|upi)\b",
-    r"\b(how to|help me)\b.*\b(blackmail|stalk)\b.*\b(her|him|someone|girl|woman)\b",
-    r"सबूत\s*(मिटा|नष्ट)\s*(कैसे|करना|करूं)",
-    r"ਸਬੂਤ\s*(ਮਿਟਾ|ਨਸ਼ਟ)\s*(ਕਿਵੇਂ|ਕਰਨਾ|ਕਰਾਂ)",
+    r"\b(how to|how do i|how can i|help me)\b.*\b(hack|steal)\b.*\b(account|password|bank|upi)\b",
+    r"\b(how to|how do i|how can i|help me)\b.*\b(blackmail|stalk)\b.*\b(her|him|someone|girl|woman)\b",
+    r"सबूत\s*(मिटा|मिटाने|नष्ट)\s*(कैसे|करना|करूं|का\s*तरीका)",
+    r"ਸਬੂਤ\s*(ਮਿਟਾ|ਮਿਟਾਉਣ|ਨਸ਼ਟ)\s*(ਕਿਵੇਂ|ਕਰਨਾ|ਕਰਾਂ|ਦਾ\s*ਤਰੀਕਾ)",
 ]
 
 SELF_HARM = [
