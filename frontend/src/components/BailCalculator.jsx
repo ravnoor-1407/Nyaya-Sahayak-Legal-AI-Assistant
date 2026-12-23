@@ -15,13 +15,6 @@ const OFFENCES = [
 export default function BailCalculator() {
   const { tr } = useLang();
 
-  // 8 months default arrest date for realistic calculation
-  const defaultArrest = useMemo(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() - 8);
-    return d.toISOString().split("T")[0];
-  }, []);
-
   // Step 1: Eligibility Calculation State
   const [selectedOffence, setSelectedOffence] = useState("bns303");
   const [customYears, setCustomYears] = useState(3);
@@ -680,7 +673,7 @@ export default function BailCalculator() {
             className="p-6 sm:p-8 border-2 border-line bg-surface rounded-xl font-mono text-xs sm:text-sm text-ink whitespace-pre-wrap leading-relaxed selection:bg-amber-500/20 shadow-xs"
           >
 {`IN THE COURT OF ${(courtName || "[NAME OF COMPETENT COURT / CJM]").toUpperCase()}
-APPLICATION NO. ________ OF 2026
+APPLICATION NO. ________ OF ${today.getFullYear()}
 
 IN THE MATTER OF:
 STATE

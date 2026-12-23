@@ -52,7 +52,13 @@ def _cols(c: sqlite3.Connection, table: str) -> set[str]:
 
 
 def db() -> sqlite3.Connection:
-    c = sqlite3.connect(DB_PATH)
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(DB_PATH, timeout=10.0)
+    try:
+        c.execute("PRAGMA journal_mode=WAL")
+        c.execute("PRAGMA busy_timeout=5000")
+    except Exception:
+        pass
     c.execute("CREATE TABLE IF NOT EXISTS queries("
               "id INTEGER PRIMARY KEY, ts REAL, q TEXT, topic TEXT, "
               "lang TEXT, answered INT)")
@@ -465,6 +471,7 @@ class PhoneOtpVerifyIn(BaseModel):
 
 class GoogleAuthIn(BaseModel):
     credential: str | None = None
+    access_token: str | None = None
     email: str | None = None
     name: str | None = None
 
@@ -764,6 +771,29 @@ def _verify_google_token(credential: str) -> dict[str, Any]:
     return payload
 
 
+def _verify_google_access_token(access_token: str) -> dict[str, Any]:
+    """Verify a Google OAuth 2.0 access token server-side via Google's userinfo endpoint."""
+    req = urllib.request.Request(
+        "https://www.googleapis.com/oauth2/v3/userinfo",
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "User-Agent": "NyayaSahayak-App",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            if resp.status != 200:
+                raise HTTPException(401, "invalid_google_token")
+            payload = json.loads(resp.read().decode("utf-8"))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(401, "invalid_google_token")
+    if payload.get("email_verified") is not True and str(payload.get("email_verified", "")).lower() != "true":
+        raise HTTPException(401, "email_not_verified")
+    return payload
+
+
 @router.post("/google")
 def google_auth(b: GoogleAuthIn, request: Request) -> dict[str, Any]:
     ip = _client_ip(request)
@@ -780,10 +810,12 @@ def google_auth(b: GoogleAuthIn, request: Request) -> dict[str, Any]:
         name = str(payload.get("name", "")).strip()[:60]
         if payload.get("picture"):
             picture = str(payload["picture"])
-    elif not _is_production() and os.getenv("ALLOW_DEV_GOOGLE_MOCK", "false").lower() in ("true", "1"):
-        # Explicitly opt-in dev-only fallback (never active in production)
-        email = (b.email or "").strip().lower()
-        name = (b.name or "").strip()[:60]
+    elif b.access_token:
+        payload = _verify_google_access_token(b.access_token)
+        email = str(payload.get("email", "")).strip().lower()
+        name = str(payload.get("name", "")).strip()[:60]
+        if payload.get("picture"):
+            picture = str(payload["picture"])
     else:
         _fail(f"google:{ip}")
         raise HTTPException(401, "google_token_required")

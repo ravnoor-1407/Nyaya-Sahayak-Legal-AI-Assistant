@@ -84,10 +84,25 @@ export default function FirDraftStudio() {
       const res = await draftDocument(docType, formData, lang);
       setDraft(res.draft || "");
     } catch (_) {
-      // Fallback client generation
-      setDraft(
-        `LEGAL DRAFT (${docType.toUpperCase()})\nDate: ${new Date().toLocaleDateString()}\n\nTO: ${formData.police_station || formData.opposite_party || "Concerned Authority"}\nFROM: ${formData.complainant_name}\n\nSUBJECT: Formal Complaint / Legal Notice under statutory Indian law.\n\n1. Complainant: ${formData.complainant_name}, Contact: ${formData.contact}, Residing at: ${formData.address}.\n2. Incident Date/Time: ${formData.date} at ${formData.location}.\n3. Facts: ${formData.description}\n\nRelief Claimed: Appropriate statutory registration and remedies under the Bharatiya Nagarik Suraksha Sanhita, 2023 / relevant laws.\n\nVerification: Declared true to personal knowledge.`
-      );
+      // Honest offline template fallback matched to the selected document type
+      const todayStr = new Date().toLocaleDateString("en-IN");
+      const name = formData.complainant_name || "[Your Name]";
+      const contact = formData.contact || "[Phone]";
+      const addr = formData.address || "[Address]";
+      const opp = formData.opposite_party || formData.accused_name || "[Opposite Party]";
+      const place = formData.location || "[Location]";
+      const dt = formData.date || todayStr;
+      const amt = formData.amount || "[Amount]";
+      const facts = formData.description || "[Describe facts here]";
+      if (docType === "cheque_notice") {
+        setDraft(`LEGAL DEMAND NOTICE\n(UNDER SECTION 138 OF THE NEGOTIABLE INSTRUMENTS ACT, 1881)\nDate: ${todayStr}\n\nTO: ${opp}, ${place}\nFROM: ${name}, ${addr} (${contact})\n\nSUBJECT: Statutory Demand Notice — Dishonour of Cheque No. ${formData.cheque_number || "[Cheque No.]"} for Rs. ${amt}/- drawn on ${formData.bank_name || "[Bank Name]"}\n\n1. Cheque No. ${formData.cheque_number || "[Cheque No.]"} dated ${dt} for Rs. ${amt}/- was issued towards legally enforceable liability.\n2. Upon presentation, the cheque was returned unpaid (attach bank return memo date).\n3. Facts: ${facts}\n\nDEMAND: Pay Rs. ${amt}/- within 15 days of receipt of this notice, failing which criminal proceedings under Section 138 NI Act, 1881 may be initiated.\n\n(Generated offline — verify with an advocate before dispatch.)\n\n${name}`);
+      } else if (docType === "consumer_notice") {
+        setDraft(`LEGAL NOTICE — DEFICIENCY IN SERVICE\n(UNDER THE CONSUMER PROTECTION ACT, 2019)\nDate: ${todayStr}\n\nTO: ${opp}, ${place}\nFROM: ${name}, ${addr} (${contact})\n\n1. Goods/services purchased on ${dt} for Rs. ${amt}/-.\n2. Particulars of deficiency / unfair trade practice: ${facts}\n\nDEMAND: Refund/rectify Rs. ${amt}/- within 15 days of receipt, failing which a complaint may be filed before the District Consumer Disputes Redressal Commission (e-Jagriti / Section 35).\n\n(Generated offline — verify with an advocate before dispatch.)\n\n${name}`);
+      } else if (docType === "tenant_notice") {
+        setDraft(`LEGAL DEMAND NOTICE — REFUND OF SECURITY DEPOSIT\n(UNDER APPLICABLE CONTRACT & TENANCY LAWS)\nDate: ${todayStr}\n\nTO: ${opp} (Landlord / Owner), ${place}\nFROM: ${name} (Former Tenant), ${addr} (${contact})\n\n1. Premises at ${place} vacated peacefully on ${dt} after clearing agreed dues.\n2. Refundable security deposit withheld: Rs. ${amt}/-.\n3. Facts: ${facts}\n\nDEMAND: Refund Rs. ${amt}/- (or provide itemized proof of lawful deductions) within 15 days of receipt, failing which recovery proceedings may be initiated before the competent Rent Authority / Civil Court.\n\n(Generated offline — verify with an advocate before dispatch.)\n\n${name}`);
+      } else {
+        setDraft(`FORMAL POLICE COMPLAINT / ZERO-FIR APPLICATION\n(UNDER SECTION 173, BHARATIYA NAGARIK SURAKSHA SANHITA, 2023)\nDate: ${todayStr}\n\nTO: Station House Officer (SHO), ${formData.police_station || "[Police Station]"}\nFROM: ${name}, ${addr} (${contact})\n\n1. Incident Date & Time: ${dt}\n2. Place of Occurrence: ${place}\n3. Suspect/Accused (if known): ${opp}\n4. Facts: ${facts}\n\nPRAYER: Register an FIR under Section 173(1) BNSS, 2023 and furnish a free copy under Section 173(2) BNSS.\n\nVerification: Declared true to the best of my knowledge and belief.\n\nSignature: ___________________ (${name})`);
+      }
     } finally {
       setBusy(false);
     }
@@ -199,7 +214,9 @@ export default function FirDraftStudio() {
 
   const handleDownloadDoc = () => {
     if (!draft) return;
-    const blob = new Blob([draft], { type: "application/msword;charset=utf-8" });
+    const escaped = draft.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const htmlDoc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Legal Draft</title><style>body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.6;margin:1in;color:#111}pre{font-family:'Times New Roman',serif;font-size:11.5pt;white-space:pre-wrap;word-wrap:break-word}</style></head><body><pre>${escaped}</pre></body></html>`;
+    const blob = new Blob(["\ufeff", htmlDoc], { type: "application/msword;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

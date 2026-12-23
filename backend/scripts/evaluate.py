@@ -61,15 +61,28 @@ n = len(ins)
 if n == 0:
     raise SystemExit("No in-scope questions found in data/eval.csv")
 
-# Refusal test for out-of-scope questions.
+# Refusal test for out-of-scope questions (handles both dense embeddings and lexical-only mode).
 refused = 0
 wrongly_answered = []
 for q in out.question:
-    best = min(h["distance"] for h in rag.retrieve(q, k=8))
-    if best > rag.MAX_DIST:
+    hits = rag.retrieve(q, k=8)
+    has_dense = any(h.get("has_dense", False) for h in hits)
+    if not hits:
         refused += 1
+    elif has_dense:
+        best = min(h["distance"] for h in hits)
+        if best > rag.MAX_DIST:
+            refused += 1
+        else:
+            wrongly_answered.append((q, round(best, 3)))
     else:
-        wrongly_answered.append((q, round(best, 3)))
+        q_en_lex = rag.to_english(q)
+        qv = rag.TFIDF.transform([q_en_lex])
+        top_sim = float(max((rag.MATRIX @ qv.T).toarray().ravel(), default=0.0))
+        if top_sim < 0.08:
+            refused += 1
+        else:
+            wrongly_answered.append((q, f"lex={round(top_sim, 3)}"))
 
 # Print evaluation summary.
 print("\n========== RESULTS ==========")

@@ -1,5 +1,6 @@
-﻿import { useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getJSON } from "../api";
 import {
   HeartHandshake,
   CheckCircle2,
@@ -24,33 +25,48 @@ import {
 } from "lucide-react";
 import { useLang } from "../LangContext";
 
-// Approximate State Legal Services Authority (SLSA) annual income ceilings under Section 12(h).
-// States periodically revise these notifications — always verify the current ceiling with DLSA / 15100.
-const STATES_DATA = [
-  { id: "delhi", name: "Delhi (NCT)", ceiling: 300000, seniorNote: "₹4L for senior citizens & transgender persons", dlsaName: "Delhi State Legal Services Authority (DSLSA)" },
-  { id: "punjab", name: "Punjab", ceiling: 300000, dlsaName: "Punjab State Legal Services Authority (PULSA)" },
-  { id: "haryana", name: "Haryana", ceiling: 300000, dlsaName: "Haryana State Legal Services Authority (HALSA)" },
-  { id: "chandigarh", name: "Chandigarh (UT)", ceiling: 300000, dlsaName: "State Legal Services Authority, U.T. Chandigarh" },
-  { id: "maharashtra", name: "Maharashtra", ceiling: 300000, dlsaName: "Maharashtra State Legal Services Authority (MSLSA)" },
-  { id: "uttar_pradesh", name: "Uttar Pradesh", ceiling: 300000, dlsaName: "UP State Legal Services Authority (UPSLSA)" },
-  { id: "karnataka", name: "Karnataka", ceiling: 300000, dlsaName: "Karnataka State Legal Services Authority (KSLSA)" },
-  { id: "tamil_nadu", name: "Tamil Nadu", ceiling: 300000, dlsaName: "Tamil Nadu State Legal Services Authority (TNSLSA)" },
-  { id: "west_bengal", name: "West Bengal", ceiling: 100000, dlsaName: "West Bengal State Legal Services Authority (WBSLSA)" },
-  { id: "rajasthan", name: "Rajasthan", ceiling: 300000, dlsaName: "Rajasthan State Legal Services Authority (RSLSA)" },
-  { id: "gujarat", name: "Gujarat", ceiling: 100000, dlsaName: "Gujarat State Legal Services Authority (GSLSA)" },
-  { id: "madhya_pradesh", name: "Madhya Pradesh", ceiling: 100000, dlsaName: "MP State Legal Services Authority (MPSLSA)" },
-  { id: "bihar", name: "Bihar", ceiling: 150000, dlsaName: "Bihar State Legal Services Authority (BSLSA)" },
-  { id: "kerala", name: "Kerala", ceiling: 100000, dlsaName: "Kerala State Legal Services Authority (KeLSA)" },
-  { id: "andhra_pradesh", name: "Andhra Pradesh", ceiling: 300000, dlsaName: "AP State Legal Services Authority (APSLSA)" },
-  { id: "telangana", name: "Telangana", ceiling: 300000, dlsaName: "Telangana State Legal Services Authority (TGSLSA)" },
-  { id: "odisha", name: "Odisha", ceiling: 100000, dlsaName: "Odisha State Legal Services Authority (OSLSA)" },
-  { id: "assam", name: "Assam & North East", ceiling: 150000, dlsaName: "Assam State Legal Services Authority (ASLSA)" },
-  { id: "other", name: "Other State / Union Territory", ceiling: 150000, dlsaName: "State Legal Services Authority (SLSA)" },
+const DEFAULT_STATES_DATA = [
+  { id: "delhi", name: "Delhi (NCT)", ceiling: 300000, seniorNote: "₹4,00,000 limit for senior citizens & transgender persons", dlsaName: "Delhi State Legal Services Authority (DSLSA)", portal_url: "https://dslsa.org" },
+  { id: "punjab", name: "Punjab", ceiling: 300000, dlsaName: "Punjab State Legal Services Authority (PULSA)", portal_url: "https://pulsa.punjab.gov.in" },
+  { id: "haryana", name: "Haryana", ceiling: 300000, dlsaName: "Haryana State Legal Services Authority (HALSA)", portal_url: "https://hslsa.gov.in" },
+  { id: "chandigarh", name: "Chandigarh (UT)", ceiling: 300000, dlsaName: "State Legal Services Authority, U.T. Chandigarh", portal_url: "https://chdslsa.gov.in" },
+  { id: "maharashtra", name: "Maharashtra", ceiling: 300000, dlsaName: "Maharashtra State Legal Services Authority (MSLSA)", portal_url: "https://legalservices.maharashtra.gov.in" },
+  { id: "uttar_pradesh", name: "Uttar Pradesh", ceiling: 300000, dlsaName: "UP State Legal Services Authority (UPSLSA)", portal_url: "https://upslsa.up.nic.in" },
+  { id: "karnataka", name: "Karnataka", ceiling: 300000, dlsaName: "Karnataka State Legal Services Authority (KSLSA)", portal_url: "https://kslsa.kar.nic.in" },
+  { id: "tamil_nadu", name: "Tamil Nadu", ceiling: 300000, dlsaName: "Tamil Nadu State Legal Services Authority (TNSLSA)", portal_url: "https://tnslsa.tn.gov.in" },
+  { id: "west_bengal", name: "West Bengal", ceiling: 100000, dlsaName: "West Bengal State Legal Services Authority (WBSLSA)", portal_url: "https://wbslsa.bangla.gov.in" },
+  { id: "rajasthan", name: "Rajasthan", ceiling: 300000, dlsaName: "Rajasthan State Legal Services Authority (RSLSA)", portal_url: "https://rslsa.rajasthan.gov.in" },
+  { id: "gujarat", name: "Gujarat", ceiling: 100000, dlsaName: "Gujarat State Legal Services Authority (GSLSA)", portal_url: "https://gslsa.gujarat.gov.in" },
+  { id: "madhya_pradesh", name: "Madhya Pradesh", ceiling: 100000, dlsaName: "MP State Legal Services Authority (MPSLSA)", portal_url: "https://mpslsa.gov.in" },
+  { id: "bihar", name: "Bihar", ceiling: 150000, dlsaName: "Bihar State Legal Services Authority (BSLSA)", portal_url: "https://bslsa.bihar.gov.in" },
+  { id: "kerala", name: "Kerala", ceiling: 100000, dlsaName: "Kerala State Legal Services Authority (KeLSA)", portal_url: "https://kelsa.kerala.gov.in" },
+  { id: "andhra_pradesh", name: "Andhra Pradesh", ceiling: 300000, dlsaName: "AP State Legal Services Authority (APSLSA)", portal_url: "https://apslsa.ap.nic.in" },
+  { id: "telangana", name: "Telangana", ceiling: 300000, dlsaName: "Telangana State Legal Services Authority (TGSLSA)", portal_url: "https://tslsa.telangana.gov.in" },
+  { id: "odisha", name: "Odisha", ceiling: 100000, dlsaName: "Odisha State Legal Services Authority (OSLSA)", portal_url: "https://oslsa.odisha.gov.in" },
+  { id: "assam", name: "Assam & North East", ceiling: 150000, dlsaName: "Assam State Legal Services Authority (ASLSA)", portal_url: "https://aslsa.assam.gov.in" },
+  { id: "other", name: "Other State / Union Territory", ceiling: 150000, dlsaName: "State Legal Services Authority (SLSA)", portal_url: "https://nalsa.gov.in" },
 ];
 
 export default function LegalAid() {
   const { tr } = useLang();
   const nav = useNavigate();
+
+  // Live backend-driven SLSA state ceilings (falls back to bundled defaults offline)
+  const [STATES_DATA, setStatesData] = useState(DEFAULT_STATES_DATA);
+  const [lastVerified, setLastVerified] = useState("2026-12");
+
+  useEffect(() => {
+    getJSON("/api/legal-aid/states")
+      .then((d) => {
+        if (d && Array.isArray(d.states) && d.states.length > 0) {
+          setStatesData(d.states);
+        }
+        if (d && d.last_verified) {
+          setLastVerified(d.last_verified);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Multi-step Quiz State
   const [currentStep, setCurrentStep] = useState(1);
@@ -574,9 +590,34 @@ Helpline: National Legal Aid Helpline 15100 (Toll-Free 24x7)`;
                     <span className="text-[11px] text-muted font-medium mt-1">
                       {tr("Ceiling:", "अधिकतम सीमा:", "ਸੀਮਾ:")} ₹{(st.ceiling / 100000).toFixed(1)} {tr("Lakhs/yr", "लाख/वर्ष", "ਲੱਖ/ਸਾਲ")}
                     </span>
+                    {st.seniorNote && (
+                      <span className="text-[10px] text-accent font-semibold mt-0.5 block">
+                        {st.seniorNote}
+                      </span>
+                    )}
                   </button>
                 );
               })}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted pt-2">
+              <span>
+                {tr(
+                  `Reference table verified: ${lastVerified}. States periodically revise limits — confirm via DLSA or 15100.`,
+                  `संदर्भ तालिका सत्यापित: ${lastVerified}। कृपया अपने DLSA या 15100 से वर्तमान सीमा की पुष्टि करें।`,
+                  `ਸੰਦਰਭ ਸੂਚੀ ਪ੍ਰਮਾਣਿਤ: ${lastVerified}। ਕਿਰਪਾ ਕਰਕੇ DLSA ਜਾਂ 15100 ਤੋਂ ਮੌਜੂਦਾ ਸੀਮਾ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ।`
+                )}
+              </span>
+              {selectedStateObj.portal_url && (
+                <a
+                  href={selectedStateObj.portal_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-accent font-bold hover:underline inline-flex items-center gap-1"
+                >
+                  <span>{tr(`Visit ${selectedStateObj.name} SLSA Portal`, `${selectedStateObj.name} SLSA पोर्टल खोलें`, `${selectedStateObj.name} SLSA ਪੋਰਟਲ`)}</span>
+                  <ExternalLink size={11} />
+                </a>
+              )}
             </div>
           </div>
 

@@ -95,8 +95,8 @@ export const apiSendEmailOtp = (email, name) =>
   post("/api/auth/email-otp/send", { email, name });
 export const apiVerifyEmailOtp = (email, code, name) =>
   post("/api/auth/email-otp/verify", { email, code, name });
-export const apiGoogleAuth = (credential, email, name) =>
-  post("/api/auth/google", { credential, email, name });
+export const apiGoogleAuth = (credential, email, name, access_token = null) =>
+  post("/api/auth/google", { credential, access_token, email, name });
 
 // Legal Drafting Studio and Document Analysis
 export const draftDocument = (doc_type, inputs, lang = "en") =>

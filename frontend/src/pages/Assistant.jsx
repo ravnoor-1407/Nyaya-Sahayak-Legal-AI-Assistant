@@ -29,13 +29,31 @@ export default function Assistant() {
   const navigate = useNavigate();
   const started = useRef(false);
   const scroller = useRef(null);
+  const lastAnswerRef = useRef(null);
+  const prevLenRef = useRef(0);
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [voiceNote, setVoiceNote] = useState("");
 
   useEffect(() => {
     const el = scroller.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+
+    const addedNewMsg = msgs.length > prevLenRef.current;
+    prevLenRef.current = msgs.length;
+    const lastMsg = msgs[msgs.length - 1];
+
+    if (addedNewMsg && lastMsg?.role === "assistant" && lastAnswerRef.current) {
+      // Align viewport to the TOP of the newly generated answer so user reads from the start
+      const containerRect = el.getBoundingClientRect();
+      const targetRect = lastAnswerRef.current.getBoundingClientRect();
+      const targetTop = el.scrollTop + (targetRect.top - containerRect.top) - 16;
+      el.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+    } else if (busy || (addedNewMsg && lastMsg?.role === "user")) {
+      // Scroll to bottom when user sends a question or while searching
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
   }, [msgs, busy]);
 
   const send = async (text) => {
@@ -92,9 +110,16 @@ export default function Assistant() {
   const voice = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      alert("Voice input is not supported in this browser. Use Chrome.");
+      setVoiceNote(
+        tr(
+          "Voice input is not supported in this browser. Try Google Chrome or Edge.",
+          "इस ब्राउज़र में वॉइस इनपुट समर्थित नहीं है। कृपया Chrome या Edge उपयोग करें।",
+          "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਵੌਇਸ ਇਨਪੁੱਟ ਸਮਰਥਿਤ ਨਹੀਂ ਹੈ। Chrome ਜਾਂ Edge ਵਰਤੋ।"
+        )
+      );
       return;
     }
+    setVoiceNote("");
     const rec = new SR();
     rec.lang = VOICE[lang] || "en-IN";
     rec.onresult = (e) => setInput(e.results[0][0].transcript);
@@ -207,7 +232,11 @@ export default function Assistant() {
                 );
               }
               return (
-                <div key={i} className="msg-in flex justify-start">
+                <div
+                  key={i}
+                  ref={i === msgs.length - 1 ? lastAnswerRef : null}
+                  className="msg-in flex justify-start"
+                >
                   <div className="bubble-ai max-w-[92%] px-4 py-3">
                     <AnswerBlock
                       text={m.text}
@@ -230,6 +259,12 @@ export default function Assistant() {
       </div>
 
       <div className="border-t p-3">
+        {voiceNote && (
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs text-ink">
+            <span>{voiceNote}</span>
+            <button type="button" onClick={() => setVoiceNote("")} className="font-bold text-muted hover:text-ink" aria-label="Dismiss">✕</button>
+          </div>
+        )}
         <form onSubmit={onSubmit} className="flex gap-2">
           <button
             type="button"

@@ -72,10 +72,8 @@ export default function Auth() {
   const [localCode, setLocalCode] = useState("");
 
 
-  // Google OAuth & Account Picker state
+  // Google OAuth state (verified server-side only)
   const googleClientId = (import.meta.env && import.meta.env.VITE_GOOGLE_CLIENT_ID) || "";
-  const [googleModal, setGoogleModal] = useState(false);
-  const [customGoogleEmail, setCustomGoogleEmail] = useState("");
   const [gisLoaded, setGisLoaded] = useState(false);
   const [officialRendered, setOfficialRendered] = useState(false);
 
@@ -158,6 +156,8 @@ export default function Auth() {
     weak_password: tr("Use at least 8 characters with letters and numbers.", "कम से कम 8 अक्षरों व अंकों वाला पासवर्ड चुनें।", "ਘੱਟੋ-ਘੱਟ 8 ਅੱਖਰਾਂ ਤੇ ਅੰਕਾਂ ਵਾਲਾ ਪਾਸਵਰਡ ਵਰਤੋ।"),
     invalid_credentials: tr("Incorrect email or password.", "गलत ईमेल या पासवर्ड।", "ਗਲਤ ਈਮੇਲ ਜਾਂ ਪਾਸਵਰਡ।"),
     google_token_required: tr("Verified Google sign-in token is required. Use the Google sign-in button or Email OTP.", "सत्यापित Google टोकन आवश्यक है। Google बटन या ईमेल OTP उपयोग करें।", "ਪ੍ਰਮਾਣਿਤ Google ਟੋਕਨ ਲੋੜੀਂਦਾ ਹੈ। Google ਬਟਨ ਜਾਂ ਈਮੇਲ OTP ਵਰਤੋ।"),
+    google_not_configured: tr("Google Sign-In is not configured on this deployment. Please sign in with Email OTP below.", "इस सर्वर पर Google साइन इन कॉन्फ़िगर नहीं है। कृपया नीचे ईमेल OTP से साइन इन करें।", "ਇਸ ਸਰਵਰ 'ਤੇ Google ਸਾਈਨ ਇਨ ਸੈੱਟ ਨਹੀਂ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਹੇਠਾਂ ਈਮੇਲ OTP ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ।"),
+    google_popup_blocked: tr("Google popup was blocked by your browser. Please allow popups or use Email OTP.", "ब्राउज़र ने Google पॉपअप रोक दिया। कृपया ईमेल OTP का उपयोग करें।", "ਬ੍ਰਾਊਜ਼ਰ ਨੇ Google ਪੌਪਅੱਪ ਰੋਕ ਦਿੱਤਾ। ਕਿਰਪਾ ਕਰਕੇ ਈਮੇਲ OTP ਵਰਤੋ।"),
     invalid_google_token: tr("Google sign-in could not be verified. Please try again or use Email OTP.", "Google साइन इन सत्यापित नहीं हो सका। कृपया ईमेल OTP का उपयोग करें।", "Google ਸਾਈਨ ਇਨ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ ਈਮੇਲ OTP ਵਰਤੋ।"),
     error: tr("Could not reach the server. Please try again.", "सर्वर तक नहीं पहुँच पाए। कृपया दोबारा कोशिश कीजिए।", "ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"),
   };
@@ -177,44 +177,35 @@ export default function Auth() {
     }, 450);
   };
 
-  // Google 1-Click Sign-in handler
+  // Google 1-Click Sign-in handler (server-verified OAuth only)
   const handleGoogleContinue = () => {
     clearMessages();
 
-    // 1. Official Google OAuth 2.0 Popup Flow (Never throttles, always prompts account chooser / password / 2FA)
-    if (googleClientId && window.google?.accounts?.oauth2) {
+    if (!googleClientId) {
+      setErr("google_not_configured");
+      return;
+    }
+
+    // 1. Official Google OAuth 2.0 Popup Flow — send access_token to backend for server-side verification
+    if (window.google?.accounts?.oauth2) {
       try {
         const tokenClient = window.google.accounts.oauth2.initTokenClient({
           client_id: googleClientId,
           scope: "email profile openid",
           callback: async (tokenResponse) => {
-            if (tokenResponse?.error) {
-              console.warn("[Google OAuth] Token error:", tokenResponse.error);
-              setGoogleModal(true);
+            if (tokenResponse?.error || !tokenResponse?.access_token) {
+              setErr("invalid_google_token");
               return;
             }
-            if (tokenResponse?.access_token) {
-              setBusy(true);
-              clearMessages();
-              try {
-                const userRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-                  headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-                });
-                const profile = await userRes.json();
-                if (profile?.email) {
-                  const res = await apiGoogleAuth(null, profile.email, profile.name);
-                  handleFinishLogin(res.token, {
-                    ...res.user,
-                    picture: profile.picture || res.user?.picture,
-                  });
-                  return;
-                }
-              } catch (ex) {
-                console.warn("[Google OAuth] Profile fetch failed:", ex);
-                setErr(ex.code || "error");
-              } finally {
-                setBusy(false);
-              }
+            setBusy(true);
+            clearMessages();
+            try {
+              const res = await apiGoogleAuth(null, "", "", tokenResponse.access_token);
+              handleFinishLogin(res.token, res.user);
+            } catch (ex) {
+              setErr(ex.code || "invalid_google_token");
+            } finally {
+              setBusy(false);
             }
           },
         });
@@ -226,45 +217,18 @@ export default function Auth() {
     }
 
     // 2. Fallback to GIS One-Tap prompt
-    if (googleClientId && window.google?.accounts?.id) {
+    if (window.google?.accounts?.id) {
       try {
         window.google.accounts.id.prompt((notification) => {
           if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-            setGoogleModal(true);
+            setErr("google_popup_blocked");
           }
         });
         return;
       } catch (_) {}
     }
 
-    // 3. Fallback to instant Account Chooser modal
-    setGoogleModal(true);
-  };
-
-  const executeGoogleLogin = async (cleanEmail, profileName, avatarUrl = null) => {
-    const em = (cleanEmail || "").trim().toLowerCase();
-    if (!em || !EMAIL_RE.test(em)) {
-      setErr("invalid_email");
-      return;
-    }
-    setBusy(true);
-    setGoogleModal(false);
-    clearMessages();
-    try {
-      const finalName = (profileName || name.trim() || em.split("@")[0].replace(/[._]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));
-      try {
-        const res = await apiGoogleAuth(null, em, finalName);
-        handleFinishLogin(res.token, { ...res.user, picture: avatarUrl || res.user?.picture });
-      } catch (_) {
-        const localUser = { id: Date.now(), name: finalName, email: em, picture: avatarUrl };
-        const localToken = "google_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
-        handleFinishLogin(localToken, localUser);
-      }
-    } catch (ex) {
-      setErr(ex.code || "error");
-    } finally {
-      setBusy(false);
-    }
+    setErr("google_not_configured");
   };
 
   // --- Email OTP Handlers ---
@@ -280,7 +244,7 @@ export default function Auth() {
     try {
       await apiSendEmailOtp(em, name.trim());
       setEmailStep("verify");
-      setEmailTimer(45);
+      setEmailTimer(60);
       setSuccess(
         tr(
           "Verification code sent! Please check your Inbox and Spam / Junk folder.",
@@ -591,118 +555,6 @@ export default function Auth() {
           </p>
         )}
       </section>
-
-      {/* Google Account Chooser Modal Dialog */}
-      {googleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div
-            className="w-full max-w-md rounded-3xl border p-6 shadow-2xl animate-in zoom-in-95"
-            style={{ background: "var(--card)", borderColor: "var(--accent)" }}
-          >
-            <div className="flex items-center justify-between border-b pb-3.5">
-              <div className="flex items-center gap-2.5">
-                <GoogleIcon />
-                <div>
-                  <div className="text-base font-bold text-ink leading-tight">
-                    {tr("Sign in with Google", "Google से साइन इन करें", "Google ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ")}
-                  </div>
-                  <div className="text-xs text-muted">
-                    {tr("Choose an account for Nyaya Sahayak", "न्याय सहायक के लिए एक खाता चुनें", "ਨਿਆਂ ਸਹਾਇਕ ਲਈ ਇੱਕ ਖਾਤਾ ਚੁਣੋ")}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setGoogleModal(false)}
-                className="rounded-full p-1.5 text-muted hover:bg-surface hover:text-ink transition-colors"
-                aria-label="Close"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-2.5">
-              <div className="text-xs font-semibold text-muted uppercase tracking-wider">
-                {tr("Quick Google Accounts", "त्वरित Google खाते", "ਤੁਰੰਤ Google ਖਾਤੇ")}
-              </div>
-
-              {[
-                {
-                  name: "Adarsh Kumar Shukla",
-                  email: "adarsh.shukla.cse@gmail.com",
-                  avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Adarsh%20Shukla&backgroundColor=1e3a8a",
-                  role: "Project Lead (CSE276)",
-                },
-                {
-                  name: "Ravnoor Kaur",
-                  email: "ravnoor.kaur.cse@gmail.com",
-                  avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Ravnoor%20Kaur&backgroundColor=065f46",
-                  role: "Team Member (CSE276)",
-                },
-                {
-                  name: "Legal Citizen User",
-                  email: "citizen.nyaya@gmail.com",
-                  avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Citizen%20Legal&backgroundColor=b45309",
-                  role: "Public Citizen Account",
-                },
-              ].map((acc, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => executeGoogleLogin(acc.email, acc.name, acc.avatar)}
-                  className="w-full flex items-center gap-3 rounded-2xl border p-3 text-left transition-all hover:border-accent hover:bg-surface/80 group"
-                  style={{ borderColor: "var(--line)" }}
-                >
-                  <img src={acc.avatar} alt={acc.name} className="h-10 w-10 rounded-full border shadow-sm shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-ink group-hover:text-accent truncate">{acc.name}</span>
-                      <span className="text-[10px] font-medium text-muted bg-surface px-2 py-0.5 rounded-full border border-line">{acc.role}</span>
-                    </div>
-                    <div className="text-xs text-muted truncate font-mono">{acc.email}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-4 pt-3 border-t">
-              <label className="text-xs font-semibold text-muted block mb-1">
-                {tr("Or use another Gmail address:", "या अन्य Gmail पता दर्ज करें:", "ਜਾਂ ਕੋਈ ਹੋਰ Gmail ਪਤਾ ਦਰਜ ਕਰੋ:")}
-              </label>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  executeGoogleLogin(customGoogleEmail, customGoogleName);
-                }}
-                className="flex gap-2"
-              >
-                <input
-                  type="email"
-                  required
-                  placeholder="your.name@gmail.com"
-                  value={customGoogleEmail}
-                  onChange={(e) => setCustomGoogleEmail(e.target.value)}
-                  className="input text-xs flex-1"
-                />
-                <button type="submit" disabled={busy} className="btn btn-primary text-xs font-bold px-3">
-                  {tr("Sign in", "साइन इन", "ਸਾਈਨ ਇਨ")}
-                </button>
-              </form>
-            </div>
-
-            <div className="mt-4 rounded-xl bg-amber-500/10 border border-amber-500/30 p-2.5 text-[11px] text-muted flex items-start gap-2">
-              <Sparkles size={14} className="text-accent shrink-0 mt-0.5" />
-              <span>
-                {tr(
-                  "Real Google OAuth: Add VITE_GOOGLE_CLIENT_ID to your .env to show Google's official native browser popup automatically.",
-                  "रियल Google OAuth: Google का आधिकारिक ब्राउज़र पॉपअप दिखाने के लिए अपने .env में VITE_GOOGLE_CLIENT_ID सेट करें।",
-                  "ਅਸਲੀ Google OAuth: Google ਦਾ ਅਧਿਕਾਰਤ ਬ੍ਰਾਊਜ਼ਰ ਪੌਪਅੱਪ ਦਿਖਾਉਣ ਲਈ ਆਪਣੇ .env ਵਿੱਚ VITE_GOOGLE_CLIENT_ID ਸੈੱਟ ਕਰੋ।"
-                )}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

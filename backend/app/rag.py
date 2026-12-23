@@ -251,6 +251,46 @@ def _save_tr_cache() -> None:
         pass
 
 
+_INDIC_GLOSSARY: list[tuple[str, str]] = [
+    # Hindi core legal terms
+    ("चोरी", "theft"), ("लूट", "robbery"), ("डकैती", "dacoity"), ("हत्या", "murder"),
+    ("धोखाधड़ी", "cheating fraud"), ("ठगी", "cheating fraud"), ("मानहानि", "defamation"),
+    ("ज़मानत", "bail"), ("जमानत", "bail"), ("गिरफ्तारी", "arrest"), ("गिरफ्तार", "arrest"),
+    ("एफआईआर", "FIR registration"), ("प्राथमिकी", "FIR registration"),
+    ("संविधान", "Constitution"), ("अनुच्छेद", "Article"), ("धारा", "Section"),
+    ("बीएनएसएस", "BNSS"), ("बीएनएस", "BNS"), ("बीएसए", "BSA"),
+    ("सज़ा", "punishment"), ("सजा", "punishment"), ("दंड", "punishment"),
+    ("तलाक", "divorce"), ("घरेलू हिंसा", "domestic violence"), ("भरण-पोषण", "maintenance"),
+    ("चेक बाउंस", "cheque bounce dishonour 138"), ("उपभोक्ता", "consumer protection refund"),
+    ("किराया", "tenancy rent lease"), ("किराएदार", "tenant"), ("आरटीआई", "RTI right to information"),
+    ("चालान", "traffic challan motor vehicle"), ("साइबर", "cyber crime"),
+    ("पीछा करना", "stalking"), ("यौन उत्पीड़न", "sexual harassment"), ("दहेज", "dowry"),
+    ("बलात्कार", "rape"), ("जबरन वसूली", "extortion"), ("धमकी", "criminal intimidation"),
+    ("मुफ्त वकील", "free legal aid"), ("विधिक सहायता", "legal aid"),
+    # Punjabi core legal terms
+    ("ਚੋਰੀ", "theft"), ("ਲੁੱਟ", "robbery"), ("ਕਤਲ", "murder"),
+    ("ਧੋਖਾਧੜੀ", "cheating fraud"), ("ਠੱਗੀ", "cheating fraud"), ("ਮਾਣਹਾਨੀ", "defamation"),
+    ("ਜ਼ਮਾਨਤ", "bail"), ("ਗ੍ਰਿਫ਼ਤਾਰੀ", "arrest"), ("ਗ੍ਰਿਫ਼ਤਾਰ", "arrest"),
+    ("ਐਫ਼ਆਈਆਰ", "FIR registration"), ("ਐਫਆਈਆਰ", "FIR registration"),
+    ("ਸੰਵਿਧਾਨ", "Constitution"), ("ਅਨੁਛੇਦ", "Article"), ("ਧਾਰਾ", "Section"),
+    ("ਸਜ਼ਾ", "punishment"), ("ਤਲਾਕ", "divorce"), ("ਘਰੇਲੂ ਹਿੰਸਾ", "domestic violence"),
+    ("ਚੈੱਕ ਬਾਊਂਸ", "cheque bounce dishonour 138"), ("ਖਪਤਕਾਰ", "consumer protection refund"),
+    ("ਕਿਰਾਇਆ", "tenancy rent lease"), ("ਆਰਟੀਆਈ", "RTI right to information"),
+    ("ਪਿੱਛਾ ਕਰਨ", "stalking"), ("ਮੁਫ਼ਤ ਵਕੀਲ", "free legal aid"),
+]
+
+
+def _glossary_translate(text: str) -> str:
+    """Zero-latency offline keyword fallback for common Hindi/Punjabi legal terms."""
+    mapped: list[str] = []
+    # Keep ASCII tokens (like section numbers 303, 21, 14, BNS, BNSS)
+    mapped.extend(re.findall(r"[A-Za-z0-9]+", text))
+    for term, en_equiv in _INDIC_GLOSSARY:
+        if term in text and en_equiv not in mapped:
+            mapped.append(en_equiv)
+    return " ".join(mapped).strip() or text
+
+
 def to_english(text: str) -> str:
     # Translate Hindi/Punjabi legal questions to English before keyword matching.
     if not USE_TRANSLATE or not _non_ascii(text):
@@ -263,9 +303,11 @@ def to_english(text: str) -> str:
               + text)
     try:
         out = generate(prompt).strip().strip('"')
-        out = out.splitlines()[0][:300] if out else text
+        out = out.splitlines()[0][:300] if out else ""
+        if not out:
+            return _glossary_translate(text)
     except Exception:
-        return text
+        return _glossary_translate(text)
     with _TR_LOCK:
         _TR[text] = out
     _save_tr_cache()

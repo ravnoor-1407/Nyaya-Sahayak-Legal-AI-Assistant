@@ -1,0 +1,27 @@
+{
+  "last_verified": "2026-12",
+  "disclaimer": "State Legal Services Authorities periodically revise annual income ceilings under Section 12(h) of the Legal Services Authorities Act, 1987. Always confirm current limits with your local DLSA or call NALSA 15100.",
+  "nalsa_helpline": "15100",
+  "nalsa_portal": "https://nalsa.gov.in",
+  "states": [
+    { "id": "delhi", "name": "Delhi (NCT)", "ceiling": 300000, "seniorNote": "₹4,00,000 limit for senior citizens & transgender persons", "dlsaName": "Delhi State Legal Services Authority (DSLSA)", "portal_url": "https://dslsa.org" },
+    { "id": "punjab", "name": "Punjab", "ceiling": 300000, "dlsaName": "Punjab State Legal Services Authority (PULSA)", "portal_url": "https://pulsa.punjab.gov.in" },
+    { "id": "haryana", "name": "Haryana", "ceiling": 300000, "dlsaName": "Haryana State Legal Services Authority (HALSA)", "portal_url": "https://hslsa.gov.in" },
+    { "id": "chandigarh", "name": "Chandigarh (UT)", "ceiling": 300000, "dlsaName": "State Legal Services Authority, U.T. Chandigarh", "portal_url": "https://chdslsa.gov.in" },
+    { "id": "maharashtra", "name": "Maharashtra", "ceiling": 300000, "dlsaName": "Maharashtra State Legal Services Authority (MSLSA)", "portal_url": "https://legalservices.maharashtra.gov.in" },
+    { "id": "uttar_pradesh", "name": "Uttar Pradesh", "ceiling": 300000, "dlsaName": "UP State Legal Services Authority (UPSLSA)", "portal_url": "https://upslsa.up.nic.in" },
+    { "id": "karnataka", "name": "Karnataka", "ceiling": 300000, "dlsaName": "Karnataka State Legal Services Authority (KSLSA)", "portal_url": "https://kslsa.kar.nic.in" },
+    { "id": "tamil_nadu", "name": "Tamil Nadu", "ceiling": 300000, "dlsaName": "Tamil Nadu State Legal Services Authority (TNSLSA)", "portal_url": "https://tnslsa.tn.gov.in" },
+    { "id": "west_bengal", "name": "West Bengal", "ceiling": 100000, "dlsaName": "West Bengal State Legal Services Authority (WBSLSA)", "portal_url": "https://wbslsa.bangla.gov.in" },
+    { "id": "rajasthan", "name": "Rajasthan", "ceiling": 300000, "dlsaName": "Rajasthan State Legal Services Authority (RSLSA)", "portal_url": "https://rslsa.rajasthan.gov.in" },
+    { "id": "gujarat", "name": "Gujarat", "ceiling": 100000, "dlsaName": "Gujarat State Legal Services Authority (GSLSA)", "portal_url": "https://gslsa.gujarat.gov.in" },
+    { "id": "madhya_pradesh", "name": "Madhya Pradesh", "ceiling": 100000, "dlsaName": "MP State Legal Services Authority (MPSLSA)", "portal_url": "https://mpslsa.gov.in" },
+    { "id": "bihar", "name": "Bihar", "ceiling": 150000, "dlsaName": "Bihar State Legal Services Authority (BSLSA)", "portal_url": "https://bslsa.bihar.gov.in" },
+    { "id": "kerala", "name": "Kerala", "ceiling": 100000, "dlsaName": "Kerala State Legal Services Authority (KeLSA)", "portal_url": "https://kelsa.kerala.gov.in" },
+    { "id": "andhra_pradesh", "name": "Andhra Pradesh", "ceiling": 300000, "dlsaName": "AP State Legal Services Authority (APSLSA)", "portal_url": "https://apslsa.ap.nic.in" },
+    { "id": "telangana", "name": "Telangana", "ceiling": 300000, "dlsaName": "Telangana State Legal Services Authority (TGSLSA)", "portal_url": "https://tslsa.telangana.gov.in" },
+    { "id": "odisha", "name": "Odisha", "ceiling": 100000, "dlsaName": "Odisha State Legal Services Authority (OSLSA)", "portal_url": "https://oslsa.odisha.gov.in" },
+    { "id": "assam", "name": "Assam & North East", "ceiling": 150000, "dlsaName": "Assam State Legal Services Authority (ASLSA)", "portal_url": "https://aslsa.assam.gov.in" },
+    { "id": "other", "name": "Other State / Union Territory", "ceiling": 150000, "dlsaName": "State Legal Services Authority (SLSA)", "portal_url": "https://nalsa.gov.in" }
+  ]
+}

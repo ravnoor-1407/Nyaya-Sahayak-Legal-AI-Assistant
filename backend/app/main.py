@@ -38,6 +38,7 @@ APP_DIR = Path(__file__).resolve().parent
 ROOT_DIR = APP_DIR.parent
 DATA_DIR = ROOT_DIR / "data"
 HELPLINES_PATH = APP_DIR / "data" / "helplines.json"
+LEGAL_AID_STATES_PATH = APP_DIR / "data" / "legal_aid_states.json"
 
 
 def _load_json(path: Path) -> Any:
@@ -53,6 +54,7 @@ def _load_jsonl(path: Path) -> list[dict[str, Any]]:
 # Resolve project files from the backend root so the API works from any working directory.
 CHUNKS: list[dict[str, Any]] = _load_jsonl(DATA_DIR / "processed" / "chunks.jsonl")
 HELPLINES: Any = _load_json(HELPLINES_PATH)
+LEGAL_AID_STATES: Any = _load_json(LEGAL_AID_STATES_PATH) if LEGAL_AID_STATES_PATH.exists() else {"states": []}
 EVAL_PATH = DATA_DIR / "eval_results.json"
 CLF: Any = joblib.load(DATA_DIR / "topic_clf.joblib") if (DATA_DIR / "topic_clf.joblib").exists() else None
 
@@ -280,6 +282,11 @@ def act_sections(act: str) -> list[dict[str, str]]:
 @app.get("/api/helplines")
 def helplines() -> Any:
     return HELPLINES
+
+
+@app.get("/api/legal-aid/states")
+def legal_aid_states() -> Any:
+    return LEGAL_AID_STATES
 
 
 @app.post("/api/feedback")
@@ -941,7 +948,7 @@ def submit_contact(req: ContactInquiry, request: Request) -> dict[str, Any]:
     if len(msg) < 10:
         raise HTTPException(status_code=400, detail="Message must be at least 10 characters.")
 
-    ticket_id = f"NYA-2026-{secrets.token_hex(2).upper()}"
+    ticket_id = f"NYA-{time.strftime('%Y')}-{secrets.token_hex(2).upper()}"
     now = time.time()
     try:
         conn = db()

@@ -1,5 +1,5 @@
 // NyayaSahayak Service Worker for Offline Citizen Empowerment
-const CACHE_NAME = "nyayasahayak-v2";
+const CACHE_NAME = "nyayasahayak-v3";
 const PRECACHE_ASSETS = [
   "/",
   "/index.html",
@@ -9,7 +9,7 @@ const PRECACHE_ASSETS = [
   "/icon-512.png",
   "/manifest.webmanifest",
 ];
-const OFFLINE_CACHEABLE_API = ["/api/helplines", "/api/acts"];
+const OFFLINE_CACHEABLE_API = ["/api/helplines", "/api/acts", "/api/legal-aid/states"];
 
 // Install: Pre-cache essential offline pages & emergency guides
 self.addEventListener("install", (event) => {
