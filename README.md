@@ -234,20 +234,43 @@ NyayaSahayak/
 │   │   └── index.css                           # Tailwind CSS v4 theme, amber gradients & print styles
 │   └── package.json
 │
-├── backend/                                    # FastAPI Python Backend
+├── backend/                                    # FastAPI Python Backend (Modularized)
 │   ├── app/
-│   │   ├── main.py                             # API routes: chat, draft, analyze-doc-file (Vision OCR), search
-│   │   ├── rag.py                              # Hybrid retrieval: ChromaDB dense search + TF-IDF BM25
-│   │   ├── llm.py                              # Gemini 3.5 Flash / Groq client orchestration with statutory audit
-│   │   ├── auth.py                             # SQLite user sessions, OTP engine & grievance tickets
-│   │   └── safety.py                           # Safety guard: crime block, PII scrub & self-harm help
+│   │   ├── main.py                             # Lean FastAPI bootstrap, Sentry init, CORS, health, router mount
+│   │   ├── core.py                             # Config, corpus loading, rate limiter, query language detection
+│   │   ├── observability.py                    # Optional Sentry tracking (SENTRY_DSN) & structured JSON logs
+│   │   ├── db.py                               # WAL SQLite connection, schema migrations & Postgres readiness
+│   │   ├── email_sms.py                        # Brevo/Resend/SendGrid/SMTP email & Twilio/Fast2SMS OTP delivery
+│   │   ├── auth.py                             # Auth router (password, OTP, Google OAuth, Firebase phone)
+│   │   ├── languages.py                        # 13 Indian languages, script detection, glossary & translation cache
+│   │   ├── grounding.py                        # Prompts, filing directory, follow-up anchor & citation audit
+│   │   ├── rag.py                              # Hybrid retrieval (dense + TF-IDF + IPC↔BNS concordance)
+│   │   ├── llm.py                              # Gemini / Groq provider orchestration
+│   │   ├── safety.py                           # Safety guard: crime block, PII scrub & self-harm help
+│   │   └── routers/
+│   │       ├── chat_routes.py                  # /api/chat, /api/search, /api/acts, /api/helplines, /api/stats
+│   │       ├── drafting_routes.py              # /api/draft (8 formal drafts + offline templates)
+│   │       ├── scanner_routes.py               # /api/analyze-doc, /api/analyze-doc-file (Vision OCR)
+│   │       └── contact_routes.py               # /api/contact grievance tickets
+│   ├── tests/                                  # Automated pytest suite (30 unit tests)
+│   │   ├── conftest.py
+│   │   ├── test_safety.py
+│   │   ├── test_languages.py
+│   │   ├── test_grounding.py
+│   │   ├── test_auth_db.py
+│   │   └── test_core_validator.py
 │   ├── data/
 │   │   ├── raw/sc_precedents.csv               # Article 141 Supreme Court Landmark Guidelines
 │   │   ├── processed/chunks.jsonl              # Indexed statutory chunks (29+ Acts & Sanhitas)
 │   │   ├── chroma/                             # ChromaDB vector store
-│   │   └── eval.csv                            # Labelled multilingual evaluation dataset
+│   │   ├── eval.csv                            # Dev/smoke benchmark (59 in-scope + 12 OOS)
+│   │   └── eval_test.csv                       # Held-out unbiased benchmark (126 in-scope + 20 OOS)
 │   ├── Dockerfile                              # Production container deployment definition
-│   └── requirements.txt                        # Python dependencies (python-multipart, pypdf, docx, etc.)
+│   ├── requirements.txt                        # Runtime Python dependencies
+│   └── requirements-dev.txt                    # Lightweight CI/pytest dependencies (no PyTorch)
+│
+├── .github/workflows/ci.yml                    # GitHub Actions CI (backend pytest + frontend tests/build)
+├── render.yaml                                 # Render blueprint with persistent disk (/var/data/app.db)
 │
 ├── demo_test_cases/                            # Unified Master Test & Presentation Suite
 │   ├── README_DEMO_AND_TEST_CASES.txt          # Master 5-minute presentation & viva guide
@@ -356,37 +379,47 @@ The application will be accessible at:
 
 ## 📊 Evaluation, Retrieval Benchmarks & Safety Testing
 
-The system includes a labelled evaluation benchmark (`backend/data/eval.csv`) measuring retrieval accuracy and refusal behaviour across **59 evaluated in-scope legal queries** (7 skipped) and **12 out-of-scope queries** spanning all **13 prominent Indian languages** (latest run `backend/data/eval_results.json`, dated `2026-12-23`, executed in `LOW_MEM` hybrid lexical+synonym+concordance mode matching Render Free Tier).
+We report **both** our development benchmark (`backend/data/eval.csv`) and a **strictly held-out, unbiased benchmark** (`backend/data/eval_test.csv` — 126 evaluated colloquial/Hinglish/Punglish/13-language queries across 20+ statutes + 20 tricky legal-worded out-of-scope distractors). Both were executed on `2026-12-23` in `LOW_MEM` mode (matching Render Free Tier, where hosted HF embeddings currently return `HTTP 402` and retrieval falls back to hybrid TF-IDF + concordance + synonym/title boosts).
 
-> *Note on sample size:* Core benchmarks cover English (31), Hindi (8), and Punjabi (6); the 10 newly added regional languages currently include 1–2 smoke-test queries each in `eval.csv` and should be expanded further for statistically broad per-language reporting.
+> **Honesty Note:** We never tune thresholds or synonyms against `eval_test.csv`. The gap between the formal dev set (**100.0% Hit@3**) and the colloquial held-out set (**63.5% Hit@3**) accurately shows the real-world cost of running lexical-only fallback without dense semantic embeddings — restoring hosted dense embeddings (e.g., Gemini embeddings or paid HF inference) is our highest-impact next engineering upgrade.
 
-### Retrieval Performance Matrix
+### Dev vs. Held-Out Retrieval Summary
 
-| Metric | Result | Description |
-| :--- | :---: | :--- |
-| **Hit@1** | **93.2%** | Relevant statutory provision returned as the top result |
-| **Hit@3** | **100.0%** | Relevant provision present within the top 3 passages (0 failures) |
-| **Hit@5** | **100.0%** | Relevant provision present within the top 5 passages |
-| **Mean Reciprocal Rank (MRR)** | **0.958** | High-precision reciprocal rank score |
-| **Out-of-Scope Refusal Rate** | **12 / 12 (100.0%)** | Zero false refusals on in-scope queries (`MIN_LEX_SIM=0.145` + statutory-ref guard) |
+| Metric | Dev (`eval.csv`, n=59) | Held-Out (`eval_test.csv`, n=126) |
+| :--- | :---: | :---: |
+| **Hit@1** | **93.2%** | **47.6%** |
+| **Hit@3** | **100.0%** | **63.5%** |
+| **Hit@5** | **100.0%** | **68.2%** |
+| **MRR** | **0.9576** | **0.5534** |
+| **Out-of-Scope Refused** | **12 / 12 (100.0%)** | **16 / 20 (80.0%)** |
+| Skipped (missing in chunk index) | 7 | 5 |
 
-### Hit@3 Accuracy by Language (All 13 Prominent Indian Languages)
+*The 4 held-out OOS leaks were all foreign/sports legal-worded distractors (`US green card`, `GDPR Germany`, `cricket no-ball`, `cricket out rules`).*
 
-| Language | Code | Correct / Total | Hit@3 |
-| :--- | :---: | :---: | :---: |
-| **English** *(initial default)* | `en` | 31 / 31 | **100.0%** |
-| **Hindi (हिन्दी)** | `hi` | 8 / 8 | **100.0%** |
-| **Punjabi (ਪੰਜਾਬੀ)** | `pa` | 6 / 6 | **100.0%** |
-| **Bengali (বাংলা)** | `bn` | 2 / 2 | **100.0%** |
-| **Marathi (मराठी)** | `mr` | 2 / 2 | **100.0%** |
-| **Telugu (తెలుగు)** | `te` | 2 / 2 | **100.0%** |
-| **Tamil (தமிழ்)** | `ta` | 2 / 2 | **100.0%** |
-| **Gujarati (ગુજરાતી)** | `gu` | 1 / 1 | **100.0%** |
-| **Kannada (ಕನ್ನಡ)** | `kn` | 1 / 1 | **100.0%** |
-| **Malayalam (മലയാളം)** | `ml` | 1 / 1 | **100.0%** |
-| **Odia (ଓଡ଼ିଆ)** | `or` | 1 / 1 | **100.0%** |
-| **Assamese (অসমীয়া)** | `as` | 1 / 1 | **100.0%** |
-| **Urdu (اردو)** *(RTL)* | `ur` | 1 / 1 | **100.0%** |
+### Held-Out Per-Language Breakdown (`eval_test.csv`)
+
+| Language | Code | n | Hit@1 | Hit@3 | Hit@5 | MRR | OOS Refused |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **English** *(initial default)* | `en` | 76 | 38.2% | 55.3% | 61.8% | 0.4610 | 10 / 12 |
+| **Hindi (हिन्दी)** | `hi` | 14 | 35.7% | 50.0% | 50.0% | 0.4286 | 1 / 2 |
+| **Punjabi (ਪੰਜਾਬੀ)** | `pa` | 9 | 44.4% | 44.4% | 55.6% | 0.4667 | 0 / 1 |
+| **Bengali (বাংলা)** | `bn` | 4 | 75.0% | 100.0% | 100.0% | 0.8750 | 1 / 1 |
+| **Marathi (मराठी)** | `mr` | 4 | 75.0% | 100.0% | 100.0% | 0.8750 | 1 / 1 |
+| **Telugu (తెలుగు)** | `te` | 3 | 66.7% | 100.0% | 100.0% | 0.8333 | — |
+| **Tamil (தமிழ்)** | `ta` | 3 | 66.7% | 100.0% | 100.0% | 0.8333 | 1 / 1 |
+| **Gujarati (ગુજરાતી)** | `gu` | 3 | 66.7% | 100.0% | 100.0% | 0.8333 | — |
+| **Kannada (ಕನ್ನಡ)** | `kn` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | 1 / 1 |
+| **Malayalam (മലയാളം)** | `ml` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | — |
+| **Odia (ଓଡ଼ିଆ)** | `or` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | — |
+| **Assamese (অসমীয়া)** | `as` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | — |
+| **Urdu (اردو)** *(RTL)* | `ur` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | 1 / 1 |
+
+### Automated Tests, CI & Observability
+
+- **Backend `pytest` (30 tests):** Covers safety blocking, PII scrubbing, 13-language script detection & offline glossary, exact `(act, section)` citation auditing, follow-up topic anchoring, auth password/OTP lockout/expiry/logout, and document validation. Run with `python -m pytest -v backend/tests`.
+- **Frontend Smoke Tests (4 tests, zero deps):** Verifies all 13 languages, Urdu RTL, script detection, `UI_I18N` / `UI_EXTRA_I18N` completeness, and `ipc_bns_map.json` schema. Run with `npm --prefix frontend test`.
+- **GitHub Actions CI:** `.github/workflows/ci.yml` runs backend `compileall` + `pytest` and frontend smoke tests + `vite build` on every push and pull request.
+- **Persistence & Monitoring:** `render.yaml` configures a persistent disk at `/var/data/app.db` (`DB_PATH`). Optional `SENTRY_DSN` activates Sentry error tracking automatically (`backend/app/observability.py`); `DATABASE_URL` documents the Postgres upgrade path for multi-instance scaling.
 
 ### Component Ablation Study
 

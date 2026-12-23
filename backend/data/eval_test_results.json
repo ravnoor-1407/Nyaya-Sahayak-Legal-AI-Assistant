@@ -1,0 +1,148 @@
+{
+  "dataset": "data/eval_test.csv",
+  "n": 126,
+  "skipped": 5,
+  "hit1": 0.4762,
+  "hit3": 0.6349,
+  "hit5": 0.6825,
+  "mrr": 0.5534,
+  "refused": 16,
+  "out_total": 20,
+  "max_dist": 0.21,
+  "min_lex_sim": 0.145,
+  "by_lang": {
+    "as": 1.0,
+    "bn": 1.0,
+    "en": 0.553,
+    "gu": 1.0,
+    "hi": 0.5,
+    "kn": 1.0,
+    "ml": 1.0,
+    "mr": 1.0,
+    "or": 1.0,
+    "pa": 0.444,
+    "ta": 1.0,
+    "te": 1.0,
+    "ur": 1.0
+  },
+  "by_lang_detail": {
+    "as": {
+      "n": 2,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "bn": {
+      "n": 4,
+      "hit1": 0.75,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 0.875,
+      "oos_refused": 1,
+      "oos_total": 1
+    },
+    "en": {
+      "n": 76,
+      "hit1": 0.3816,
+      "hit3": 0.5526,
+      "hit5": 0.6184,
+      "mrr": 0.461,
+      "oos_refused": 10,
+      "oos_total": 12
+    },
+    "gu": {
+      "n": 3,
+      "hit1": 0.6667,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 0.8333,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "hi": {
+      "n": 14,
+      "hit1": 0.3571,
+      "hit3": 0.5,
+      "hit5": 0.5,
+      "mrr": 0.4286,
+      "oos_refused": 1,
+      "oos_total": 2
+    },
+    "kn": {
+      "n": 2,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 1,
+      "oos_total": 1
+    },
+    "ml": {
+      "n": 2,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "mr": {
+      "n": 4,
+      "hit1": 0.75,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 0.875,
+      "oos_refused": 1,
+      "oos_total": 1
+    },
+    "or": {
+      "n": 2,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "pa": {
+      "n": 9,
+      "hit1": 0.4444,
+      "hit3": 0.4444,
+      "hit5": 0.5556,
+      "mrr": 0.4667,
+      "oos_refused": 0,
+      "oos_total": 1
+    },
+    "ta": {
+      "n": 3,
+      "hit1": 0.6667,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 0.8333,
+      "oos_refused": 1,
+      "oos_total": 1
+    },
+    "te": {
+      "n": 3,
+      "hit1": 0.6667,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 0.8333,
+      "oos_refused": 0,
+      "oos_total": 0
+    },
+    "ur": {
+      "n": 2,
+      "hit1": 1.0,
+      "hit3": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "oos_refused": 1,
+      "oos_total": 1
+    }
+  },
+  "date": "2026-12-23"
+}
