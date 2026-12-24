@@ -5,7 +5,6 @@ import csv
 import json
 import os
 import re
-import urllib.request
 from pathlib import Path
 from typing import Any, Callable, cast
 
@@ -14,6 +13,12 @@ from dotenv import load_dotenv
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from . import llm as _llm
+from .embeddings import (
+    HF_EMBED_MODEL as EMBED,  # noqa: F401
+    active_collection_name,
+    get_local_model as _get_local_model,
+    get_query_embedding,
+)
 from .grounding import (
     FOLLOW_UP_PROMPTS,
     OFFICIAL_FILING_DIRECTORY,
@@ -41,15 +46,18 @@ load_dotenv()
 _BASE_DIR = Path(__file__).resolve().parent.parent
 _DATA_DIR = _BASE_DIR / "data"
 
-EMBED = os.getenv("EMBED_MODEL", "intfloat/multilingual-e5-base")
-CHROMA_PATH = os.getenv("CHROMA_PATH", str(_DATA_DIR / "chroma"))
-col = chromadb.PersistentClient(path=CHROMA_PATH).get_collection("laws")
-MAX_DIST = float(os.getenv("MAX_DIST", "0.21"))
-MIN_LEX_SIM = float(os.getenv("MIN_LEX_SIM", "0.145"))
+Chunk = dict[str, Any]
 
-_local_model: Any = None
-_local_failed: bool = False
-_hf_disabled: bool = False
+with open(_DATA_DIR / "processed" / "chunks.jsonl", encoding="utf-8") as _cf:
+    CHUNKS: list[Chunk] = [json.loads(line) for line in _cf if line.strip()]
+
+CHROMA_PATH = os.getenv("CHROMA_PATH", str(_DATA_DIR / "chroma"))
+_CHROMA_CLIENT = chromadb.PersistentClient(path=CHROMA_PATH)
+ACTIVE_COLLECTION = active_collection_name(_CHROMA_CLIENT, expected_count=len(CHUNKS))
+col = _CHROMA_CLIENT.get_collection(ACTIVE_COLLECTION)
+# Cosine distance cutoff calibrated for the active collection (Gemini 768-dim vs legacy e5-base).
+MAX_DIST = float(os.getenv("MAX_DIST", "0.34" if "gemini" in ACTIVE_COLLECTION.lower() else "0.21"))
+MIN_LEX_SIM = float(os.getenv("MIN_LEX_SIM", "0.145"))
 
 
 def to_english(text: str) -> str:
@@ -57,66 +65,9 @@ def to_english(text: str) -> str:
     return _to_english_base(text, generate_fn=generate)
 
 
-def _get_local_model() -> Any:
-    """Lazily load the local SentenceTransformer model when memory permits and no prior load failed."""
-    global _local_model, _local_failed
-    if os.getenv("RENDER") or os.getenv("LOW_MEM") or _local_failed:
-        return None
-    if _local_model is None:
-        try:
-            from sentence_transformers import SentenceTransformer
-            _local_model = SentenceTransformer(EMBED)
-        except Exception as e:
-            _local_failed = True
-            print(f"[RAG] Could not load local model: {e}")
-            return None
-    return _local_model
-
-
 def _get_query_embedding(query_text: str) -> list[float] | None:
-    """Generate a normalized query embedding, preferring hosted HF inference with circuit breakers."""
-    global _hf_disabled
-    hf_token = os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_API_KEY")
-    if hf_token and not _hf_disabled:
-        endpoints = [
-            f"https://router.huggingface.co/hf-inference/models/{EMBED}",
-            f"https://api-inference.huggingface.co/models/{EMBED}",
-        ]
-        for url in endpoints:
-            try:
-                payload = json.dumps({
-                    "inputs": ["query: " + query_text],
-                    "options": {"wait_for_model": True},
-                }).encode("utf-8")
-                req = urllib.request.Request(
-                    url,
-                    data=payload,
-                    headers={
-                        "Authorization": f"Bearer {hf_token.strip()}",
-                        "Content-Type": "application/json",
-                        "User-Agent": "NyayaSahayak-App",
-                    },
-                )
-                with urllib.request.urlopen(req, timeout=12) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                    vec = data[0] if isinstance(data[0], list) else data
-                    norm = sum(x * x for x in vec) ** 0.5 or 1.0
-                    return [x / norm for x in vec]
-            except Exception as e:
-                print(f"[RAG] HF Inference endpoint ({url}) failed: {e}")
-                if "402" in str(e) or "401" in str(e) or "403" in str(e):
-                    _hf_disabled = True
-                    print("[RAG] Disabling HF Inference endpoint for this session; using fallback.")
-                    break
-
-    local = _get_local_model()
-    if local is not None:
-        try:
-            return local.encode(["query: " + query_text], normalize_embeddings=True).tolist()[0]
-        except Exception as e:
-            print(f"[RAG] Local model encode failed: {e}")
-            return None
-    return None
+    """Delegate query embedding generation to the hosted provider matching ACTIVE_COLLECTION."""
+    return get_query_embedding(query_text, collection_name=ACTIVE_COLLECTION)
 
 
 def __getattr__(name: str) -> Any:
@@ -133,11 +84,6 @@ USE_TITLE = os.getenv("USE_TITLE", "1") == "1"
 USE_MAPPING = os.getenv("USE_MAPPING", "1") == "1"
 
 BNS_ACT = "Bharatiya Nyaya Sanhita, 2023"
-
-Chunk = dict[str, Any]
-
-with open(_DATA_DIR / "processed" / "chunks.jsonl", encoding="utf-8") as _cf:
-    CHUNKS: list[Chunk] = [json.loads(line) for line in _cf if line.strip()]
 
 INDEX: dict[tuple[str, str], list[int]] = {}
 for i, c in enumerate(CHUNKS):

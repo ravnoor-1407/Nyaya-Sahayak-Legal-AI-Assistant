@@ -46,3 +46,20 @@ def test_validator_accepts_bnss_35_and_ni_138_notices() -> None:
     )
     assert _validate_legal_document_smoke(notice_35)[0] is True
     assert _validate_legal_document_smoke(notice_138)[0] is True
+
+
+def test_rate_limit_blocks_excess_requests() -> None:
+    """Confirm pluggable rate limiter enforces sliding-window 429 limits in memory fallback mode."""
+    from types import SimpleNamespace
+    import pytest
+    from fastapi import HTTPException
+    from app import rate_limit
+
+    rate_limit._RATE_BUCKETS.clear()
+    req = SimpleNamespace(headers={"x-forwarded-for": "203.0.113.9"}, client=SimpleNamespace(host="203.0.113.9"))
+    rate_limit.check_rate_limit(req, "test_scope", max_hits=2, window_s=60)
+    rate_limit.check_rate_limit(req, "test_scope", max_hits=2, window_s=60)
+    with pytest.raises(HTTPException) as exc:
+        rate_limit.check_rate_limit(req, "test_scope", max_hits=2, window_s=60)
+    assert exc.value.status_code == 429
+    assert rate_limit.get_rate_limit_backend() in ("memory", "redis")

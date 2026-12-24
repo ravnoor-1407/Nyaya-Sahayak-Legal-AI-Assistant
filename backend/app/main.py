@@ -11,6 +11,7 @@ from .auth import router as auth_router
 from .core import ALLOWED_ORIGINS
 from .db import get_storage_info
 from .observability import capture_exception, init_sentry
+from .rate_limit import get_rate_limit_backend
 from .routers.chat_routes import router as chat_router
 from .routers.contact_routes import router as contact_router
 from .routers.drafting_routes import router as drafting_router
@@ -71,4 +72,5 @@ def health() -> dict[str, Any]:
     return {
         "status": "healthy",
         "storage": get_storage_info(),
+        "rate_limiter": get_rate_limit_backend(),
     }

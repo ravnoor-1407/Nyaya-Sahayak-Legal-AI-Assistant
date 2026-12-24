@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { LANGUAGES, LANG_MAP, VOICE_MAP, detectScript } from "../src/data/languages.js";
 import { UI_I18N } from "../src/data/ui_i18n.js";
 import { UI_EXTRA_I18N } from "../src/data/ui_extra_i18n.js";
+import { UI_TOOLS_I18N } from "../src/data/ui_tools_i18n.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const EXTRA_LANGS = ["bn", "mr", "te", "ta", "gu", "kn", "ml", "or", "as", "ur"];
@@ -40,11 +41,16 @@ test("detectScript recognizes all 13 Indian scripts including Marathi & Assamese
   assert.equal(detectScript("چوری کی سزا کیا ہے؟", "en"), "ur");
 });
 
-test("UI_I18N and UI_EXTRA_I18N cover all 10 extra Indian languages with key FAQ entries", () => {
+test("UI_I18N, UI_EXTRA_I18N, and UI_TOOLS_I18N cover all 10 extra Indian languages", () => {
   for (const code of EXTRA_LANGS) {
     assert.ok(UI_I18N[code], `Missing UI_I18N for ${code}`);
     assert.ok(Object.keys(UI_I18N[code]).length >= 30, `Too few UI_I18N keys for ${code}`);
     assert.ok(UI_EXTRA_I18N[code], `Missing UI_EXTRA_I18N for ${code}`);
+    assert.ok(UI_TOOLS_I18N[code], `Missing UI_TOOLS_I18N for ${code}`);
+    assert.ok(
+      UI_TOOLS_I18N[code]["Generate Legal Draft"],
+      `Missing Drafting Studio button translation for ${code}`
+    );
     assert.ok(
       UI_EXTRA_I18N[code]["What are my rights if police arrest me?"],
       `Missing arrest FAQ translation for ${code}`

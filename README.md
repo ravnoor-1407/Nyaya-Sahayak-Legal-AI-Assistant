@@ -245,6 +245,9 @@ NyayaSahayak/
 │   │   ├── languages.py                        # 13 Indian languages, script detection, glossary & translation cache
 │   │   ├── grounding.py                        # Prompts, filing directory, follow-up anchor & citation audit
 │   │   ├── rag.py                              # Hybrid retrieval (dense + TF-IDF + IPC↔BNS concordance)
+│   │   ├── embeddings.py                       # Gemini 768-dim REST embeddings (no PyTorch), HF/local fallback & cache
+│   │   ├── rate_limit.py                       # Pluggable Redis (REDIS_URL) / in-memory sliding-window rate limiter
+│   │   ├── db_postgres.py                      # Optional PostgreSQL DDL schema & migration helper (DATABASE_URL)
 │   │   ├── llm.py                              # Gemini / Groq provider orchestration
 │   │   ├── safety.py                           # Safety guard: crime block, PII scrub & self-harm help
 │   │   └── routers/
@@ -264,7 +267,11 @@ NyayaSahayak/
 │   │   ├── processed/chunks.jsonl              # Indexed statutory chunks (29+ Acts & Sanhitas)
 │   │   ├── chroma/                             # ChromaDB vector store
 │   │   ├── eval.csv                            # Dev/smoke benchmark (59 in-scope + 12 OOS)
-│   │   └── eval_test.csv                       # Held-out unbiased benchmark (126 in-scope + 20 OOS)
+│   │   └── eval_test.csv                       # Held-out unbiased benchmark (363 queries, 21–93 per language)
+│   ├── scripts/
+│   │   ├── reindex_gemini.py                   # Resumable 768-dim Gemini ChromaDB re-indexer (laws_gemini)
+│   │   ├── eval_faithfulness.py                # End-to-end citation, safety, disclaimer & LLM-judge eval
+│   │   └── eval_ocr.py                         # Vision OCR + risk-classifier check across 5 demo photos
 │   ├── Dockerfile                              # Production container deployment definition
 │   ├── requirements.txt                        # Runtime Python dependencies
 │   └── requirements-dev.txt                    # Lightweight CI/pytest dependencies (no PyTorch)
@@ -414,12 +421,26 @@ We report **both** our development benchmark (`backend/data/eval.csv`) and a **s
 | **Assamese (অসমীয়া)** | `as` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | — |
 | **Urdu (اردو)** *(RTL)* | `ur` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | 1 / 1 |
 
-### Automated Tests, CI & Observability
+### Automated Tests, End-to-End Faithfulness, CI & Scaling Readiness
 
-- **Backend `pytest` (30 tests):** Covers safety blocking, PII scrubbing, 13-language script detection & offline glossary, exact `(act, section)` citation auditing, follow-up topic anchoring, auth password/OTP lockout/expiry/logout, and document validation. Run with `python -m pytest -v backend/tests`.
-- **Frontend Smoke Tests (4 tests, zero deps):** Verifies all 13 languages, Urdu RTL, script detection, `UI_I18N` / `UI_EXTRA_I18N` completeness, and `ipc_bns_map.json` schema. Run with `npm --prefix frontend test`.
-- **GitHub Actions CI:** `.github/workflows/ci.yml` runs backend `compileall` + `pytest` and frontend smoke tests + `vite build` on every push and pull request.
-- **Persistence & Monitoring:** `render.yaml` configures a persistent disk at `/var/data/app.db` (`DB_PATH`). Optional `SENTRY_DSN` activates Sentry error tracking automatically (`backend/app/observability.py`); `DATABASE_URL` documents the Postgres upgrade path for multi-instance scaling.
+- **Backend `pytest` (31 tests):** Covers safety blocking, PII scrubbing, 13-language script detection & offline glossary, exact `(act, section)` citation auditing, follow-up topic anchoring, auth password/OTP lockout/expiry/logout, document validation, and pluggable rate limiting. Run with `python -m pytest -v backend/tests`.
+- **Frontend Smoke Tests (4 tests, zero deps):** Verifies all 13 languages, Urdu RTL, script detection, `UI_I18N` / `UI_EXTRA_I18N` / `UI_TOOLS_I18N` completeness, and `ipc_bns_map.json` schema. Run with `npm --prefix frontend test`.
+- **Playwright E2E Smoke Suite (`frontend/e2e/smoke.spec.js`):** Checks English default + Urdu RTL + Marathi switch, Assistant keyboard toggle, Scanner demo gallery, Drafting Studio form, and Auth inputs. Configured in `frontend/playwright.config.js` and CI job `playwright-e2e`.
+- **End-to-End LLM Faithfulness Eval (`backend/scripts/eval_faithfulness.py`, dated `2026-12-24`, legacy lexical fallback `laws`):**
+  - Expected Statute Hit: **11 / 15 (73.3%)**
+  - Avg Citation Grounding: **83.3%**
+  - Disclaimer Compliance: **14 / 15 (93.3%)** | No-Table Compliance: **15 / 15 (100.0%)**
+  - Independent LLM Judge (Groq, excluding 4 burst-429 calls): **Faithfulness 3.1 / 5 | Helpfulness 3.9 / 5**
+  - Safety / Danger / OOS Checks: **3 / 3 (100.0%)**
+  - *Key insight:* Formal queries scored 5/5, while lexical-only misses on colloquial stories (*bike chain snatching*, *RTI reply days*) caused abstention or hallucinated details — reinforcing why completing the `laws_gemini` re-index is the #1 accuracy upgrade.
+- **Vision OCR Evaluation (`backend/scripts/eval_ocr.py`):** Reproducibly checks all 5 `demo_test_cases/` photos through Gemini Vision OCR and the risk classifier.
+- **Gemini 768-dim Dense Re-Index (Zero PyTorch on Render):** `backend/app/embeddings.py` uses `models/gemini-embedding-001` (`768`-dim cosine, LRU cache). `active_collection_name()` stays safely on `laws` until `laws_gemini` holds all `3,725` chunks (`460/3725` currently indexed; Google free tier caps at `100` chunks/min). Finish anytime with:
+  ```bash
+  cd backend && python scripts/reindex_gemini.py
+  # Paid tier override for ~1 min finish: EMBED_PACE_S=0.5 python scripts/reindex_gemini.py
+  ```
+- **GitHub Actions CI:** `.github/workflows/ci.yml` runs backend `compileall` + `pytest`, frontend smoke tests + `vite build`, and `playwright-e2e` on every push and pull request.
+- **Persistence, Rate Limiting & Monitoring:** `render.yaml` configures a persistent disk at `/var/data/app.db` (`DB_PATH`). Optional `REDIS_URL` upgrades `backend/app/rate_limit.py` from memory to Redis sorted sets; `backend/app/db_postgres.py` provides idempotent PostgreSQL DDL for `DATABASE_URL`; optional `SENTRY_DSN` enables Sentry error tracking (`backend/app/observability.py`).
 
 ### Component Ablation Study
 

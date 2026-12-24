@@ -4,14 +4,13 @@
 import json
 import os
 import re
-import time
 from pathlib import Path
 from typing import Any
 
 import joblib  # type: ignore[reportMissingTypeStubs]
-from fastapi import HTTPException, Request
 
 from . import rag
+from .rate_limit import _RATE_BUCKETS, check_rate_limit, get_rate_limit_backend  # noqa: F401
 
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))  # 10 MB
 MAX_PDF_PAGES = 30
@@ -32,11 +31,6 @@ _DEFAULT_ORIGINS = [
 _env_origins = os.getenv("ALLOWED_ORIGINS", "")
 ALLOWED_ORIGINS = [o.strip() for o in _env_origins.split(",") if o.strip()] or _DEFAULT_ORIGINS
 
-# In-memory sliding-window buckets (single-worker friendly).
-# Production scale note: swap this store for Redis (e.g. REDIS_URL + sorted sets)
-# when running multiple API replicas behind a load balancer.
-_RATE_BUCKETS: dict[str, list[float]] = {}
-
 
 def load_json(path: Path) -> Any:
     """Read and parse a UTF-8 JSON file from disk."""
@@ -54,23 +48,6 @@ CHUNKS: list[dict[str, Any]] = load_jsonl(DATA_DIR / "processed" / "chunks.jsonl
 HELPLINES: Any = load_json(HELPLINES_PATH)
 LEGAL_AID_STATES: Any = load_json(LEGAL_AID_STATES_PATH) if LEGAL_AID_STATES_PATH.exists() else {"states": []}
 CLF: Any = joblib.load(DATA_DIR / "topic_clf.joblib") if (DATA_DIR / "topic_clf.joblib").exists() else None
-
-
-def check_rate_limit(request: Request, scope: str, max_hits: int, window_s: int = 60) -> None:
-    """Enforce a per-IP sliding-window rate limit and raise HTTP 429 when exceeded."""
-    fwd = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    ip = fwd or (request.client.host if request.client else "unknown")
-    key = f"{scope}:{ip}"
-    now = time.time()
-    hits = [t for t in _RATE_BUCKETS.get(key, []) if now - t < window_s]
-    if len(hits) >= max_hits:
-        _RATE_BUCKETS[key] = hits
-        raise HTTPException(
-            status_code=429,
-            detail="Too many requests. Please wait a moment and try again.",
-        )
-    hits.append(now)
-    _RATE_BUCKETS[key] = hits
 
 
 _HINGLISH_HI = re.compile(
