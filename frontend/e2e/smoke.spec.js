@@ -20,14 +20,18 @@ test("home defaults to English and switches to Urdu RTL cleanly", async ({ page 
 
 test("AI Assistant page renders input, voice button, and virtual keyboard toggle", async ({ page }) => {
   await page.goto("/assistant");
-  await expect(page.locator("textarea, input[type='text']").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /keyboard|कीबोर्ड|ਕੀਬੋਰਡ/i }).or(page.locator("button[title*='keyboard' i]")).first()).toBeVisible();
+  await expect(page.locator("input.input").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Toggle virtual keyboard/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Speak your question/i })).toBeVisible();
 });
 
-test("Doc Risk Scanner exposes built-in demo photo gallery and redaction controls", async ({ page }) => {
+test("Doc Risk Scanner exposes built-in demo photo gallery and quick samples", async ({ page }) => {
   await page.goto("/scanner");
-  await expect(page.getByText(/Document|Scanner|Risk/i).first()).toBeVisible();
-  await expect(page.getByText(/Police Summons|Demo|Test This Photo/i).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Legal Document Scanner/i })).toBeVisible();
+  const demoBtn = page.getByRole("button", { name: /Demo Photos \(5\)/i });
+  await expect(demoBtn).toBeVisible();
+  await demoBtn.click();
+  await expect(page.getByText(/Realistic Demo Documents/i)).toBeVisible();
 });
 
 test("Drafting Studio renders form fields and sample presets", async ({ page }) => {

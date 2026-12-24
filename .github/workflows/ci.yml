@@ -68,7 +68,7 @@ jobs:
         run: npm ci
       - name: Build bundle for preview server
         run: npm run build
-      - name: Install Playwright Chromium
-        run: npx --yes @playwright/test@latest install --with-deps chromium
+      - name: Install Playwright test runner & Chromium
+        run: npm install --no-save @playwright/test && npx playwright install --with-deps chromium
       - name: Run Playwright E2E smoke tests
-        run: npx --yes @playwright/test@latest test
+        run: npx playwright test
