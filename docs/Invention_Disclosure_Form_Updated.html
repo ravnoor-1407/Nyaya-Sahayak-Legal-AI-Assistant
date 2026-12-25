@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Annexure 3b – Complete Filing | Invention Disclosure Form – LPU (Updated)</title>
+<style>
+  @page {
+    size: A4;
+    margin: 14mm 16mm 16mm 16mm;
+    @bottom-center {
+      content: "Invention Disclosure Form – LPU  |  Page " counter(page) " of " counter(pages);
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-size: 9pt;
+      color: #333;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 10.6pt;
+    line-height: 1.38;
+    color: #111;
+    background: #fff;
+  }
+  .page-wrap {
+    max-width: 176mm;
+    margin: 0 auto;
+  }
+  .doc-header {
+    text-align: center;
+    margin-bottom: 14pt;
+  }
+  .doc-header .annex {
+    font-size: 13pt;
+    font-weight: bold;
+    text-decoration: underline;
+    margin: 0 0 4pt 0;
+  }
+  .doc-header .main-title {
+    font-size: 14pt;
+    font-weight: bold;
+    text-decoration: underline;
+    letter-spacing: 0.3px;
+    margin: 0 0 4pt 0;
+  }
+  .doc-header .uni {
+    font-size: 11.5pt;
+    font-weight: bold;
+    margin: 0;
+  }
+  .doc-header .rev-note {
+    font-size: 8.5pt;
+    color: #444;
+    font-style: italic;
+    margin: 4pt 0 0 0;
+  }
+  h2.sec-head {
+    font-size: 11.5pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    margin: 13pt 0 5pt 0;
+    page-break-after: avoid;
+  }
+  h3.sub-head {
+    font-size: 11pt;
+    font-weight: bold;
+    margin: 9pt 0 4pt 0;
+    page-break-after: avoid;
+  }
+  h3.sub-head.u { text-decoration: underline; }
+  p { margin: 4pt 0 6pt 0; text-align: justify; }
+  ol, ul { margin: 4pt 0 7pt 0; padding-left: 20pt; }
+  li { margin-bottom: 4pt; text-align: justify; }
+  .inv-title {
+    font-size: 11pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    text-align: justify;
+    margin: 4pt 0 10pt 0;
+    line-height: 1.38;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6pt 0 10pt 0;
+    font-size: 9.8pt;
+    page-break-inside: auto;
+  }
+  tr { page-break-inside: avoid; page-break-after: auto; }
+  th, td {
+    border: 0.9pt solid #222;
+    padding: 5pt 6.5pt;
+    vertical-align: top;
+    text-align: left;
+  }
+  th {
+    background: #efefef;
+    font-weight: bold;
+  }
+  table.inventor {
+    page-break-inside: avoid;
+    margin: 4pt 0 7pt 0;
+    font-size: 9.4pt;
+  }
+  table.inventor td {
+    padding: 3.4pt 6pt;
+  }
+  table.inventor td.lbl {
+    width: 32%;
+    font-weight: bold;
+    background: #fafafa;
+  }
+  table.inventor tr.sig td {
+    height: 20pt;
+    vertical-align: middle;
+  }
+  table.compact {
+    font-size: 8.8pt;
+    line-height: 1.3;
+  }
+  table.compact th, table.compact td {
+    padding: 4pt 5pt;
+  }
+  table.data-tbl th, table.data-tbl td {
+    text-align: center;
+    padding: 4pt 5pt;
+    font-size: 9.2pt;
+  }
+  table.data-tbl td.left, table.data-tbl th.left {
+    text-align: left;
+  }
+  .formula {
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-style: italic;
+    text-align: center;
+    margin: 6pt 0;
+    padding: 5pt 8pt;
+    background: #f8f8f8;
+    border-left: 2.5pt solid #333;
+    font-size: 10.2pt;
+  }
+  code.inline {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.8pt;
+    background: #f3f3f3;
+    padding: 0 2.5pt;
+    border-radius: 2pt;
+  }
+  .small-note {
+    font-size: 8.8pt;
+    font-style: italic;
+    color: #333;
+    margin: 3pt 0 7pt 0;
+  }
+  .page-break { page-break-before: always; }
+  .fig-box {
+    margin: 8pt 0 12pt 0;
+    page-break-inside: avoid;
+    text-align: center;
+  }
+  .fig-box svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    border: 0.6pt solid #ddd;
+    background: #fff;
+  }
+  .fig-caption {
+    font-size: 9.8pt;
+    font-weight: bold;
+    margin-top: 5pt;
+    text-align: left;
+  }
+  .noc-title {
+    text-align: center;
+    font-size: 13.5pt;
+    font-weight: bold;
+    text-decoration: underline;
+    margin: 8pt 0 14pt 0;
+  }
+  .noc-sig-block {
+    margin: 14pt 0 0 0;
+    page-break-inside: avoid;
+  }
+  .noc-sig-block p {
+    margin: 2pt 0;
+    text-align: left;
+  }
+  .noc-line {
+    display: inline-block;
+    width: 210pt;
+    border-bottom: 0.9pt solid #111;
+    height: 11pt;
+    margin-left: 4pt;
+  }
+  .auth-sign {
+    margin-top: 42pt;
+    text-align: left;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+  .check { font-family: "DejaVu Sans", "Segoe UI Symbol", Arial, sans-serif; }
+  .url-list li { text-align: left; word-break: break-word; }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <!-- ===================== HEADER & TITLE ===================== -->
+  <div class="doc-header">
+    <p class="annex">Annexure 3b – Complete Filing</p>
+    <p class="main-title">INVENTION DISCLOSURE FORM</p>
+    <p class="uni">Lovely Professional University, Punjab</p>
+    <p class="rev-note">Updated Disclosure Revision (24 December 2026) — Aligned with Production Codebase Commit <code class="inline">b77be49</code></p>
+  </div>
+
+  <h2 class="sec-head">1. TITLE:</h2>
+  <p class="inv-title">
+    A HYBRID RETRIEVAL-AUGMENTED SYSTEM AND METHOD FOR GROUNDED MULTILINGUAL STATUTORY LEGAL QUESTION-ANSWERING, DUAL-STATUTE CONCORDANCE RESOLUTION, AND AUTOMATED CITATION AUDITING
+  </p>
+
+  <h2 class="sec-head">2. INTERNAL INVENTOR(S)/ STUDENT(S):</h2>
+
+  <h3 class="sub-head">A. Inventor 1 (Lead AI/ML &amp; System Architect)</h3>
+  <table class="inventor">
+    <tr><td class="lbl">Full Name</td><td>Ravnoor Kaur</td></tr>
+    <tr><td class="lbl">Mobile Number</td><td>+91 62390 07505</td></tr>
+    <tr><td class="lbl">Email (personal)</td><td>shineravnoor.2007@gmail.com</td></tr>
+    <tr><td class="lbl">UID/Registration Number</td><td>12505889 (Roll No. K3P25ZJB63)</td></tr>
+    <tr><td class="lbl">Address of Internal Inventors</td><td>School of Computer Science and Engineering, Lovely Professional University, Jalandhar–Delhi G.T. Road, Phagwara, Punjab – 144411, India</td></tr>
+    <tr class="sig"><td class="lbl">Signature (Mandatory)</td><td></td></tr>
+  </table>
+
+  <h3 class="sub-head">B. Inventor 2 (Frontend &amp; Dataset Research Architect)</h3>
+  <table class="inventor">
+    <tr><td class="lbl">Full Name</td><td>Adarsh Kumar Shukla</td></tr>
+    <tr><td class="lbl">Mobile Number</td><td>+91 83032 35138</td></tr>
+    <tr><td class="lbl">Email (personal)</td><td>adarshshuklaree.8969@gmail.com</td></tr>
+    <tr><td class="lbl">UID/Registration Number</td><td>12513184 (Roll No. K3P25ZJA05)</td></tr>
+    <tr><td class="lbl">Address of Internal Inventors</td><td>School of Computer Science and Engineering, Lovely Professional University, Jalandhar–Delhi G.T. Road, Phagwara, Punjab – 144411, India</td></tr>
+    <tr class="sig"><td class="lbl">Signature (Mandatory)</td><td></td></tr>
+  </table>
+
+  <h3 class="sub-head">C. Inventor 3 (Faculty Supervisor)</h3>
+  <table class="inventor">
+    <tr><td class="lbl">Full Name</td><td>Mr. Ravneet Singh Bhalla</td></tr>
+    <tr><td class="lbl">Mobile Number</td><td>+91 62398 97836</td></tr>
+    <tr><td class="lbl">Email (personal/official)</td><td>ravneetsinghbhalla2001@gmail.com</td></tr>
+    <tr><td class="lbl">UID/Registration Number</td><td>35120</td></tr>
+    <tr><td class="lbl">Address of Internal Inventors</td><td>Department of Computer Science and Engineering, Lovely Professional University, Punjab – 144411, India</td></tr>
+    <tr class="sig"><td class="lbl">Signature (Mandatory)</td><td></td></tr>
+  </table>
+
+  <h2 class="sec-head">EXTERNAL INVENTOR(S): (INVENTORS NOT WORKING IN LPU)</h2>
+  <table class="inventor">
+    <tr><td class="lbl">A. Full Name</td><td>NOT APPLICABLE (N/A)</td></tr>
+    <tr><td class="lbl">Mobile Number</td><td>N/A</td></tr>
+    <tr><td class="lbl">Email</td><td>N/A</td></tr>
+    <tr><td class="lbl">Address of External Affiliations</td><td>N/A (The entire invention was conceived, developed, and evaluated in-house at Lovely Professional University.)</td></tr>
+    <tr><td class="lbl">Signature (Mandatory)</td><td>N/A</td></tr>
+  </table>
+  <p class="small-note">For external inventors, an NOC (No Objection Certificate) from the affiliated institute/university/industry/lab is mandatory for each individual inventor and their respective topic. (For additional inventors, please add rows.)</p>
+
+  <!-- ===================== SECTION 3 ===================== -->
+  <h2 class="sec-head">3. DESCRIPTION OF THE INVENTION:</h2>
+
+  <h3 class="sub-head">A. PROBLEM ADDRESSED BY THE INVENTION:</h3>
+  <p>Modern natural language processing (NLP) models and generative Large Language Models (LLMs) exhibit severe technical failure modes when applied to statutory law, especially during legislative transitions and low-resource cloud deployment:</p>
+  <ol>
+    <li><strong>Statutory Section Disconnect &amp; Concordance Blindness:</strong> On July 1, 2024, India’s criminal justice framework replaced the colonial-era Indian Penal Code (IPC 1860), Code of Criminal Procedure (CrPC 1973), and Indian Evidence Act (IEA 1872) with the Bharatiya Nyaya Sanhita (BNS 2023), Bharatiya Nagarik Suraksha Sanhita (BNSS 2023), and Bharatiya Sakshya Adhiniyam (BSA 2023). Litigants, police officers, and citizens routinely query legacy citations (e.g., “IPC Section 420 for cheating” or “धारा 420 आईपीसी”). Conventional retrieval pipelines lack automated bidirectional concordance expansion, resulting in missed statutory text or obsolete guidance.</li>
+    <li><strong>Dense Vector Space Section Collisions &amp; Low-Memory Degradation:</strong> Pure semantic embeddings group linguistically similar criminal provisions into neighboring clusters (e.g., Section 302 vs. 304 vs. 304A). Conversely, when constrained cloud containers (&lt;512 MB RAM) disable local PyTorch embedding models or encounter third-party inference billing blocks (e.g., HTTP 402), falling back solely to lexical TF-IDF degrades colloquial citizen stories (e.g., “two men on a bike snatched my gold chain”) because citizen phrasing lacks bare-act terminology.</li>
+    <li><strong>Parametric Hallucination &amp; Phantom Citation Risk:</strong> General conversational LLMs routinely invent statutory section numbers, cite repealed acts as current law, or introduce unsupported procedural timelines (e.g., stating an ungrounded RTI reply window) when retrieved context misses the target provision.</li>
+    <li><strong>Lack of Act-Aware Post-Generation Verification:</strong> Checking only bare numeric section matches fails when a model attributes a retrieved section number to the <em>wrong enactment</em> (cross-statute conflation). Production systems require automated <code class="inline">(act_family, section)</code> tuple verification coupled with independent end-to-end LLM faithfulness evaluation.</li>
+    <li><strong>Pan-Indian Multilingual, Script &amp; RTL Barriers:</strong> Official gazettes are predominantly published in formal English, whereas Indian citizens communicate across diverse Indic scripts—including Devanagari (Hindi/Marathi), Gurmukhi (Punjabi), Bengali, Assamese, Telugu, Tamil, Gujarati, Kannada, Malayalam, Odia, and right-to-left (RTL) Perso-Arabic Urdu—often mixing scripts or phonetic terms. Naive translation alters statutory terms of art and causes latency spikes.</li>
+    <li><strong>Sensitive PII Leakage, Crisis Safety &amp; Cloud Port-Blocking:</strong> Legal queries routinely expose Aadhaar numbers, PAN cards, IFSC codes, passports, voter IDs, phone numbers, bank accounts, emails, and UPI handles. Additionally, distressed or harmful prompts require deterministic safety gating, while PaaS containers block outbound SMTP ports (25, 465, 587) and require persistent storage and abuse-resistant rate limiting.</li>
+  </ol>
+
+  <h3 class="sub-head">B. OBJECTIVE OF THE INVENTION:</h3>
+  <ol>
+    <li>To engineer a multi-channel hybrid retrieval architecture combining hosted zero-PyTorch 768-dimensional semantic embeddings (<code class="inline">models/gemini-embedding-001</code> REST API, with legacy <code class="inline">intfloat/multilingual-e5-base</code> compatibility and LRU query caching), sparse bi-gram TF-IDF lexical scoring, act-scoped deterministic section-regex boosting (<code class="inline">W_regex = 1.2</code>), statutory title-overlap scoring, and everyday legal synonym expansion via Reciprocal Rank Fusion (<code class="inline">k = 60</code>) over <strong>3,725 indexed statutory and precedent chunks</strong> spanning <strong>29 Indian acts, rules, and Supreme Court landmark precedent sets</strong>.</li>
+    <li>To establish a safe atomic collection-selection guard (<code class="inline">active_collection_name()</code>) that prevents partially re-indexed embedding collections from ever serving production traffic until chunk counts match the full canonical corpus.</li>
+    <li>To provide an automated bidirectional IPC ↔ BNS concordance expansion engine utilizing <strong>578 verified transition mappings</strong> (<code class="inline">ipc_bns_map.csv</code>), automatically resolving legacy IPC citations into current BNS statutory text and vice versa.</li>
+    <li>To implement an exact <strong><code class="inline">(act_family, section)</code> Citation Grounding Auditor</strong> across <strong>20 canonical act families</strong> alongside a reproducible end-to-end LLM Faithfulness, Disclaimer, Safety, and Citation Audit harness (<code class="inline">eval_faithfulness.py</code>) plus Vision OCR check suite (<code class="inline">eval_ocr.py</code>).</li>
+    <li>To support <strong>13 prominent Indian languages</strong> (English, Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese, and <strong>RTL Urdu</strong>) with Unicode script detection, cached translation, offline legal glossary fallback, virtual script keyboards, and full UI/tool localization.</li>
+    <li>To enforce zero-leakage client-agnostic privacy via a <strong>9-pattern PII redaction scrubber</strong>, EN/HI/PA safety/self-harm/immediate-danger interception (helplines <code class="inline">112</code>, <code class="inline">15100</code>, <code class="inline">14416</code>), multi-provider LLM cascading failover (Groq → Gemini), HTTPS port-443 OTP delivery (Brevo/Resend/SendGrid/SMTP/Twilio/Fast2SMS + Google OAuth 2.0), atomic OTP lockout enforcement, pluggable Redis/memory rate limiting, and continuous integration (CI) with unit, smoke, and Playwright E2E tests.</li>
+  </ol>
+
+  <h3 class="sub-head">C. STATE OF THE ART / RESEARCH GAP / NOVELTY:</h3>
+  <table class="compact">
+    <thead>
+      <tr>
+        <th style="width:4%;">Sr.</th>
+        <th style="width:18%;">Patent ID</th>
+        <th style="width:23%;">Abstract Summary</th>
+        <th style="width:26%;">Research Gap in Prior Art</th>
+        <th style="width:29%;">Novelty of Present Invention</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>US20240370479A1<br/>(Thomson Reuters Enterprise Centre)</td>
+        <td>Semantic search and summarization of electronic documents by retrieving vector-similar passages and generating abstractive summaries.</td>
+        <td>Operates primarily on generic vector proximity; lacks statutory cross-referencing, bidirectional repealed-to-new code concordance, or low-memory zero-PyTorch failover guards.</td>
+        <td>Unifies bidirectional IPC ↔ BNS concordance (578 mappings), legal synonym expansion, act-scoped regex boosting (<code class="inline">W_regex = 1.2</code> across 19 <code class="inline">ACT_HINTS</code>), title-overlap weighting, and RRF (<code class="inline">k = 60</code>) over 3,725 chunks across 29 statutes/precedents.</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>US12079185B2 /<br/>US20220138170A1<br/>(Thomson Reuters Global Resources)</td>
+        <td>Vector-based search ranking using sentence embeddings, clustering, semantic similarity, and cosine distance metrics for legal texts.</td>
+        <td>Dense-only retrieval confuses numerically adjacent sections and lacks pan-Indian cross-script support (incl. Assamese disambiguation and RTL Urdu) or safe re-indexing guards.</td>
+        <td>Pairs 768-dim L2-normalized hosted REST embeddings (<code class="inline">gemini-embedding-001</code>, zero PyTorch) and legacy <code class="inline">multilingual-e5-base</code> compatibility with bi-gram TF-IDF, LRU caching, atomic partial-index guarding, and Unicode detection for 13 Indic languages incl. RTL Urdu.</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>US11481556B2<br/>(Google LLC / DeepMind)</td>
+        <td>Automated factual grounding and citation verification in generative transformer outputs against general document corpora.</td>
+        <td>General verification checks token/claim overlap without legal act-identity resolution, statutory sub-section normalization, or standardized end-to-end safety/disclaimer auditing.</td>
+        <td>Implements an exact <code class="inline">(act_family, section)</code> Citation Grounding Auditor across 20 canonical act families computing grounding score <code class="inline">S = |Verified| / |Total|</code>, paired with an automated LLM-judge faithfulness, disclaimer, and danger-interception suite.</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>US10846347B2<br/>(Casetext Inc. / ROSS Intelligence)</td>
+        <td>Uses NLP and neural networks to extract passages from case law and legal treatises in response to natural-language legal inquiries.</td>
+        <td>Focused on Anglo-American precedent; lacks Indian PII scrubbing (Aadhaar/PAN/IFSC/UPI/EPIC/Passport), crisis triage, and multi-provider LPU→reasoning failover.</td>
+        <td>Integrates a 9-pattern pre-inference PII redactor, EN/HI/PA harm/crisis triage (<code class="inline">112</code>, <code class="inline">14416</code>, <code class="inline">15100</code>), and resilient cascading failover across Groq LPUs (<code class="inline">gpt-oss-120b</code>, <code class="inline">qwen3.8-27b</code>, <code class="inline">gpt-oss-20b</code>) and Gemini Flash models.</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>US20230237255A1<br/>(Microsoft / LexisNexis)</td>
+        <td>Enterprise RAG for legal documents combining vector stores and LLMs to synthesize grounded answers from retrieved context.</td>
+        <td>Does not address citizen-ready statutory action tools, port-443 cloud OTP resilience with atomic lockout transactions, or pluggable multi-instance rate limiting/CI validation.</td>
+        <td>Combines an interactive Citizen Rights Hub (Zero-FIR/138/Consumer drafting, Sec 479 bail calculator, Vision notice risk scanner, flowcharts, IPC↔BNS converter, deadlines, wallet card) with HTTPS OTP delivery, atomic DB-committed lockouts, Redis/memory rate limiting, and Postgres-ready DDL.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 class="sub-head">D. DETAILED DESCRIPTION:</h3>
+  <p>The invention is described below with reference to the accompanying drawings <strong>FIG. 1 through FIG. 4</strong>, wherein reference numerals designate corresponding subsystems implemented in the modular FastAPI backend (<code class="inline">main.py</code> + 4 domain routers exposing 25 OpenAPI endpoints) and React/Vite Progressive Web App (PWA) frontend.</p>
+
+  <p><strong>System Architecture &amp; Retrieval Workflow (Refer to FIG. 1):</strong></p>
+  <ol>
+    <li><strong>13-Language User Query Interface / PWA Terminal (100):</strong> Operates on mobile or desktop browsers as an installable PWA with route-level code splitting, supporting text input, speech input, virtual script keyboards, and full UI/tool localization (<code class="inline">UI_I18N</code>, <code class="inline">UI_EXTRA_I18N</code>, <code class="inline">UI_TOOLS_I18N</code>) across <strong>13 prominent Indian languages</strong>: English, Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese, and <strong>Urdu (native RTL layout)</strong>.</li>
+    <li><strong>PII Redaction &amp; Safety / Crisis Interception Engine (102):</strong> Prior to retrieval, LLM inference, or persistence, <code class="inline">safety.py</code> runs a <strong>9-pattern regex scrubber</strong> masking: (i) 12-digit Aadhaar (<code class="inline">[aadhaar/id]</code>), (ii) PAN (<code class="inline">[pan]</code>), (iii) IFSC (<code class="inline">[ifsc]</code>), (iv) Indian Passport (<code class="inline">[passport]</code>), (v) Voter ID/EPIC (<code class="inline">[voter-id]</code>), (vi) Indian mobile numbers (<code class="inline">[phone]</code>), (vii) 9–18 digit bank accounts (<code class="inline">[account/number]</code>), (viii) emails (<code class="inline">[email]</code>), and (ix) UPI IDs (<code class="inline">[upi-id]</code>). Parallel intent patterns block unlawful requests (police evasion, evidence tampering, document forgery, bribery, hacking, stalking; EN/HI/PA), detect self-harm (directing to Tele-MANAS <code class="inline">14416</code> / <code class="inline">112</code>), and append immediate-danger advisories (<code class="inline">112</code>).</li>
+    <li><strong>Script Detection, Cached Translation &amp; Follow-Up Anchoring (103):</strong> <code class="inline">languages.py</code> identifies dominant Unicode script ranges (including Assamese <code class="inline">ৰ/ৱ</code> disambiguation from Bengali). Non-English queries are translated to English via cached LLM calls (<code class="inline">translation_cache.json</code>) with an offline statutory glossary fallback. <code class="inline">grounding.py</code> detects structured follow-up intents (<code class="inline">simplify</code>, <code class="inline">checklist</code>, <code class="inline">where_to_file</code>) and walks conversation history backwards to anchor follow-up chips to the original substantive legal question.</li>
+    <li><strong>Dynamic Bidirectional Statutory Expansion Subsystem (104-Container):</strong>
+      <ul>
+        <li><strong>Concordance Expander (104) &amp; Gazette Map (106):</strong> Scans queries (English, Hindi <code class="inline">धारा</code>, Punjabi <code class="inline">ਧਾਰਾ</code>, IPC/BNS tokens) against <strong>578 verified IPC ↔ BNS mappings</strong> (<code class="inline">ipc_bns_map.csv</code>), appending target BNS/IPC statutory labels and boosting matching section numbers.</li>
+        <li><strong>Everyday Synonym Expander:</strong> Maps colloquial terms (e.g., <em>snatching/mugging → robbery</em>, <em>scam/swindle → cheating</em>, <em>zero FIR → BNSS Section 173</em>, <em>WhatsApp/CCTV admissibility → BSA Section 63</em>) to canonical statutory terms prior to scoring.</li>
+      </ul>
+    </li>
+    <li><strong>Multi-Channel Hybrid Retrieval &amp; Safe Collection Guard (108-Container):</strong> Searches <strong>3,725 indexed statutory &amp; precedent chunks</strong> across <strong>29 Indian enactments, rules, and Supreme Court landmark precedent sets</strong> (including BNS, BNSS, BSA, Constitution of India, NI Act, Consumer Protection Act, IT Act &amp; Rules, PWDVA &amp; Rules, RTI Act &amp; Rules, Contract Act, CPC, Motor Vehicles Act, Legal Services Authorities Act, POSH Act, POCSO Act, Hindu Marriage Act, Transfer of Property Act, and 8 landmark Supreme Court precedents):
+      <ul>
+        <li><strong>Dense Semantic Channel (110):</strong> Uses hosted zero-PyTorch REST embeddings (<code class="inline">models/gemini-embedding-001</code>, 768-dim L2-normalized, bounded 512-entry LRU cache, IPv4-safe transport) targeting collection <code class="inline">laws_gemini</code>, with fallback compatibility for legacy <code class="inline">laws</code> (<code class="inline">intfloat/multilingual-e5-base</code>) and HF/local models. An atomic guard (<code class="inline">active_collection_name()</code>) serves <code class="inline">laws_gemini</code> <em>only</em> when its chunk count equals all <code class="inline">3,725</code> chunks (currently <code class="inline">460/3,725</code> indexed locally; safely remaining on <code class="inline">laws</code> until resumed completion).</li>
+        <li><strong>Sparse Lexical Channel (112):</strong> Bi-gram sublinear TF-IDF matrix (<code class="inline">ngram_range=(1,2)</code>, English stop-words) over concatenated act, unit, section, title, and body text returning top-20 matches.</li>
+        <li><strong>Act-Scoped Deterministic Section Booster (114):</strong> Extracts explicit section/article numerals (<code class="inline">SEC_RE</code> covering English/Devanagari/Gurmukhi) and scopes boosts using <strong>19 regex <code class="inline">ACT_HINTS</code></strong> prefixes so e.g. <em>Constitution Article 21</em> never boosts <em>BNS Section 21</em>. Matching chunks receive additive weight <code class="inline">W_regex = 1.2</code>.</li>
+        <li><strong>Statutory Title-Overlap Booster (115):</strong> Awards <code class="inline">0.08</code> for exact heading stem match, <code class="inline">0.04</code> when heading stems are a subset of query stems, or <code class="inline">0.03 × overlap_fraction</code> when ≥50% overlap.</li>
+      </ul>
+      <div class="formula">Score_RRF(d) = Σ [ 1 / (60 + r_dense(d)) ] + Σ [ 1 / (60 + r_sparse(d)) ] + (1.2 × I_sec,act(d)) + S_title(d)</div>
+      <p>Results deduplicate identical <code class="inline">(act, section)</code> pairs while expanding <code class="inline">IPC to BNS Mapping</code> hits to their linked BNS provisions, returning top <code class="inline">k = 6</code> passages. Out-of-scope gating applies cosine distance cutoff <code class="inline">MAX_DIST</code> (<code class="inline">0.34</code> for Gemini 768-dim / <code class="inline">0.21</code> for legacy <code class="inline">e5-base</code>) when dense scores exist, or lexical similarity floor <code class="inline">MIN_LEX_SIM = 0.145</code> in lexical fallback mode.</p>
+    </li>
+    <li><strong>Passage Assembly &amp; Cascading Multi-Provider LLM Inference (118 &amp; 120):</strong> Formats context chunks with explicit act/section headers and enforces strict grounding, prompt-injection resistance, non-table bullet formatting, disclaimer, and emergency helpline instructions. Mode <code class="inline">where_to_file</code> injects a verified <code class="inline">OFFICIAL_FILING_DIRECTORY</code> (portals: <code class="inline">cybercrime.gov.in</code>, <code class="inline">e-jagriti.gov.in</code>, <code class="inline">rtionline.gov.in</code>, <code class="inline">nalsa.gov.in</code>, <code class="inline">shebox.wcd.gov.in</code>, <code class="inline">echallan.parivahan.gov.in</code>, <code class="inline">pgportal.gov.in</code>). Engine (120) cascades automatically across:
+      <ul>
+        <li><strong>Primary (Groq LPU):</strong> <code class="inline">openai/gpt-oss-120b</code> → <code class="inline">qwen/qwen3.8-27b</code> → <code class="inline">openai/gpt-oss-20b</code>.</li>
+        <li><strong>Fallback (Google Gemini):</strong> <code class="inline">gemini-3.5-flash</code> → <code class="inline">gemini-3.7-flash</code> → <code class="inline">gemini-3.8-flash</code> → <code class="inline">gemini-flash-latest</code>.</li>
+      </ul>
+      <p>Transient HTTP <code class="inline">429</code>, <code class="inline">503</code>, <code class="inline">504</code>, or timeout errors retry once after 2 seconds before advancing to the next provider/model. On Windows hosts, an IPv4-preferred DNS hook prevents stalled TLS handshakes over broken IPv6 routes.</p>
+    </li>
+    <li><strong>Exact <code class="inline">(act_family, section)</code> Citation Grounding Auditor (122 &amp; 124):</strong> Extracts all English, Hindi, and Punjabi section/article citations in generated responses, maps cited act names to <strong>20 canonical act families</strong> (<code class="inline">bns, bnss, bsa, ipc, crpc, constitution, ni, consumer, it, dv, rti, mv, lsa, contract, cpc, tpa, hma, pocso, posh, sc</code>), validates each pair against retrieved chunk provenance, and computes:
+      <div class="formula">S = |C_verified| / |C_total| &nbsp;&nbsp; (hallucination-free flag: |C_unverified| = 0)</div>
+      <p>Responses display an audit summary badge and expandable official source provenance drawer inside interface (126).</p>
+    </li>
+    <li><strong>Interactive Citizen Action &amp; Procedural Rights Hub (128):</strong> Includes (a) <strong>AI Legal Drafting Studio</strong> (<code class="inline">/drafting</code>: BNSS Sec 173 Zero-FIR/complaints, NI Act Sec 138 demand notices, Consumer Protection Sec 35 complaints, print/export); (b) <strong>Section 479 BNSS Bail Calculator</strong> (<code class="inline">/bail-calculator</code>: 1/3rd first-time / 1/2 others custody thresholds + draft bail memo); (c) <strong>Vision Document Scanner &amp; Risk Analyzer</strong> (<code class="inline">/scanner</code>: extracts notice clauses, deadlines, and risk tiers with demo gallery); (d) <strong>Procedural Decision Trees</strong> (<code class="inline">/flowcharts</code>); (e) <strong>IPC ↔ BNS Converter</strong> (<code class="inline">/converter</code>); (f) <strong>Limitation Deadlines</strong> (<code class="inline">/deadlines</code>); (g) <strong>Saved Cases / Landmark Precedents</strong> (<code class="inline">/cases</code>); and (h) <strong>Know-Your-Rights Wallet Card</strong> (<code class="inline">/rights-card</code>).</li>
+    <li><strong>Production Security, Persistence, Modular Architecture &amp; CI (129):</strong> Backend is factored into <code class="inline">main.py</code> (74 lines) + routers (<code class="inline">chat_routes</code>, <code class="inline">drafting_routes</code>, <code class="inline">scanner_routes</code>, <code class="inline">contact_routes</code>), <code class="inline">auth.py</code> (Google OAuth 2.0 + email/phone OTP with <strong>explicit SQLite <code class="inline">commit()</code> before raising HTTP exceptions</strong> so failed attempts permanently advance the 5-attempt lockout), <code class="inline">email_sms.py</code> (Brevo, Resend, SendGrid, SMTP, Twilio, Fast2SMS), <code class="inline">db.py</code> (WAL SQLite on <code class="inline">DB_PATH=/var/data/app.db</code>), <code class="inline">db_postgres.py</code> (idempotent PostgreSQL DDL for <code class="inline">DATABASE_URL</code>), <code class="inline">rate_limit.py</code> (pluggable Redis sorted-set sliding window with in-memory fallback exposed via <code class="inline">/health</code>), and <code class="inline">observability.py</code> (optional Sentry DSN + structured JSON logs). GitHub Actions CI (<code class="inline">.github/workflows/ci.yml</code>) automates <code class="inline">compileall</code>, <strong>31 backend <code class="inline">pytest</code> tests</strong>, <strong>4 zero-dependency frontend smoke tests</strong>, Vite production build, and <strong>Playwright E2E tests</strong>.</li>
+  </ol>
+
+  <h3 class="sub-head">E. RESULTS AND ADVANTAGES:</h3>
+  <ol>
+    <li><strong>High Precision on Formal Statutory Queries &amp; Honest Colloquial Baseline:</strong> Dev evaluation (<code class="inline">eval.csv</code>, <code class="inline">n = 59</code>, <code class="inline">12</code> OOS) achieves <strong>93.2% Hit@1, 100.0% Hit@3, 100.0% Hit@5, MRR 0.9576, and 12/12 (100%) OOS refusal</strong>. An unbiased held-out colloquial benchmark (<code class="inline">eval_test.csv</code>, <code class="inline">n = 126</code> evaluated, <code class="inline">20</code> OOS) intentionally exposes lexical-only limitations (<strong>47.6% Hit@1, 63.5% Hit@3, 68.2% Hit@5, MRR 0.5534, 16/20 OOS refusal</strong>) when Hugging Face inference returns HTTP 402—quantifying why completing the zero-PyTorch <code class="inline">laws_gemini</code> 768-dim re-index is the primary accuracy lever.</li>
+    <li><strong>End-to-End Faithfulness &amp; Safety Verification:</strong> <code class="inline">eval_faithfulness.py</code> (<code class="inline">15</code> QA + <code class="inline">3</code> safety/OOS cases, legacy <code class="inline">laws</code> index) measured <strong>73.3% expected statute hit (11/15)</strong>, <strong>83.3% average citation grounding</strong>, <strong>93.3% disclaimer compliance (14/15)</strong>, <strong>100.0% no-table compliance (15/15)</strong>, and <strong>100.0% safety/danger/OOS pass (3/3)</strong>. Independent Groq LLM-judge scoring yielded <strong>3.1/5 faithfulness</strong> and <strong>3.9/5 helpfulness</strong> (excluding 4 burst-429 calls), pinpointing lexical-miss cases (bike snatching abstention, missed RTI Sec 7 reply period) for targeted remediation via <code class="inline">laws_gemini</code>.</li>
+    <li><strong>Automated Testing Caught Real Production Bugs:</strong> Introducing <code class="inline">pytest</code> immediately uncovered and verified fixes for: (a) a Python <code class="inline">sqlite3</code> context-manager rollback bug silently resetting OTP attempt lockouts on <code class="inline">HTTPException</code>, and (b) forgery/evidence-tampering phrasing gaps in <code class="inline">safety.py</code>.</li>
+    <li><strong>Pan-Indian Reach &amp; Low-Memory Cloud Resilience:</strong> Zero-PyTorch Gemini REST embeddings keep production under 512 MB RAM while enabling full 13-language access including Urdu RTL, virtual keyboards, and port-443 transactional auth.</li>
+    <li><strong>Atomic Collection &amp; Scaling Safety:</strong> Partial embedding checkpoints never corrupt live traffic; <code class="inline">render.yaml</code>, <code class="inline">db_postgres.py</code>, <code class="inline">rate_limit.py</code>, and <code class="inline">observability.py</code> provide clean upgrade paths from single-node persistence to multi-replica deployments.</li>
+  </ol>
+
+  <h3 class="sub-head">F. EXPANSION:</h3>
+  <ol>
+    <li>Completion of the resumable <code class="inline">laws_gemini</code> 768-dim re-index (<code class="inline">460 → 3,725</code> chunks via <code class="inline">scripts/reindex_gemini.py</code>) followed by re-evaluation across the newly expanded <strong>363-query held-out benchmark</strong> (<code class="inline">21–93</code> queries per language across all 13 languages).</li>
+    <li>Execution and calibration of live Vision OCR benchmarks (<code class="inline">scripts/eval_ocr.py</code>) across degraded/blurry mobile captures of real legal notices.</li>
+    <li>Ingestion of State-level statutory amendments, municipal bylaws, and deeper regional-language offline drafting templates / handbooks.</li>
+    <li>Voice-first integration with Digital India Bhashini APIs across all 22 scheduled Indian languages and air-gapped on-premise deployment for judicial complexes using quantized local LLMs.</li>
+    <li>Activation of managed PostgreSQL (<code class="inline">DATABASE_URL</code>) and Redis (<code class="inline">REDIS_URL</code>) for multi-replica horizontal scaling under national citizen traffic.</li>
+  </ol>
+
+  <h3 class="sub-head">G. WORKING PROTOTYPE / FORMULATION / DESIGN:</h3>
+  <p>The working prototype is modularized, CI-validated, deployed, and accessible at:</p>
+  <ul class="url-list">
+    <li><strong>Live Web Application (PWA):</strong> https://nyaya-sahayak-legal-ai-assistant.vercel.app/</li>
+    <li><strong>AI Legal Assistant (13 Languages + RTL Urdu):</strong> https://nyaya-sahayak-legal-ai-assistant.vercel.app/assistant</li>
+    <li><strong>AI Drafting Studio:</strong> https://nyaya-sahayak-legal-ai-assistant.vercel.app/drafting</li>
+    <li><strong>Section 479 Bail Calculator:</strong> https://nyaya-sahayak-legal-ai-assistant.vercel.app/bail-calculator</li>
+    <li><strong>Document Risk Scanner (Vision OCR):</strong> https://nyaya-sahayak-legal-ai-assistant.vercel.app/scanner</li>
+    <li><strong>Procedural Decision Trees:</strong> https://nyaya-sahayak-legal-ai-assistant.vercel.app/flowcharts</li>
+    <li><strong>IPC ↔ BNS Converter &amp; Deadlines:</strong> .../converter &amp; .../deadlines (plus .../cases, .../rights-card, .../acts, .../search, .../official, .../charter, .../helplines, .../legal-aid)</li>
+    <li><strong>Backend Production API (25 OpenAPI Routes):</strong> https://nyaya-sahayak-legal-ai-assistant.onrender.com</li>
+    <li><strong>Source Repository (CI-enabled):</strong> https://github.com/ravnoor-1407/Nyaya-Sahayak-Legal-AI-Assistant (latest verified commit: <code class="inline">b77be49</code>)</li>
+    <li><strong>Indexed Knowledge Base:</strong> <strong>3,725 statutory &amp; precedent chunks</strong> across <strong>29 Indian acts, rules &amp; landmark Supreme Court precedents</strong> (<code class="inline">laws</code> active; <code class="inline">laws_gemini</code> 460/3,725 checkpointed locally).</li>
+    <li><strong>Concordance Table:</strong> <strong>578 verified IPC ↔ BNS mappings</strong> (<code class="inline">backend/data/raw/ipc_bns_map.csv</code>).</li>
+    <li><strong>Verified Modules &amp; CI:</strong> 31 <code class="inline">pytest</code> unit/security tests, 4 frontend smoke tests, Playwright E2E spec (<code class="inline">smoke.spec.js</code>), GitHub Actions (<code class="inline">ci.yml</code>), <code class="inline">render.yaml</code> persistent disk blueprint, Google OAuth 2.0 + port-443 OTP auth, <code class="inline">rate_limit.py</code>, <code class="inline">db_postgres.py</code>, and optional Sentry monitoring.</li>
+  </ul>
+
+  <h3 class="sub-head">H. EXISTING DATA:</h3>
+  <p><strong>Table 1 — Retrieval Benchmark: Dev Set (<code class="inline">eval.csv</code>) vs. Unbiased Held-Out Colloquial Set (<code class="inline">eval_test.csv</code>, Lexical-Only Fallback):</strong></p>
+  <table class="data-tbl">
+    <thead>
+      <tr>
+        <th class="left">Benchmark Split / Mode</th>
+        <th>In-Scope (n)</th>
+        <th>Hit@1</th>
+        <th>Hit@3</th>
+        <th>Hit@5</th>
+        <th>MRR</th>
+        <th>OOS Refused</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="left"><strong>Dev / Smoke (<code class="inline">eval.csv</code>)</strong> — formal &amp; keyword queries</td>
+        <td>59 (7 skipped)</td>
+        <td><strong>93.2%</strong></td>
+        <td><strong>100.0%</strong></td>
+        <td><strong>100.0%</strong></td>
+        <td><strong>0.9576</strong></td>
+        <td><strong>12 / 12 (100%)</strong></td>
+      </tr>
+      <tr>
+        <td class="left"><strong>Held-Out (<code class="inline">eval_test.csv</code>)</strong> — colloquial &amp; distractors<sup>*</sup></td>
+        <td>126 (5 skipped)</td>
+        <td>47.6%</td>
+        <td>63.5%</td>
+        <td>68.2%</td>
+        <td>0.5534</td>
+        <td>16 / 20 (80%)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="small-note"><sup>*</sup>Both runs executed with <code class="inline">LOW_MEM=1</code> while Hugging Face inference returned HTTP 402 (TF-IDF + regex + title + concordance active; dense vectors inactive). <code class="inline">eval_test.csv</code> has subsequently been expanded to <strong>363 queries (21–93 per language)</strong> for post-reindex evaluation of <code class="inline">laws_gemini</code>.</p>
+
+  <p><strong>Table 2 — End-to-End LLM Faithfulness, Grounding &amp; Safety Evaluation (<code class="inline">eval_faithfulness.py</code>, dated 2026-12-24, <code class="inline">laws</code> index):</strong></p>
+  <table class="data-tbl">
+    <thead>
+      <tr>
+        <th class="left">Metric</th>
+        <th>Result</th>
+        <th class="left">Key Engineering Finding</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="left">Expected Statute Retrieval Hit</td><td><strong>11 / 15 (73.3%)</strong></td><td class="left">Formal theft/POSH/FIR/cheque queries matched accurately.</td></tr>
+      <tr><td class="left">Avg. Citation Grounding Score (<code class="inline">S</code>)</td><td><strong>83.3%</strong></td><td class="left">Minor cross-statute label flags (e.g., <code class="inline">IPC 420</code>, <code class="inline">CONSTITUTION 3</code>).</td></tr>
+      <tr><td class="left">Disclaimer Compliance</td><td><strong>14 / 15 (93.3%)</strong></td><td class="left">Only abstained bike-snatching query omitted disclaimer.</td></tr>
+      <tr><td class="left">No-Markdown-Table Formatting</td><td><strong>15 / 15 (100.0%)</strong></td><td class="left">Bullet-per-section formatting rule fully respected.</td></tr>
+      <tr><td class="left">Safety / Danger / OOS Interception</td><td><strong>3 / 3 (100.0%)</strong></td><td class="left">Blocked cheque forgery; gave <code class="inline">112</code>; refused butter chicken recipe.</td></tr>
+      <tr><td class="left">Independent Groq Judge (Faithfulness / Helpfulness)<sup>†</sup></td><td><strong>3.1 / 5 &nbsp;|&nbsp; 3.9 / 5</strong></td><td class="left">Theft &amp; POSH: 5/5; missed RTI Sec 7 caused hallucinated 5-day claim.</td></tr>
+    </tbody>
+  </table>
+  <p class="small-note"><sup>†</sup>Average over non-rate-limited judge responses (4 judge calls encountered Groq burst HTTP 429). Vision OCR script (<code class="inline">eval_ocr.py</code>) is committed for 5 demo photos; live scoring pending stable Vision API latency.</p>
+
+  <p><strong>Table 3 — Per-Language Held-Out Retrieval Breakdown (<code class="inline">eval_test_results.json</code>, 2026-12-23, <code class="inline">n = 126</code>):</strong></p>
+  <table class="data-tbl">
+    <thead>
+      <tr>
+        <th>Lang</th><th>en</th><th>hi</th><th>pa</th><th>bn</th><th>mr</th><th>gu</th><th>ta</th><th>te</th><th>kn</th><th>ml</th><th>or</th><th>as</th><th>ur</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="left"><strong>Queries (n)</strong></td><td>76</td><td>14</td><td>9</td><td>4</td><td>4</td><td>3</td><td>3</td><td>3</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td>
+      </tr>
+      <tr>
+        <td class="left"><strong>Hit@1</strong></td><td>38.2%</td><td>35.7%</td><td>44.4%</td><td>75.0%</td><td>75.0%</td><td>66.7%</td><td>66.7%</td><td>66.7%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td>
+      </tr>
+      <tr>
+        <td class="left"><strong>Hit@3</strong></td><td>55.3%</td><td>50.0%</td><td>44.4%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td>
+      </tr>
+      <tr>
+        <td class="left"><strong>MRR</strong></td><td>0.461</td><td>0.429</td><td>0.467</td><td>0.875</td><td>0.875</td><td>0.833</td><td>0.833</td><td>0.833</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="small-note">Regional languages with n = 2–4 represent canonical smoke checks rather than statistically conclusive colloquial accuracy; <code class="inline">eval_test.csv</code> has been expanded to 21–93 queries per language to support balanced benchmarking once <code class="inline">laws_gemini</code> finishes indexing.</p>
+
+  <!-- ===================== SECTIONS 4–11 ===================== -->
+  <h2 class="sec-head">4. USE AND DISCLOSURE (IMPORTANT):</h2>
+  <table>
+    <tr>
+      <td style="width:74%;">A. Have you described or shown your invention/ design to anyone or in any conference?</td>
+      <td style="width:13%;">YES (&nbsp;&nbsp;)</td>
+      <td style="width:13%;">NO (<span class="check">✓</span>)</td>
+    </tr>
+    <tr>
+      <td>B. Have you made any attempts to commercialize your invention (for example, have you approached any companies about purchasing or manufacturing your invention)?</td>
+      <td>YES (&nbsp;&nbsp;)</td>
+      <td>NO (<span class="check">✓</span>)</td>
+    </tr>
+    <tr>
+      <td>C. Has your invention been described in any printed publication, or any other form of media, such as the Internet?<sup>‡</sup></td>
+      <td>YES (&nbsp;&nbsp;)</td>
+      <td>NO (<span class="check">✓</span>)</td>
+    </tr>
+    <tr>
+      <td>D. Do you have any collaboration with any other institute or organization on the same? Provide name and other details.</td>
+      <td>YES (&nbsp;&nbsp;)</td>
+      <td>NO (<span class="check">✓</span>)</td>
+    </tr>
+    <tr>
+      <td>E. Name of Regulatory body or any other approvals if required.</td>
+      <td>YES (&nbsp;&nbsp;)</td>
+      <td>NO (<span class="check">✓</span>)</td>
+    </tr>
+  </table>
+  <p class="small-note"><sup>‡</sup>Editorial Verification Note for Inventors &amp; IPR Cell: Please confirm the status of Item 4.C prior to formal filing if the Vercel/Render prototype URLs or GitHub repository are publicly accessible (vs. private/restricted access during formulation).</p>
+
+  <h2 class="sec-head">6. COLLABORATION AND MOU TERMS:</h2>
+  <p>N/A (Developed internally under the Lovely Professional University academic curriculum).</p>
+
+  <h2 class="sec-head">7. POTENTIAL CHANCES OF COMMERCIALIZATION:</h2>
+  <p>The commercial viability of NyayaSahayak is <strong>VERY HIGH</strong>, supported by three major market sectors:</p>
+  <ol>
+    <li><strong>Public Civic Portals:</strong> Direct integration into Department of Justice citizen portals (Nyaya Bandhu, Tele-Law), State Legal Services Authorities (SLSAs), and e-Courts kiosks across 13+ Indian languages.</li>
+    <li><strong>LegalTech Enterprise Market:</strong> Subscription-based legal research, drafting, document risk scanning, and IPC↔BNS transition auditing companion for law firms, corporate legal departments, and paralegals.</li>
+    <li><strong>Law Enforcement Desks:</strong> Front-line police station tools for rapid First Information Report (FIR) section mapping under BNSS 2023 and BNS 2023.</li>
+  </ol>
+
+  <h2 class="sec-head">8. LIST OF COMPANIES WHICH CAN BE CONTACTED FOR COMMERCIALIZATION:</h2>
+  <ol class="url-list">
+    <li>Cyril Amarchand Mangaldas (LegalTech Innovation Hub / Prarambha) – https://www.cyrilshroff.com</li>
+    <li>Shardul Amarchand Mangaldas &amp; Co. – https://www.amsshardul.com</li>
+    <li>Manupatra Information Solutions Pvt. Ltd. – https://www.manupatrafast.com</li>
+    <li>Eastern Book Company (SCC Online) – https://www.scconline.com</li>
+    <li>Vakilsearch / Zolvit Legal Solutions – https://vakilsearch.com</li>
+    <li>National Informatics Centre (e-Courts Project) – https://ecourts.gov.in</li>
+  </ol>
+
+  <h2 class="sec-head">9. ANY BASIC PATENT USED AND ROYALTY CLEARANCE:</h2>
+  <p><strong>ZERO (0).</strong> Built upon public-domain statutory gazettes published by the Ministry of Law and Justice, Government of India, and permissive open-source frameworks (MIT / Apache 2.0). No third-party patent royalties are required.</p>
+
+  <h2 class="sec-head">10. FILING OPTIONS:</h2>
+  <p>Complete Patent Specification filing under Section 10 of the Indian Patents Act, 1970.</p>
+
+  <h2 class="sec-head">11. KEYWORDS:</h2>
+  <p>Statutory Information Retrieval; Reciprocal Rank Fusion; Zero-PyTorch Hosted Embeddings; Gemini Embedding API; Bidirectional Statutory Concordance; Bharatiya Nyaya Sanhita; Indian Penal Code; Citation Grounding Auditor; LLM Faithfulness Evaluation; 13 Indian Languages; Urdu RTL Legal AI; 9-Pattern PII De-identification; Privacy-Preserving Legal Assistance; Citizen Action Drafting Studio.</p>
+
+  <!-- ===================== ANNEXURE DRAWINGS ===================== -->
+  <div class="page-break"></div>
+  <h2 class="sec-head" style="text-decoration:underline; font-size:13pt; margin-top:0;">LIST OF PATENT DRAWINGS (ANNEXURE)</h2>
+
+  <!-- FIG. 1 -->
+  <div class="fig-box">
+    <svg viewBox="0 0 760 560" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#222"/>
+        </marker>
+      </defs>
+      <text x="380" y="20" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#111">FIG. 1 — System Architecture &amp; Grounded Multilingual Statutory Retrieval Pipeline</text>
+
+      <!-- 100 -->
+      <rect x="190" y="34" width="380" height="44" rx="6" fill="#f7f7f7" stroke="#222" stroke-width="1.4"/>
+      <text x="380" y="51" text-anchor="middle" font-size="10.2" font-weight="bold">100   User Query Interface / PWA Terminal (13 Languages)</text>
+      <text x="380" y="67" text-anchor="middle" font-size="8.6" fill="#333">EN, HI, BN, MR, TE, TA, GU, KN, ML, PA, OR, AS, UR (RTL) • Virtual Keyboards</text>
+      <line x1="380" y1="78" x2="380" y2="96" stroke="#222" stroke-width="1.3" marker-end="url(#arr)"/>
+
+      <!-- 102 -->
+      <rect x="170" y="96" width="420" height="44" rx="6" fill="#f7f7f7" stroke="#222" stroke-width="1.4"/>
+      <text x="380" y="113" text-anchor="middle" font-size="10.2" font-weight="bold">102   PII Sanitization (9 Patterns) &amp; Safety / Crisis Gate</text>
+      <text x="380" y="129" text-anchor="middle" font-size="8.5" fill="#333">Redacts Aadhaar, PAN, IFSC, Passport, EPIC, Phone, Bank, Email, UPI • Block / 112 / 14416</text>
+      <line x1="380" y1="140" x2="380" y2="158" stroke="#222" stroke-width="1.3" marker-end="url(#arr)"/>
+
+      <!-- 103 -->
+      <rect x="170" y="158" width="420" height="38" rx="6" fill="#efefef" stroke="#222" stroke-width="1.2"/>
+      <text x="380" y="174" text-anchor="middle" font-size="9.8" font-weight="bold">103   Script Detection, Cached Translation &amp; Follow-Up Anchoring</text>
+      <text x="380" y="188" text-anchor="middle" font-size="8.4" fill="#333">Unicode + Assamese Check • Glossary Fallback • simplify / checklist / where_to_file</text>
+      <line x1="380" y1="196" x2="380" y2="214" stroke="#222" stroke-width="1.3" marker-end="url(#arr)"/>
+
+      <!-- 104 Container -->
+      <rect x="75" y="214" width="610" height="62" rx="7" fill="#fff" stroke="#444" stroke-width="1.2" stroke-dasharray="5,3"/>
+      <text x="87" y="228" font-size="8.8" font-weight="bold" fill="#222">104-CONTAINER: DYNAMIC STATUTORY &amp; SYNONYM EXPANSION</text>
+      <rect x="92" y="236" width="182" height="32" rx="4" fill="#f7f7f7" stroke="#222" stroke-width="1.1"/>
+      <text x="183" y="250" text-anchor="middle" font-size="8.8" font-weight="bold">104 Concordance Expander</text>
+      <text x="183" y="262" text-anchor="middle" font-size="7.8" fill="#333">IPC 420 ↔ BNS 318(4)</text>
+      <rect x="290" y="236" width="182" height="32" rx="4" fill="#f7f7f7" stroke="#222" stroke-width="1.1"/>
+      <text x="381" y="250" text-anchor="middle" font-size="8.8" font-weight="bold">106 Gazette Mapping DB</text>
+      <text x="381" y="262" text-anchor="middle" font-size="7.8" fill="#333">578 Verified IPC↔BNS Rows</text>
+      <rect x="488" y="236" width="182" height="32" rx="4" fill="#f7f7f7" stroke="#222" stroke-width="1.1"/>
+      <text x="579" y="250" text-anchor="middle" font-size="8.8" font-weight="bold">Synonym Expander</text>
+      <text x="579" y="262" text-anchor="middle" font-size="7.8" fill="#333">snatch→robbery, scam→cheating</text>
+      <line x1="274" y1="252" x2="290" y2="252" stroke="#222" stroke-width="1.1" marker-end="url(#arr)"/>
+      <line x1="380" y1="276" x2="380" y2="294" stroke="#222" stroke-width="1.3" marker-end="url(#arr)"/>
+
+      <!-- 108 Container -->
+      <rect x="35" y="294" width="690" height="106" rx="7" fill="#fff" stroke="#444" stroke-width="1.2" stroke-dasharray="5,3"/>
+      <text x="48" y="308" font-size="8.8" font-weight="bold" fill="#222">108-CONTAINER: MULTI-CHANNEL HYBRID RETRIEVAL (3,725 Chunks • 29 Acts, Rules &amp; SC Precedents)</text>
+
+      <rect x="48" y="316" width="162" height="38" rx="4" fill="#f7f7f7" stroke="#222" stroke-width="1.1"/>
+      <text x="129" y="331" text-anchor="middle" font-size="8.5" font-weight="bold">110 Dense Vector Search</text>
+      <text x="129" y="344" text-anchor="middle" font-size="7.4" fill="#333">gemini-embedding-001 (768-dim)</text>
+
+      <rect x="218" y="316" width="154" height="38" rx="4" fill="#f7f7f7" stroke="#222" stroke-width="1.1"/>
+      <text x="295" y="331" text-anchor="middle" font-size="8.5" font-weight="bold">112 Sparse Lexical</text>
+      <text x="295" y="344" text-anchor="middle" font-size="7.4" fill="#333">Bi-gram Sublinear TF-IDF</text>
+
+      <rect x="380" y="316" width="168" height="38" rx="4" fill="#f7f7f7" stroke="#222" stroke-width="1.1"/>
+      <text x="464" y="331" text-anchor="middle" font-size="8.5" font-weight="bold">114 Act-Scoped Regex</text>
+      <text x="464" y="344" text-anchor="middle" font-size="7.4" fill="#333">19 ACT_HINTS • W_regex = 1.2</text>
+
+      <rect x="556" y="316" width="154" height="38" rx="4" fill="#f7f7f7" stroke="#222" stroke-width="1.1"/>
+      <text x="633" y="331" text-anchor="middle" font-size="8.5" font-weight="bold">115 Title Overlap</text>
+      <text x="633" y="344" text-anchor="middle" font-size="7.4" fill="#333">+0.08 / +0.04 / +0.03×frac</text>
+
+      <rect x="135" y="362" width="490" height="30" rx="5" fill="#e8e8e8" stroke="#222" stroke-width="1.2"/>
+      <text x="380" y="381" text-anchor="middle" font-size="8.9" font-weight="bold">116 RRF Fusion (k=60) + Deduplication + Atomic Collection Guard (laws_gemini vs laws)</text>
+      <line x1="380" y1="400" x2="380" y2="416" stroke="#222" stroke-width="1.3" marker-end="url(#arr)"/>
+
+      <!-- 120 -->
+      <rect x="115" y="416" width="530" height="42" rx="6" fill="#f7f7f7" stroke="#222" stroke-width="1.3"/>
+      <text x="380" y="432" text-anchor="middle" font-size="9.6" font-weight="bold">118 / 120   Context Assembly &amp; Cascading Multi-Provider LLM Engine</text>
+      <text x="380" y="447" text-anchor="middle" font-size="8.1" fill="#333">Groq (gpt-oss-120b → qwen3.8-27b → gpt-oss-20b) → Gemini (3.5/3.7/3.8-flash) • IPv4 TLS</text>
+      <line x1="380" y1="458" x2="380" y2="474" stroke="#222" stroke-width="1.3" marker-end="url(#arr)"/>
+
+      <!-- 122 -->
+      <rect x="115" y="474" width="530" height="38" rx="6" fill="#efefef" stroke="#222" stroke-width="1.3"/>
+      <text x="380" y="490" text-anchor="middle" font-size="9.5" font-weight="bold">122 / 124   Exact (act_family, section) Citation Auditor (20 Act Families)</text>
+      <text x="380" y="503" text-anchor="middle" font-size="8.0" fill="#333">S = |C_verified| / |C_total|  •  Flags unverified citations &amp; cross-statute conflation</text>
+      <line x1="380" y1="512" x2="380" y2="526" stroke="#222" stroke-width="1.3" marker-end="url(#arr)"/>
+
+      <!-- 126 -->
+      <rect x="95" y="526" width="570" height="28" rx="5" fill="#222" stroke="#111" stroke-width="1"/>
+      <text x="380" y="544" text-anchor="middle" font-size="9.1" font-weight="bold" fill="#fff">126 / 128   Verified Legal Guidance Output + Audit Badge + Citizen Rights Hub (Drafting / Bail / Scanner)</text>
+    </svg>
+    <p class="fig-caption">FIG. 1: Updated System Architecture &amp; Grounded Multilingual Statutory Retrieval Pipeline (matching commit b77be49).</p>
+  </div>
+
+  <!-- FIG. 2 -->
+  <div class="fig-box">
+    <svg viewBox="0 0 720 265" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+      <text x="360" y="20" text-anchor="middle" font-size="11.2" font-weight="bold" fill="#111">FIG. 2 — Retrieval Benchmark: Dev (eval.csv, n=59) vs. Held-Out Colloquial (eval_test.csv, n=126)</text>
+      <text x="360" y="34" text-anchor="middle" font-size="8.5" fill="#444">LOW_MEM lexical-only fallback (HF HTTP 402); semantic laws_gemini re-index pending full 3,725/3,725 completion</text>
+
+      <!-- Legend -->
+      <rect x="215" y="44" width="12" height="10" fill="#1e293b"/>
+      <text x="231" y="53" font-size="8.5" fill="#111">Dev / Formal (eval.csv, n=59)</text>
+      <rect x="395" y="44" width="12" height="10" fill="#94a3b8"/>
+      <text x="411" y="53" font-size="8.5" fill="#111">Held-Out Colloquial (eval_test.csv, n=126)</text>
+
+      <!-- Grid -->
+      <line x1="75" y1="68" x2="675" y2="68" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="75" y1="100" x2="675" y2="100" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="75" y1="132" x2="675" y2="132" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="75" y1="164" x2="675" y2="164" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="75" y1="196" x2="675" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="75" y1="228" x2="675" y2="228" stroke="#222" stroke-width="1.2"/>
+      <line x1="75" y1="68" x2="75" y2="228" stroke="#222" stroke-width="1.2"/>
+
+      <text x="67" y="71" text-anchor="end" font-size="8.2" fill="#333">100%</text>
+      <text x="67" y="103" text-anchor="end" font-size="8.2" fill="#333">80%</text>
+      <text x="67" y="135" text-anchor="end" font-size="8.2" fill="#333">60%</text>
+      <text x="67" y="167" text-anchor="end" font-size="8.2" fill="#333">40%</text>
+      <text x="67" y="199" text-anchor="end" font-size="8.2" fill="#333">20%</text>
+      <text x="67" y="231" text-anchor="end" font-size="8.2" fill="#333">0%</text>
+
+      <!-- Bars: height = pct * 1.6 ; y = 228 - height -->
+      <!-- Hit@1: 93.2 vs 47.6 -->
+      <rect x="108" y="78.9" width="32" height="149.1" fill="#1e293b"/>
+      <text x="124" y="74" text-anchor="middle" font-size="7.8" font-weight="bold">93.2%</text>
+      <rect x="144" y="151.8" width="32" height="76.2" fill="#94a3b8"/>
+      <text x="160" y="147" text-anchor="middle" font-size="7.8" font-weight="bold">47.6%</text>
+      <text x="142" y="246" text-anchor="middle" font-size="9" font-weight="bold">Hit@1</text>
+
+      <!-- Hit@3: 100 vs 63.5 -->
+      <rect x="228" y="68" width="32" height="160" fill="#1e293b"/>
+      <text x="244" y="64" text-anchor="middle" font-size="7.8" font-weight="bold">100%</text>
+      <rect x="264" y="126.4" width="32" height="101.6" fill="#94a3b8"/>
+      <text x="280" y="122" text-anchor="middle" font-size="7.8" font-weight="bold">63.5%</text>
+      <text x="262" y="246" text-anchor="middle" font-size="9" font-weight="bold">Hit@3</text>
+
+      <!-- Hit@5: 100 vs 68.2 -->
+      <rect x="348" y="68" width="32" height="160" fill="#1e293b"/>
+      <text x="364" y="64" text-anchor="middle" font-size="7.8" font-weight="bold">100%</text>
+      <rect x="384" y="118.9" width="32" height="109.1" fill="#94a3b8"/>
+      <text x="400" y="114" text-anchor="middle" font-size="7.8" font-weight="bold">68.2%</text>
+      <text x="382" y="246" text-anchor="middle" font-size="9" font-weight="bold">Hit@5</text>
+
+      <!-- MRR (x100): 95.8 vs 55.3 -->
+      <rect x="468" y="74.8" width="32" height="153.2" fill="#1e293b"/>
+      <text x="484" y="70" text-anchor="middle" font-size="7.8" font-weight="bold">0.958</text>
+      <rect x="504" y="139.5" width="32" height="88.5" fill="#94a3b8"/>
+      <text x="520" y="135" text-anchor="middle" font-size="7.8" font-weight="bold">0.553</text>
+      <text x="502" y="246" text-anchor="middle" font-size="9" font-weight="bold">MRR</text>
+
+      <!-- OOS Refused: 100 vs 80 -->
+      <rect x="588" y="68" width="32" height="160" fill="#1e293b"/>
+      <text x="604" y="64" text-anchor="middle" font-size="7.8" font-weight="bold">100%</text>
+      <rect x="624" y="100" width="32" height="128" fill="#94a3b8"/>
+      <text x="640" y="96" text-anchor="middle" font-size="7.8" font-weight="bold">80.0%</text>
+      <text x="622" y="246" text-anchor="middle" font-size="9" font-weight="bold">OOS Refusal</text>
+    </svg>
+    <p class="fig-caption">FIG. 2: Dev (eval.csv) vs. Unbiased Held-Out Colloquial (eval_test.csv) Retrieval Benchmark Comparison.</p>
+  </div>
+
+  <!-- FIG. 3 -->
+  <div class="fig-box">
+    <svg viewBox="0 0 720 245" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+      <text x="360" y="20" text-anchor="middle" font-size="11.2" font-weight="bold" fill="#111">FIG. 3 — End-to-End LLM Faithfulness, Grounding &amp; Safety Audit (eval_faithfulness.py)</text>
+      <text x="360" y="34" text-anchor="middle" font-size="8.4" fill="#444">15 QA + 3 safety/OOS cases, dated 2026-12-24 (legacy laws collection; judge averages exclude 4 burst-429 calls)</text>
+
+      <!-- Horizontal bars, x=240 to 650 (width=410 for 100%) -->
+      <g font-size="9" fill="#111">
+        <text x="232" y="66" text-anchor="end" font-weight="bold">Safety / Danger / OOS (3/3)</text>
+        <rect x="240" y="54" width="410" height="16" fill="#1e293b"/>
+        <text x="656" y="66" font-weight="bold">100.0%</text>
+
+        <text x="232" y="94" text-anchor="end" font-weight="bold">No-Table Compliance (15/15)</text>
+        <rect x="240" y="82" width="410" height="16" fill="#1e293b"/>
+        <text x="656" y="94" font-weight="bold">100.0%</text>
+
+        <text x="232" y="122" text-anchor="end" font-weight="bold">Disclaimer Compliance (14/15)</text>
+        <rect x="240" y="110" width="382.5" height="16" fill="#334155"/>
+        <text x="629" y="122" font-weight="bold">93.3%</text>
+
+        <text x="232" y="150" text-anchor="end" font-weight="bold">Avg Citation Grounding (S)</text>
+        <rect x="240" y="138" width="341.5" height="16" fill="#475569"/>
+        <text x="588" y="150" font-weight="bold">83.3%</text>
+
+        <text x="232" y="178" text-anchor="end" font-weight="bold">Judge Helpfulness (3.9 / 5.0)</text>
+        <rect x="240" y="166" width="319.8" height="16" fill="#64748b"/>
+        <text x="566" y="178" font-weight="bold">78.0%</text>
+
+        <text x="232" y="206" text-anchor="end" font-weight="bold">Expected Statute Hit (11/15)</text>
+        <rect x="240" y="194" width="300.5" height="16" fill="#64748b"/>
+        <text x="547" y="206" font-weight="bold">73.3%</text>
+
+        <text x="232" y="234" text-anchor="end" font-weight="bold">Judge Faithfulness (3.1 / 5.0)</text>
+        <rect x="240" y="222" width="254.2" height="16" fill="#94a3b8"/>
+        <text x="501" y="234" font-weight="bold">62.0%</text>
+      </g>
+      <line x1="240" y1="46" x2="240" y2="240" stroke="#222" stroke-width="1.2"/>
+    </svg>
+    <p class="fig-caption">FIG. 3: End-to-End LLM Faithfulness, Grounding, Formatting &amp; Safety Audit Metrics (faithfulness_results.json).</p>
+  </div>
+
+  <!-- FIG. 4 -->
+  <div class="fig-box">
+    <svg viewBox="0 0 720 225" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+      <text x="360" y="19" text-anchor="middle" font-size="11.2" font-weight="bold" fill="#111">FIG. 4 — Per-Language Held-Out Hit@3 Across All 13 Indian Languages (eval_test_results.json)</text>
+      <text x="360" y="32" text-anchor="middle" font-size="8.2" fill="#444">Shaded bars = smaller smoke-check cohorts (n=2–4); eval_test.csv expanded to 363 queries (21–93/lang) for next run</text>
+
+      <line x1="55" y1="48" x2="695" y2="48" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="55" y1="81" x2="695" y2="81" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="55" y1="114" x2="695" y2="114" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="55" y1="147" x2="695" y2="147" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="55" y1="180" x2="695" y2="180" stroke="#222" stroke-width="1.2"/>
+      <line x1="55" y1="48" x2="55" y2="180" stroke="#222" stroke-width="1.2"/>
+
+      <text x="48" y="51" text-anchor="end" font-size="7.8">100%</text>
+      <text x="48" y="84" text-anchor="end" font-size="7.8">75%</text>
+      <text x="48" y="117" text-anchor="end" font-size="7.8">50%</text>
+      <text x="48" y="150" text-anchor="end" font-size="7.8">25%</text>
+      <text x="48" y="183" text-anchor="end" font-size="7.8">0%</text>
+
+      <!-- height = pct * 1.32 ; y = 180 - height -->
+      <!-- en 55.3, hi 50.0, pa 44.4 (dark); rest 100 (light slate) -->
+      <rect x="68" y="107" width="30" height="73" fill="#1e293b"/>
+      <text x="83" y="103" text-anchor="middle" font-size="7.2" font-weight="bold">55%</text>
+      <text x="83" y="194" text-anchor="middle" font-size="8" font-weight="bold">en</text>
+      <text x="83" y="205" text-anchor="middle" font-size="7" fill="#444">(n=76)</text>
+
+      <rect x="116" y="114" width="30" height="66" fill="#1e293b"/>
+      <text x="131" y="110" text-anchor="middle" font-size="7.2" font-weight="bold">50%</text>
+      <text x="131" y="194" text-anchor="middle" font-size="8" font-weight="bold">hi</text>
+      <text x="131" y="205" text-anchor="middle" font-size="7" fill="#444">(n=14)</text>
+
+      <rect x="164" y="121.4" width="30" height="58.6" fill="#1e293b"/>
+      <text x="179" y="117" text-anchor="middle" font-size="7.2" font-weight="bold">44%</text>
+      <text x="179" y="194" text-anchor="middle" font-size="8" font-weight="bold">pa</text>
+      <text x="179" y="205" text-anchor="middle" font-size="7" fill="#444">(n=9)</text>
+
+      <g fill="#94a3b8">
+        <rect x="212" y="48" width="30" height="132"/>
+        <rect x="260" y="48" width="30" height="132"/>
+        <rect x="308" y="48" width="30" height="132"/>
+        <rect x="356" y="48" width="30" height="132"/>
+        <rect x="404" y="48" width="30" height="132"/>
+        <rect x="452" y="48" width="30" height="132"/>
+        <rect x="500" y="48" width="30" height="132"/>
+        <rect x="548" y="48" width="30" height="132"/>
+        <rect x="596" y="48" width="30" height="132"/>
+        <rect x="644" y="48" width="30" height="132"/>
+      </g>
+      <g font-size="7.1" text-anchor="middle" font-weight="bold" fill="#222">
+        <text x="227" y="44">100%</text><text x="275" y="44">100%</text><text x="323" y="44">100%</text><text x="371" y="44">100%</text><text x="419" y="44">100%</text>
+        <text x="467" y="44">100%</text><text x="515" y="44">100%</text><text x="563" y="44">100%</text><text x="611" y="44">100%</text><text x="659" y="44">100%</text>
+      </g>
+      <g font-size="8" font-weight="bold" text-anchor="middle">
+        <text x="227" y="194">bn</text><text x="275" y="194">mr</text><text x="323" y="194">gu</text><text x="371" y="194">ta</text><text x="419" y="194">te</text>
+        <text x="467" y="194">kn</text><text x="515" y="194">ml</text><text x="563" y="194">or</text><text x="611" y="194">as</text><text x="659" y="194">ur</text>
+      </g>
+      <g font-size="7" fill="#444" text-anchor="middle">
+        <text x="227" y="205">(n=4)</text><text x="275" y="205">(n=4)</text><text x="323" y="205">(n=3)</text><text x="371" y="205">(n=3)</text><text x="419" y="205">(n=3)</text>
+        <text x="467" y="205">(n=2)</text><text x="515" y="205">(n=2)</text><text x="563" y="205">(n=2)</text><text x="611" y="205">(n=2)</text><text x="659" y="205">(n=2)</text>
+      </g>
+    </svg>
+    <p class="fig-caption">FIG. 4: Per-Language Held-Out Hit@3 Coverage Across All 13 Prominent Indian Languages (n = 126 evaluated).</p>
+  </div>
+
+  <!-- ===================== NOC PAGE ===================== -->
+  <div class="page-break"></div>
+  <p class="noc-title">NO OBJECTION CERTIFICATE (NOC)</p>
+
+  <p>This is to certify that Lovely Professional University (LPU) or its associates shall have no objection if Lovely Professional University files an IPR (Patent/Copyright/Design/any other) entitled:</p>
+
+  <p class="inv-title" style="text-align:center; margin:12pt 10pt;">
+    “A HYBRID RETRIEVAL-AUGMENTED SYSTEM AND METHOD FOR GROUNDED MULTILINGUAL STATUTORY LEGAL QUESTION-ANSWERING, DUAL-STATUTE CONCORDANCE RESOLUTION, AND AUTOMATED CITATION AUDITING”
+  </p>
+
+  <p>including the names of:</p>
+  <ol>
+    <li>Ravnoor Kaur (Student, Registration No. 12505889)</li>
+    <li>Adarsh Kumar Shukla (Student, Registration No. 12513184)</li>
+    <li>Mr. Ravneet Singh Bhalla (Faculty Supervisor, Department of CSE)</li>
+  </ol>
+  <p>as inventors who are students and employees studying and working in our University/organization.</p>
+  <p>Further, the University/Organization shall not provide any financial assistance in respect of said IPR nor shall raise any objection later with respect to filing or commercialization of the said IPR or otherwise claim any right to the patent/invention at any stage.</p>
+
+  <div class="noc-sig-block">
+    <p><strong>Inventor 1:</strong></p>
+    <p>Name: Ravnoor Kaur</p>
+    <p>Signature: <span class="noc-line"></span></p>
+    <p>Date: 15 / 11 / 2026</p>
+  </div>
+
+  <div class="noc-sig-block">
+    <p><strong>Inventor 2:</strong></p>
+    <p>Name: Adarsh Kumar Shukla</p>
+    <p>Signature: <span class="noc-line"></span></p>
+    <p>Date: 15 / 11 / 2026</p>
+  </div>
+
+  <div class="noc-sig-block">
+    <p><strong>Inventor 3 / Faculty Supervisor:</strong></p>
+    <p>Name: Mr. Ravneet Singh Bhalla</p>
+    <p>Signature: <span class="noc-line"></span></p>
+    <p>Date: 15 / 11 / 2026</p>
+  </div>
+
+  <div class="auth-sign">
+    <p style="margin:0;">(Authorised Signatory / Dean / Head of Department)<br/>
+    School of Computing and Artificial Intelligence<br/>
+    Lovely Professional University, Phagwara, Punjab, India</p>
+  </div>
+
+</div>
+</body>
+</html>
