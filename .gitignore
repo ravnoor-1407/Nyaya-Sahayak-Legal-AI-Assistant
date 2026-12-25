@@ -4,6 +4,7 @@ backend/.env
 backend/.env.local
 backend/data/app.db
 __pycache__/
+.pytest_cache/
 *.py[cod]
 *$py.class
 *.sqlite3
