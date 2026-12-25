@@ -34,6 +34,7 @@ from .languages import (
     NOT_FOUND,
     USE_TRANSLATE,  # noqa: F401
     detect_script,
+    normalize_legal_query as _normalize_legal_query_base,
     to_english as _to_english_base,
 )
 from .safety import scrub
@@ -63,6 +64,11 @@ MIN_LEX_SIM = float(os.getenv("MIN_LEX_SIM", "0.145"))
 def to_english(text: str) -> str:
     """Translate non-ASCII legal queries to English using the active LLM generator."""
     return _to_english_base(text, generate_fn=generate)
+
+
+def normalize_legal_query(text: str) -> tuple[str, bool]:
+    """Normalize any colloquial query (including English) into statutory search keywords and scope flag."""
+    return _normalize_legal_query_base(text, generate_fn=generate)
 
 
 def _get_query_embedding(query_text: str) -> list[float] | None:
@@ -282,15 +288,20 @@ def _expand_legal_synonyms(q_en: str) -> str:
 
 
 def retrieve(question: str, k: int = 8) -> list[Chunk]:
-    """Run hybrid RRF retrieval combining dense embeddings, TF-IDF, concordance, section, and title boosts."""
+    """Run hybrid RRF retrieval combining dense embeddings, normalized legal keywords, TF-IDF, concordance, section, and title boosts."""
     n = 20
-    q_en_raw = to_english(question)
+    q_norm, in_scope = normalize_legal_query(question)
+    if not in_scope and not SEC_RE.search(question):
+        return []
+    q_en_raw = q_norm or to_english(question)
     q_en = _expand_legal_synonyms(q_en_raw)
-    queries: list[str] = [question] if q_en == question else [question, q_en]
+    queries: list[str] = [q_en]
+    if question.strip().lower() != q_en.strip().lower() and all(ord(ch) < 128 for ch in question):
+        queries.append(question)
     scores: dict[int, float] = {}
     dense_dist: dict[int, float] = {}
 
-    concordance_texts, extra_sections = resolve_concordance_expansions(question)
+    concordance_texts, extra_sections = resolve_concordance_expansions(f"{question} {q_en_raw}")
     for ext in concordance_texts:
         if ext not in queries:
             queries.append(ext)
@@ -382,7 +393,10 @@ def label(h: Chunk) -> str:
 
 def passes_lexical_guard(query: str) -> tuple[bool, float]:
     """Check whether a query is legally in-scope when dense embeddings are unavailable."""
-    q_en_lex = _expand_legal_synonyms(to_english(query))
+    q_norm, in_scope = normalize_legal_query(query)
+    if not in_scope and not SEC_RE.search(query):
+        return False, 0.0
+    q_en_lex = _expand_legal_synonyms(q_norm or to_english(query))
     has_explicit_ref = bool(SEC_RE.search(query) or SEC_RE.search(q_en_lex))
     qv = cast(Any, TFIDF).transform([q_en_lex])
     top_sim = float(max((cast(Any, MATRIX) @ qv.T).toarray().ravel(), default=0.0))

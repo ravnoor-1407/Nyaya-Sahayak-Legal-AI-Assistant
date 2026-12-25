@@ -163,7 +163,7 @@ def main() -> None:
             "no_markdown_table": not has_table,
             "judge": judge,
         })
-        time.sleep(0.3)
+        time.sleep(2.2)
 
     summary = {
         "date": datetime.now().strftime("%Y-%m-%d"),

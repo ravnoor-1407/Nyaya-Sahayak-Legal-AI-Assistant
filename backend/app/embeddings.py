@@ -126,7 +126,15 @@ def embed_gemini_batch(
                     try:
                         for det in resp.json().get("error", {}).get("details", []):
                             if "retryDelay" in det:
-                                wait_s = max(wait_s, int(float(str(det["retryDelay"]).rstrip("s"))) + 2)
+                                suggested = int(float(str(det["retryDelay"]).rstrip("s"))) + 2
+                                if suggested > 300:
+                                    raise RuntimeError(
+                                        f"Daily Gemini embedding quota reached (retry in {suggested}s). "
+                                        "Resume later or use a billed Gemini API key."
+                                    )
+                                wait_s = max(wait_s, suggested)
+                    except RuntimeError:
+                        raise
                     except Exception:
                         pass
                 print(f"[EMB] Rate/transient error ({resp.status_code}), retrying in {wait_s}s...", flush=True)

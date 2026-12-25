@@ -42,3 +42,23 @@ def test_glossary_fallback_translates_core_terms() -> None:
     pa = _glossary_translate("ਚੋਰੀ ਅਤੇ ਜ਼ਮਾਨਤ 303")
     assert "theft" in hi and "303" in hi
     assert "theft" in pa and "bail" in pa and "303" in pa
+
+
+def test_normalize_legal_query_handles_in_scope_and_oos(monkeypatch, tmp_path) -> None:
+    """Verify query normalization maps colloquial questions to legal keywords and rejects OUT_OF_SCOPE."""
+    from app import languages
+
+    monkeypatch.setattr(languages, "CACHE_PATH", str(tmp_path / "cache.json"))
+    languages._TR.clear()
+
+    kw, ok = languages.normalize_legal_query(
+        "Two men on a bike snatched my gold chain",
+        generate_fn=lambda _p: "robbery snatching theft Bharatiya Nyaya Sanhita BNS",
+    )
+    assert ok is True and "robbery" in kw
+
+    kw_oos, ok_oos = languages.normalize_legal_query(
+        "What is the best pizza recipe?",
+        generate_fn=lambda _p: "OUT_OF_SCOPE",
+    )
+    assert ok_oos is False and kw_oos == ""

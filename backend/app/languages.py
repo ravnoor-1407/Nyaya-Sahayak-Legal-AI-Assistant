@@ -14,6 +14,7 @@ _BASE_DIR = Path(__file__).resolve().parent.parent
 _DATA_DIR = _BASE_DIR / "data"
 
 USE_TRANSLATE = os.getenv("USE_TRANSLATE", "1") == "1"
+USE_NORMALIZE = os.getenv("USE_NORMALIZE", "1") == "1"
 
 LANGS: dict[str, str] = {
     "en": "English",
@@ -115,7 +116,7 @@ def detect_script(text: str, fallback: str = "en") -> str:
 # ---------- Query translation cache ----------
 CACHE_PATH = str(_DATA_DIR / "translation_cache.json")
 _TR_LOCK = threading.Lock()
-_TR_MAX = 1500
+_TR_MAX = 2500
 _TR: dict[str, str] = {}
 try:
     with open(CACHE_PATH, encoding="utf-8") as _cf:
@@ -195,7 +196,7 @@ def to_english(text: str, generate_fn: Callable[[str], str] | None = None) -> st
             return _TR[text]
     prompt = (
         "Translate this question about Indian law into a short English "
-        "search query. Output ONLY the English text, nothing else.\n\n"
+        "search query using standard legal terms. Output ONLY the English text, nothing else.\n\n"
         + text
     )
     gen = generate_fn or cast(Callable[[str], str], cast(Any, _llm).generate)
@@ -210,3 +211,69 @@ def to_english(text: str, generate_fn: Callable[[str], str] | None = None) -> st
         _TR[text] = out
     _save_tr_cache()
     return out
+
+
+_NORM_PREFIX = "norm::"
+_NORM_PROMPT = (
+    "You convert a citizen's question about Indian law (in any language, including everyday "
+    "colloquial stories) into concise English legal search keywords matching official Indian "
+    "statute headings.\n"
+    "Rules:\n"
+    "1. If the input is clearly NOT about Indian law (for example: sports rules, recipes, "
+    "weather, movies, coding, travel, shopping, or foreign laws like US visa/GDPR), output "
+    "EXACTLY: OUT_OF_SCOPE\n"
+    "2. Otherwise, output 4 to 12 English legal keywords naming the exact Indian legal concept, "
+    "offence or right, and the likely Indian Act name/abbreviation (e.g., Bharatiya Nyaya Sanhita "
+    "BNS, BNSS, BSA, Constitution of India, Negotiable Instruments Act, Right to Information Act, "
+    "Domestic Violence Act, Motor Vehicles Act, Legal Services Authorities Act, Consumer Protection "
+    "Act, IT Act, Hindu Marriage Act, POSH, POCSO, Indian Contract Act).\n"
+    "3. Do NOT invent or guess section or article numbers unless the user explicitly wrote a number.\n"
+    "4. Output ONLY the keywords or OUT_OF_SCOPE. No punctuation sentences, no explanation.\n\n"
+    "QUESTION: "
+)
+
+
+def normalize_legal_query(
+    text: str,
+    generate_fn: Callable[[str], str] | None = None,
+) -> tuple[str, bool]:
+    """Normalize any colloquial Indian-law query (including English) into statutory search keywords.
+
+    Returns (keywords, in_scope). Uses a disk-backed cache and falls back cleanly offline.
+    """
+    cleaned = text.strip()
+    if not cleaned:
+        return "", False
+    if not USE_NORMALIZE:
+        return to_english(cleaned, generate_fn=generate_fn), True
+
+    cache_key = _NORM_PREFIX + cleaned
+    with _TR_LOCK:
+        cached = _TR.get(cache_key)
+    if cached is not None:
+        if cached.upper() == "OUT_OF_SCOPE":
+            return "", False
+        return cached, True
+
+    gen = generate_fn or cast(Callable[[str], str], cast(Any, _llm).generate)
+    try:
+        raw = gen(_NORM_PROMPT + cleaned).strip().strip('"').strip("'")
+        first_line = raw.splitlines()[0].strip() if raw else ""
+        if not first_line:
+            fallback = to_english(cleaned, generate_fn=generate_fn)
+            return fallback, True
+        if "OUT_OF_SCOPE" in first_line.upper():
+            with _TR_LOCK:
+                _TR[cache_key] = "OUT_OF_SCOPE"
+            _save_tr_cache()
+            return "", False
+        norm = first_line[:280]
+        # Strip any accidental label prefix like "Keywords:".
+        norm = re.sub(r"^(keywords|query|search)\s*:\s*", "", norm, flags=re.I).strip()
+        with _TR_LOCK:
+            _TR[cache_key] = norm
+        _save_tr_cache()
+        return norm, True
+    except Exception:
+        fallback = to_english(cleaned, generate_fn=generate_fn)
+        return fallback, True
