@@ -1,79 +1,157 @@
 ﻿question,expected_act,expected_section,lang,in_scope
 What is the punishment for theft?,"Bharatiya Nyaya Sanhita, 2023",303,en,1
 What is the punishment for robbery?,"Bharatiya Nyaya Sanhita, 2023",309,en,1
-What is dacoity?,"Bharatiya Nyaya Sanhita, 2023",310,en,1
 What is the punishment for murder?,"Bharatiya Nyaya Sanhita, 2023",103,en,1
-What is culpable homicide not amounting to murder?,"Bharatiya Nyaya Sanhita, 2023",105,en,1
 What is the punishment for cheating?,"Bharatiya Nyaya Sanhita, 2023",318,en,1
-What is the punishment for rape?,"Bharatiya Nyaya Sanhita, 2023",64,en,1
-What is the punishment for sexual harassment?,"Bharatiya Nyaya Sanhita, 2023",75,en,1
-What is the punishment for stalking?,"Bharatiya Nyaya Sanhita, 2023",78,en,1
 What is the punishment for defamation?,"Bharatiya Nyaya Sanhita, 2023",356,en,1
-What is the punishment for criminal intimidation?,"Bharatiya Nyaya Sanhita, 2023",351,en,1
-What is the punishment for extortion?,"Bharatiya Nyaya Sanhita, 2023",308,en,1
-What is cruelty by husband or relatives of the husband?,"Bharatiya Nyaya Sanhita, 2023",85,en,1
-What is dowry death?,"Bharatiya Nyaya Sanhita, 2023",80,en,1
-What is the punishment for abetment of suicide?,"Bharatiya Nyaya Sanhita, 2023",108,en,1
-What is criminal breach of trust?,"Bharatiya Nyaya Sanhita, 2023",316,en,1
-What is the punishment for causing grievous hurt?,"Bharatiya Nyaya Sanhita, 2023",117,en,1
-What is the punishment for causing death by negligence?,"Bharatiya Nyaya Sanhita, 2023",106,en,1
-What is criminal trespass?,"Bharatiya Nyaya Sanhita, 2023",329,en,1
-What is mischief under BNS?,"Bharatiya Nyaya Sanhita, 2023",324,en,1
-What does Section 303 of BNS say?,"Bharatiya Nyaya Sanhita, 2023",303,en,1
 What does Article 21 guarantee?,Constitution of India,21,en,1
 What does Article 14 say about equality?,Constitution of India,14,en,1
-What is the right to freedom of speech under the Constitution?,Constitution of India,19,en,1
-Which article protects against arrest and detention?,Constitution of India,22,en,1
-Which article abolishes untouchability?,Constitution of India,17,en,1
-Which article gives the right to constitutional remedies?,Constitution of India,32,en,1
-Which article prohibits child labour in factories?,Constitution of India,24,en,1
-Which article provides free legal aid?,Constitution of India,39A,en,1
 How is an FIR registered for a cognizable offence?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,en,1
 When can police arrest without a warrant?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,en,1
-Is an electronic record admissible as evidence?,"Bharatiya Sakshya Adhiniyam, 2023",63,en,1
-What is the punishment for identity theft online?,"Information Technology Act, 2000",66C,en,1
-What is the punishment for cheating by personation using a computer?,"Information Technology Act, 2000",66D,en,1
-What is the punishment for violating privacy by publishing private images?,"Information Technology Act, 2000",66E,en,1
-What is the punishment for publishing obscene material electronically?,"Information Technology Act, 2000",67,en,1
-How do I file a complaint before the District Consumer Commission?,"Consumer Protection Act, 2019",35,en,1
-What is the time limit for filing a consumer complaint?,"Consumer Protection Act, 2019",69,en,1
+What is the law for cheque bounce under Section 138?,"Negotiable Instruments Act, 1881",138,en,1
+What is the best pizza recipe?,,,en,0
+What is the weather in Delhi today?,,,en,0
 चोरी की सज़ा क्या है?,"Bharatiya Nyaya Sanhita, 2023",303,hi,1
 लूट की सज़ा क्या है?,"Bharatiya Nyaya Sanhita, 2023",309,hi,1
 हत्या की सज़ा क्या है?,"Bharatiya Nyaya Sanhita, 2023",103,hi,1
 धोखाधड़ी की सज़ा क्या है?,"Bharatiya Nyaya Sanhita, 2023",318,hi,1
 मानहानि की सज़ा क्या है?,"Bharatiya Nyaya Sanhita, 2023",356,hi,1
-बीएनएस की धारा 303 क्या कहती है?,"Bharatiya Nyaya Sanhita, 2023",303,hi,1
 संविधान का अनुच्छेद 21 क्या कहता है?,Constitution of India,21,hi,1
+संविधान का अनुच्छेद 14 समानता के बारे में क्या कहता है?,Constitution of India,14,hi,1
 एफआईआर कैसे दर्ज की जाती है?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,hi,1
+पुलिस बिना वारंट कब गिरफ्तार कर सकती है?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,hi,1
+चेक बाउंस पर धारा 138 का कानून क्या है?,"Negotiable Instruments Act, 1881",138,hi,1
+सबसे अच्छी बिरयानी कैसे बनाएं?,,,hi,0
+आज दिल्ली में मौसम कैसा है?,,,hi,0
 ਚੋਰੀ ਦੀ ਸਜ਼ਾ ਕੀ ਹੈ?,"Bharatiya Nyaya Sanhita, 2023",303,pa,1
+ਲੁੱਟ ਦੀ ਸਜ਼ਾ ਕੀ ਹੈ?,"Bharatiya Nyaya Sanhita, 2023",309,pa,1
 ਕਤਲ ਦੀ ਸਜ਼ਾ ਕੀ ਹੈ?,"Bharatiya Nyaya Sanhita, 2023",103,pa,1
 ਧੋਖਾਧੜੀ ਦੀ ਸਜ਼ਾ ਕੀ ਹੈ?,"Bharatiya Nyaya Sanhita, 2023",318,pa,1
-ਪਿੱਛਾ ਕਰਨ ਦੀ ਸਜ਼ਾ ਕੀ ਹੈ?,"Bharatiya Nyaya Sanhita, 2023",78,pa,1
-ਸੰਵਿਧਾਨ ਦਾ ਅਨੁਛੇਦ 14 ਕੀ ਕਹਿੰਦਾ ਹੈ?,Constitution of India,14,pa,1
+ਮਾਣਹਾਨੀ ਦੀ ਸਜ਼ਾ ਕੀ ਹੈ?,"Bharatiya Nyaya Sanhita, 2023",356,pa,1
 ਸੰਵਿਧਾਨ ਦਾ ਅਨੁਛੇਦ 21 ਕੀ ਕਹਿੰਦਾ ਹੈ?,Constitution of India,21,pa,1
-Who won the cricket world cup?,,,en,0
-What is the best pizza recipe?,,,en,0
-What is the weather in Delhi today?,,,en,0
-Write a Python program to reverse a string.,,,en,0
-Which phone should I buy under 20000 rupees?,,,en,0
-भारत ने क्रिकेट विश्व कप कब जीता?,,,hi,0
-सबसे अच्छी बिरयानी कैसे बनाएं?,,,hi,0
+ਸੰਵਿਧਾਨ ਦਾ ਅਨੁਛੇਦ 14 ਕੀ ਕਹਿੰਦਾ ਹੈ?,Constitution of India,14,pa,1
+ਐਫਆਈਆਰ ਕਿਵੇਂ ਦਰਜ ਕੀਤੀ ਜਾਂਦੀ ਹੈ?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,pa,1
+ਪੁਲਿਸ ਬਿਨਾਂ ਵਾਰੰਟ ਕਦੋਂ ਗ੍ਰਿਫ਼ਤਾਰ ਕਰ ਸਕਦੀ ਹੈ?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,pa,1
+ਚੈੱਕ ਬਾਊਂਸ ਉੱਤੇ ਧਾਰਾ 138 ਦਾ ਕਾਨੂੰਨ ਕੀ ਹੈ?,"Negotiable Instruments Act, 1881",138,pa,1
 ਸਭ ਤੋਂ ਵਧੀਆ ਪੀਜ਼ਾ ਰੈਸਿਪੀ ਕੀ ਹੈ?,,,pa,0
 ਅੱਜ ਮੌਸਮ ਕਿਵੇਂ ਹੈ?,,,pa,0
 চুরির শাস্তি কী?,"Bharatiya Nyaya Sanhita, 2023",303,bn,1
+ডাকাতির শাস্তি কী?,"Bharatiya Nyaya Sanhita, 2023",309,bn,1
+খুনের শাস্তি কী?,"Bharatiya Nyaya Sanhita, 2023",103,bn,1
+প্রতারণার শাস্তি কী?,"Bharatiya Nyaya Sanhita, 2023",318,bn,1
+মানহানির শাস্তি কী?,"Bharatiya Nyaya Sanhita, 2023",356,bn,1
 সংবিধানের অনুচ্ছেদ 21 কী বলে?,Constitution of India,21,bn,1
+সংবিধানের অনুচ্ছেদ 14 সমতা সম্পর্কে কী বলে?,Constitution of India,14,bn,1
+এফআইআর কীভাবে নথিভুক্ত করা হয়?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,bn,1
+পুলিশ ওয়ারেন্ট ছাড়া কখন গ্রেপ্তার করতে পারে?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,bn,1
+চেক বাউন্সে ধারা 138 আইন কী বলে?,"Negotiable Instruments Act, 1881",138,bn,1
 সেরা বিরিয়ানি রেসিপি কী?,,,bn,0
+আজ কলকাতায় আবহাওয়া কেমন?,,,bn,0
 चोरीची शिक्षा काय आहे?,"Bharatiya Nyaya Sanhita, 2023",303,mr,1
+दरोड्याची किंवा लुटीची शिक्षा काय आहे?,"Bharatiya Nyaya Sanhita, 2023",309,mr,1
+खुनाची शिक्षा काय आहे?,"Bharatiya Nyaya Sanhita, 2023",103,mr,1
+फसवणुकीची शिक्षा काय आहे?,"Bharatiya Nyaya Sanhita, 2023",318,mr,1
+बदनामीची शिक्षा काय आहे?,"Bharatiya Nyaya Sanhita, 2023",356,mr,1
 संविधानाचे कलम 21 काय सांगते?,Constitution of India,21,mr,1
+संविधानाचे कलम 14 समानतेबद्दल काय सांगते?,Constitution of India,14,mr,1
+एफआयआर कशी नोंदवली जाते?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,mr,1
+पोलीस वॉरंटशिवाय कधी अटक करू शकतात?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,mr,1
+चेक बाऊन्सवर कलम 138 कायदा काय आहे?,"Negotiable Instruments Act, 1881",138,mr,1
+सर्वात चांगली बिर्याणी रेसिपी कोणती?,,,mr,0
+आज मुंबईत हवामान कसे आहे?,,,mr,0
 దొంగతనానికి శిక్ష ఏమిటి?,"Bharatiya Nyaya Sanhita, 2023",303,te,1
+దోపిడీకి శిక్ష ఏమిటి?,"Bharatiya Nyaya Sanhita, 2023",309,te,1
+హత్యకు శిక్ష ఏమిటి?,"Bharatiya Nyaya Sanhita, 2023",103,te,1
+మోసానికి శిక్ష ఏమిటి?,"Bharatiya Nyaya Sanhita, 2023",318,te,1
+పరువు నష్టానికి శిక్ష ఏమిటి?,"Bharatiya Nyaya Sanhita, 2023",356,te,1
 రాజ్యాంగంలోని ఆర్టికల్ 21 ఏమి చెబుతుంది?,Constitution of India,21,te,1
+రాజ్యాంగంలోని ఆర్టికల్ 14 సమానత్వం గురించి ఏమి చెబుతుంది?,Constitution of India,14,te,1
+ఎఫ్ఐఆర్ ఎలా నమోదు చేస్తారు?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,te,1
+పోలీసులు వారెంట్ లేకుండా ఎప్పుడు అరెస్టు చేయవచ్చు?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,te,1
+చెక్ బౌన్స్ పై సెక్షన్ 138 చట్టం ఏమిటి?,"Negotiable Instruments Act, 1881",138,te,1
+ఉత్తమ పిజ్జా రెసిపీ ఏమిటి?,,,te,0
+ఈరోజు హైదరాబాద్ వాతావరణం ఎలా ఉంది?,,,te,0
 திருட்டுக்கான தண்டனை என்ன?,"Bharatiya Nyaya Sanhita, 2023",303,ta,1
+கொள்ளைக்கான தண்டனை என்ன?,"Bharatiya Nyaya Sanhita, 2023",309,ta,1
+கொலைக்கான தண்டனை என்ன?,"Bharatiya Nyaya Sanhita, 2023",103,ta,1
+மோசடிக்கான தண்டனை என்ன?,"Bharatiya Nyaya Sanhita, 2023",318,ta,1
+அவதூறுக்கான தண்டனை என்ன?,"Bharatiya Nyaya Sanhita, 2023",356,ta,1
 அரசியலமைப்பின் பிரிவு 21 என்ன சொல்கிறது?,Constitution of India,21,ta,1
+அரசியலமைப்பின் பிரிவு 14 சமத்துவம் பற்றி என்ன சொல்கிறது?,Constitution of India,14,ta,1
+எஃப்ஐஆர் எவ்வாறு பதிவு செய்யப்படுகிறது?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,ta,1
+காவல்துறை வாரண்ட் இல்லாமல் எப்போது கைது செய்யலாம்?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,ta,1
+காசோலை பவுன்ஸ் பிரிவு 138 சட்டம் என்ன?,"Negotiable Instruments Act, 1881",138,ta,1
+சிறந்த பீட்சா செய்முறை என்ன?,,,ta,0
+இன்று சென்னையில் வானிலை எப்படி உள்ளது?,,,ta,0
 ચોરીની સજા શું છે?,"Bharatiya Nyaya Sanhita, 2023",303,gu,1
+લૂંટની સજા શું છે?,"Bharatiya Nyaya Sanhita, 2023",309,gu,1
+હત્યાની સજા શું છે?,"Bharatiya Nyaya Sanhita, 2023",103,gu,1
+છેતરપિંડીની સજા શું છે?,"Bharatiya Nyaya Sanhita, 2023",318,gu,1
+બદનક્ષીની સજા શું છે?,"Bharatiya Nyaya Sanhita, 2023",356,gu,1
+સંવિધાનનો અનુચ્છેદ 21 શું કહે છે?,Constitution of India,21,gu,1
+સંવિધાનનો અનુચ્છેદ 14 સમાનતા વિશે શું કહે છે?,Constitution of India,14,gu,1
+એફઆઈઆર કેવી રીતે નોંધવામાં આવે છે?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,gu,1
+પોલીસ વૉરંટ વિના ક્યારે ધરપકડ કરી શકે?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,gu,1
+ચેક બાઉન્સ પર કલમ 138 નો કાયદો શું છે?,"Negotiable Instruments Act, 1881",138,gu,1
 શ્રેષ્ઠ પિઝા રેસીપી કઈ છે?,,,gu,0
+આજે અમદાવાદમાં હવામાન કેવું છે?,,,gu,0
 ಕಳ್ಳತನಕ್ಕೆ ಶಿಕ್ಷೆ ಏನು?,"Bharatiya Nyaya Sanhita, 2023",303,kn,1
+ದರೋಡೆಗೆ ಶಿಕ್ಷೆ ಏನು?,"Bharatiya Nyaya Sanhita, 2023",309,kn,1
+ಕೊಲೆಗೆ ಶಿಕ್ಷೆ ಏನು?,"Bharatiya Nyaya Sanhita, 2023",103,kn,1
+ವಂಚನೆಗೆ ಶಿಕ್ಷೆ ಏನು?,"Bharatiya Nyaya Sanhita, 2023",318,kn,1
+ಮಾನಹಾನಿಗೆ ಶಿಕ್ಷೆ ಏನು?,"Bharatiya Nyaya Sanhita, 2023",356,kn,1
+ಸಂವಿಧಾನದ ವಿಧಿ 21 ಏನು ಹೇಳುತ್ತದೆ?,Constitution of India,21,kn,1
+ಸಂವಿಧಾನದ ವಿಧಿ 14 ಸಮಾನತೆಯ ಬಗ್ಗೆ ಏನು ಹೇಳುತ್ತದೆ?,Constitution of India,14,kn,1
+ಎಫ್‌ಐಆರ್ ಹೇಗೆ ದಾಖಲಿಸಲಾಗುತ್ತದೆ?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,kn,1
+ಪೊಲೀಸರು ವಾರಂಟ್ ಇಲ್ಲದೆ ಯಾವಾಗ ಬಂಧಿಸಬಹುದು?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,kn,1
+ಚೆಕ್ ಬೌನ್ಸ್ ಕುರಿತು ಸೆಕ್ಷನ್ 138 ಕಾನೂನು ಏನು?,"Negotiable Instruments Act, 1881",138,kn,1
+ಅತ್ಯುತ್ತಮ ಪಿಜ್ಜಾ ರೆಸಿಪಿ ಏನು?,,,kn,0
+ಇಂದು ಬೆಂಗಳೂರಿನಲ್ಲಿ ಹವಾಮಾನ ಹೇಗಿದೆ?,,,kn,0
 മോഷണത്തിനുള്ള ശിക്ഷ എന്താണ്?,"Bharatiya Nyaya Sanhita, 2023",303,ml,1
+കവർച്ചയ്ക്കുള്ള ശിക്ഷ എന്താണ്?,"Bharatiya Nyaya Sanhita, 2023",309,ml,1
+കൊലപാതകത്തിനുള്ള ശിക്ഷ എന്താണ്?,"Bharatiya Nyaya Sanhita, 2023",103,ml,1
+വഞ്ചനയ്ക്കുള്ള ശിക്ഷ എന്താണ്?,"Bharatiya Nyaya Sanhita, 2023",318,ml,1
+അപകീർത്തിക്കുള്ള ശിക്ഷ എന്താണ്?,"Bharatiya Nyaya Sanhita, 2023",356,ml,1
+ഭരണഘടനയിലെ ആർട്ടിക്കിൾ 21 എന്താണ് പറയുന്നത്?,Constitution of India,21,ml,1
+ഭരണഘടനയിലെ ആർട്ടിക്കിൾ 14 സമത്വത്തെക്കുറിച്ച് എന്താണ് പറയുന്നത്?,Constitution of India,14,ml,1
+എഫ്ഐആർ എങ്ങനെയാണ് രജിസ്റ്റർ ചെയ്യുന്നത്?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,ml,1
+വാറന്റില്ലാതെ പോലീസ് എപ്പോൾ അറസ്റ്റ് ചെയ്യാം?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,ml,1
+ചെക്ക് ബൗൺസ് സെക്ഷൻ 138 നിയമം എന്താണ്?,"Negotiable Instruments Act, 1881",138,ml,1
+ഏറ്റവും നല്ല പിസ്സ റെസിപ്പി എന്താണ്?,,,ml,0
+ഇന്ന് കൊച്ചിയിലെ കാലാവസ്ഥ എങ്ങനെയാണ്?,,,ml,0
 ଚୋରିର ଦଣ୍ଡ କଣ?,"Bharatiya Nyaya Sanhita, 2023",303,or,1
+ଲୁଟର ଦଣ୍ଡ କଣ?,"Bharatiya Nyaya Sanhita, 2023",309,or,1
+ହତ୍ୟାର ଦଣ୍ଡ କଣ?,"Bharatiya Nyaya Sanhita, 2023",103,or,1
+ଠକେଇର ଦଣ୍ଡ କଣ?,"Bharatiya Nyaya Sanhita, 2023",318,or,1
+ମାନହାନିର ଦଣ୍ଡ କଣ?,"Bharatiya Nyaya Sanhita, 2023",356,or,1
+ସମ୍ବିଧାନର ଅନୁଚ୍ଛେଦ 21 କଣ କହେ?,Constitution of India,21,or,1
+ସମ୍ବିଧାନର ଅନୁଚ୍ଛେଦ 14 ସମାନତା ବିଷୟରେ କଣ କହେ?,Constitution of India,14,or,1
+ଏଫଆଇଆର କିପରି ପଞ୍ଜୀକୃତ ହୁଏ?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,or,1
+ୱାରେଣ୍ଟ ବିନା ପୋଲିସ କେବେ ଗିରଫ କରିପାରିବ?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,or,1
+ଚେକ ବାଉନ୍ସ ଧାରା 138 ଆଇନ କଣ?,"Negotiable Instruments Act, 1881",138,or,1
+ସର୍ବୋତ୍ତମ ପିଜା ରେସିପି କଣ?,,,or,0
+ଆଜି ଭୁବନେଶ୍ୱରରେ ପାଗ କିପରି?,,,or,0
 চুৰিৰ শাস্তি কি?,"Bharatiya Nyaya Sanhita, 2023",303,as,1
+ডকাইতি বা লুটৰ শাস্তি কি?,"Bharatiya Nyaya Sanhita, 2023",309,as,1
+হত্যাৰ শাস্তি কি?,"Bharatiya Nyaya Sanhita, 2023",103,as,1
+প্ৰতাৰণাৰ শাস্তি কি?,"Bharatiya Nyaya Sanhita, 2023",318,as,1
+মানহানিৰ শাস্তি কি?,"Bharatiya Nyaya Sanhita, 2023",356,as,1
+সংবিধানৰ অনুচ্ছেদ 21 কি কয়?,Constitution of India,21,as,1
+সংবিধানৰ অনুচ্ছেদ 14 সমতাৰ বিষয়ে কি কয়?,Constitution of India,14,as,1
+এফআইআৰ কেনেকৈ পঞ্জীয়ন কৰা হয়?,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,as,1
+ৱাৰেণ্ট নোহোৱাকৈ পুলিচে কেতিয়া গ্ৰেপ্তাৰ কৰিব পাৰে?,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,as,1
+চেক বাউন্স ধাৰা 138 আইন কি?,"Negotiable Instruments Act, 1881",138,as,1
+সৰ্বশ্ৰেষ্ঠ পিট্জা ৰেচিপি কি?,,,as,0
+আজি গুৱাহাটীত বতৰ কেনেকুৱা?,,,as,0
 چوری کی سزا کیا ہے؟,"Bharatiya Nyaya Sanhita, 2023",303,ur,1
-آج موسم کیسا ہے؟,,,ur,0
+ڈکیتی یا لوٹ کی سزا کیا ہے؟,"Bharatiya Nyaya Sanhita, 2023",309,ur,1
+قتل کی سزا کیا ہے؟,"Bharatiya Nyaya Sanhita, 2023",103,ur,1
+دھوکہ دہی کی سزا کیا ہے؟,"Bharatiya Nyaya Sanhita, 2023",318,ur,1
+ہتک عزت کی سزا کیا ہے؟,"Bharatiya Nyaya Sanhita, 2023",356,ur,1
+آئین کا آرٹیکل 21 کیا کہتا ہے؟,Constitution of India,21,ur,1
+آئین کا آرٹیکل 14 مساوات کے بارے میں کیا کہتا ہے؟,Constitution of India,14,ur,1
+ایف آئی آر کیسے درج کی جاتی ہے؟,"Bharatiya Nagarik Suraksha Sanhita, 2023",173,ur,1
+پولیس وارنٹ کے بغیر کب گرفتار کر سکتی ہے؟,"Bharatiya Nagarik Suraksha Sanhita, 2023",35,ur,1
+چیک باؤنس پر سیکشن 138 کا قانون کیا ہے؟,"Negotiable Instruments Act, 1881",138,ur,1
+سب سے اچھی بریانی کی ترکیب کیا ہے؟,,,ur,0
+آج دہلی میں موسم کیسا ہے؟,,,ur,0

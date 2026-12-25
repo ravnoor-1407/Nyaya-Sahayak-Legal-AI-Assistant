@@ -386,40 +386,45 @@ The application will be accessible at:
 
 ## 📊 Evaluation, Retrieval Benchmarks & Safety Testing
 
-We report **both** our development benchmark (`backend/data/eval.csv`) and a **strictly held-out, unbiased benchmark** (`backend/data/eval_test.csv` — 126 evaluated colloquial/Hinglish/Punglish/13-language queries across 20+ statutes + 20 tricky legal-worded out-of-scope distractors). Both were executed on `2026-12-23` in `LOW_MEM` mode (matching Render Free Tier, where hosted HF embeddings currently return `HTTP 402` and retrieval falls back to hybrid TF-IDF + concordance + synonym/title boosts).
+Both benchmarks are **strictly balanced across all 13 prominent Indian languages** (zero skipped rows, zero script mismatches) so every language comparison is apples-to-apples fair:
+- **`backend/data/eval.csv` (Dev / Practice Set, 156 rows):** **10 formal in-scope + 2 OOS = 12 per language × 13 languages** (powers the Safety Charter via `/api/eval`).
+- **`backend/data/eval_test.csv` (Held-Out / Unseen Set, 260 rows):** **18 realistic colloquial citizen stories + 2 OOS = 20 per language × 13 languages** (never tuned against).
 
-> **Honesty Note:** We never tune thresholds or synonyms against `eval_test.csv`. The gap between the formal dev set (**100.0% Hit@3**) and the colloquial held-out set (**63.5% Hit@3**) accurately shows the real-world cost of running lexical-only fallback without dense semantic embeddings — restoring hosted dense embeddings (e.g., Gemini embeddings or paid HF inference) is our highest-impact next engineering upgrade.
+Both were executed on `2026-12-25` in `LOW_MEM` mode (matching Render Free Tier, where hosted HF embeddings return `HTTP 402` and retrieval falls back to hybrid TF-IDF + concordance + synonym/title boosts).
 
-### Dev vs. Held-Out Retrieval Summary
+> **Honesty & ML Insight:** We never tune thresholds or synonyms against `eval_test.csv`. Notice the huge gap between the formal dev set (**96.9% Hit@3**) and the colloquial held-out set (**45.7% Hit@3**) — and why raw English (`22.2%`) scored *below* translated regional languages (`33–72%`): the LLM query-translation step accidentally normalized colloquial regional phrases into cleaner legal keywords (e.g. `"theft"`), while raw English stayed colloquial. Completing the `laws_gemini` 768-dim dense re-index (plus English query normalization) is the highest-leverage accuracy fix.
 
-| Metric | Dev (`eval.csv`, n=59) | Held-Out (`eval_test.csv`, n=126) |
+### Balanced Dev vs. Held-Out Retrieval Summary
+
+| Metric | Dev (`eval.csv`, n=130) | Held-Out (`eval_test.csv`, n=234) |
 | :--- | :---: | :---: |
-| **Hit@1** | **93.2%** | **47.6%** |
-| **Hit@3** | **100.0%** | **63.5%** |
-| **Hit@5** | **100.0%** | **68.2%** |
-| **MRR** | **0.9576** | **0.5534** |
-| **Out-of-Scope Refused** | **12 / 12 (100.0%)** | **16 / 20 (80.0%)** |
-| Skipped (missing in chunk index) | 7 | 5 |
+| **Questions per language** | **10 in-scope + 2 OOS = 12** | **18 in-scope + 2 OOS = 20** |
+| **Hit@1** | **85.4%** | **29.9%** |
+| **Hit@3** | **96.9%** | **45.7%** |
+| **Hit@5** | **96.9%** | **52.1%** |
+| **MRR** | **0.9090** | **0.3756** |
+| **Out-of-Scope Refused** | **26 / 26 (100.0%)** | **21 / 26 (80.8%)** |
+| Skipped (missing in chunk index) | 0 | 0 |
 
-*The 4 held-out OOS leaks were all foreign/sports legal-worded distractors (`US green card`, `GDPR Germany`, `cricket no-ball`, `cricket out rules`).*
+### Balanced Language-Wise Breakdown (All 13 Prominent Indian Languages)
 
-### Held-Out Per-Language Breakdown (`eval_test.csv`)
+| Language | Code | Dev Hit@1 | Dev Hit@3 | Dev MRR | Dev OOS | Held-Out Hit@1 | Held-Out Hit@3 | Held-Out Hit@5 | Held-Out MRR | Held-Out OOS |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Assamese (অসমীয়া)** | `as` | 80.0% | 100.0% | 0.8833 | 2/2 | 38.9% | 61.1% | 72.2% | 0.5065 | 2/2 |
+| **Bengali (বাংলা)** | `bn` | 90.0% | 100.0% | 0.9500 | 2/2 | 16.7% | 38.9% | 50.0% | 0.2843 | 1/2 |
+| **English** *(default)* | `en` | 90.0% | 100.0% | 0.9500 | 2/2 | 16.7% | 22.2% | 27.8% | 0.1991 | 2/2 |
+| **Gujarati (ગુજરાતી)** | `gu` | 90.0% | 100.0% | 0.9500 | 2/2 | 22.2% | 33.3% | 38.9% | 0.2731 | 1/2 |
+| **Hindi (हिन्दी)** | `hi` | 90.0% | 100.0% | 0.9500 | 2/2 | 38.9% | 55.6% | 61.1% | 0.4769 | 1/2 |
+| **Kannada (ಕನ್ನಡ)** | `kn` | 90.0% | 100.0% | 0.9500 | 2/2 | 27.8% | 44.4% | 50.0% | 0.3537 | 2/2 |
+| **Malayalam (മലയാളം)** | `ml` | 80.0% | 90.0% | 0.8500 | 2/2 | 27.8% | 38.9% | 38.9% | 0.3148 | 2/2 |
+| **Marathi (मराठी)** | `mr` | 90.0% | 100.0% | 0.9500 | 2/2 | 50.0% | 72.2% | 72.2% | 0.5926 | 1/2 |
+| **Odia (ଓଡ଼ିଆ)** | `or` | 90.0% | 100.0% | 0.9500 | 2/2 | 27.8% | 44.4% | 44.4% | 0.3426 | 2/2 |
+| **Punjabi (ਪੰਜਾਬੀ)** | `pa` | 90.0% | 100.0% | 0.9500 | 2/2 | 33.3% | 50.0% | 55.6% | 0.4120 | 1/2 |
+| **Tamil (தமிழ்)** | `ta` | 80.0% | 90.0% | 0.8500 | 2/2 | 22.2% | 38.9% | 50.0% | 0.3148 | 2/2 |
+| **Telugu (తెలుగు)** | `te` | 70.0% | 80.0% | 0.7500 | 2/2 | 27.8% | 38.9% | 50.0% | 0.3398 | 2/2 |
+| **Urdu (اردو)** *(RTL)* | `ur` | 80.0% | 100.0% | 0.8833 | 2/2 | 38.9% | 55.6% | 66.7% | 0.4722 | 2/2 |
 
-| Language | Code | n | Hit@1 | Hit@3 | Hit@5 | MRR | OOS Refused |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **English** *(initial default)* | `en` | 76 | 38.2% | 55.3% | 61.8% | 0.4610 | 10 / 12 |
-| **Hindi (हिन्दी)** | `hi` | 14 | 35.7% | 50.0% | 50.0% | 0.4286 | 1 / 2 |
-| **Punjabi (ਪੰਜਾਬੀ)** | `pa` | 9 | 44.4% | 44.4% | 55.6% | 0.4667 | 0 / 1 |
-| **Bengali (বাংলা)** | `bn` | 4 | 75.0% | 100.0% | 100.0% | 0.8750 | 1 / 1 |
-| **Marathi (मराठी)** | `mr` | 4 | 75.0% | 100.0% | 100.0% | 0.8750 | 1 / 1 |
-| **Telugu (తెలుగు)** | `te` | 3 | 66.7% | 100.0% | 100.0% | 0.8333 | — |
-| **Tamil (தமிழ்)** | `ta` | 3 | 66.7% | 100.0% | 100.0% | 0.8333 | 1 / 1 |
-| **Gujarati (ગુજરાતી)** | `gu` | 3 | 66.7% | 100.0% | 100.0% | 0.8333 | — |
-| **Kannada (ಕನ್ನಡ)** | `kn` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | 1 / 1 |
-| **Malayalam (മലയാളം)** | `ml` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | — |
-| **Odia (ଓଡ଼ିଆ)** | `or` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | — |
-| **Assamese (অসমীয়া)** | `as` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | — |
-| **Urdu (اردو)** *(RTL)* | `ur` | 2 | 100.0% | 100.0% | 100.0% | 1.0000 | 1 / 1 |
+*All 5 held-out OOS leaks were sports/food distractors (`cricket no-ball` in HI/BN, `cricket out rules` in PA/GU, `pizza recipe` in MR).*
 
 ### Automated Tests, End-to-End Faithfulness, CI & Scaling Readiness
 

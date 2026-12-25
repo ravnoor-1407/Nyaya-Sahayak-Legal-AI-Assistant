@@ -1,13 +1,13 @@
 {
   "dataset": "data/eval.csv",
-  "n": 59,
-  "skipped": 7,
-  "hit1": 0.9322,
-  "hit3": 1.0,
-  "hit5": 1.0,
-  "mrr": 0.9576,
-  "refused": 12,
-  "out_total": 12,
+  "n": 130,
+  "skipped": 0,
+  "hit1": 0.8538,
+  "hit3": 0.9692,
+  "hit5": 0.9692,
+  "mrr": 0.909,
+  "refused": 26,
+  "out_total": 26,
   "max_dist": 0.21,
   "min_lex_sim": 0.145,
   "by_lang": {
@@ -17,132 +17,132 @@
     "gu": 1.0,
     "hi": 1.0,
     "kn": 1.0,
-    "ml": 1.0,
+    "ml": 0.9,
     "mr": 1.0,
     "or": 1.0,
     "pa": 1.0,
-    "ta": 1.0,
-    "te": 1.0,
+    "ta": 0.9,
+    "te": 0.8,
     "ur": 1.0
   },
   "by_lang_detail": {
     "as": {
-      "n": 1,
-      "hit1": 1.0,
+      "n": 10,
+      "hit1": 0.8,
       "hit3": 1.0,
       "hit5": 1.0,
-      "mrr": 1.0,
-      "oos_refused": 0,
-      "oos_total": 0
+      "mrr": 0.8833,
+      "oos_refused": 2,
+      "oos_total": 2
     },
     "bn": {
-      "n": 2,
-      "hit1": 1.0,
+      "n": 10,
+      "hit1": 0.9,
       "hit3": 1.0,
       "hit5": 1.0,
-      "mrr": 1.0,
-      "oos_refused": 1,
-      "oos_total": 1
+      "mrr": 0.95,
+      "oos_refused": 2,
+      "oos_total": 2
     },
     "en": {
-      "n": 31,
-      "hit1": 0.9032,
+      "n": 10,
+      "hit1": 0.9,
       "hit3": 1.0,
       "hit5": 1.0,
-      "mrr": 0.9409,
-      "oos_refused": 5,
-      "oos_total": 5
+      "mrr": 0.95,
+      "oos_refused": 2,
+      "oos_total": 2
     },
     "gu": {
-      "n": 1,
-      "hit1": 1.0,
+      "n": 10,
+      "hit1": 0.9,
       "hit3": 1.0,
       "hit5": 1.0,
-      "mrr": 1.0,
-      "oos_refused": 1,
-      "oos_total": 1
+      "mrr": 0.95,
+      "oos_refused": 2,
+      "oos_total": 2
     },
     "hi": {
-      "n": 8,
-      "hit1": 0.875,
+      "n": 10,
+      "hit1": 0.9,
       "hit3": 1.0,
       "hit5": 1.0,
-      "mrr": 0.9167,
+      "mrr": 0.95,
       "oos_refused": 2,
       "oos_total": 2
     },
     "kn": {
-      "n": 1,
-      "hit1": 1.0,
+      "n": 10,
+      "hit1": 0.9,
       "hit3": 1.0,
       "hit5": 1.0,
-      "mrr": 1.0,
-      "oos_refused": 0,
-      "oos_total": 0
+      "mrr": 0.95,
+      "oos_refused": 2,
+      "oos_total": 2
     },
     "ml": {
-      "n": 1,
-      "hit1": 1.0,
-      "hit3": 1.0,
-      "hit5": 1.0,
-      "mrr": 1.0,
-      "oos_refused": 0,
-      "oos_total": 0
+      "n": 10,
+      "hit1": 0.8,
+      "hit3": 0.9,
+      "hit5": 0.9,
+      "mrr": 0.85,
+      "oos_refused": 2,
+      "oos_total": 2
     },
     "mr": {
-      "n": 2,
-      "hit1": 1.0,
+      "n": 10,
+      "hit1": 0.9,
       "hit3": 1.0,
       "hit5": 1.0,
-      "mrr": 1.0,
-      "oos_refused": 0,
-      "oos_total": 0
+      "mrr": 0.95,
+      "oos_refused": 2,
+      "oos_total": 2
     },
     "or": {
-      "n": 1,
-      "hit1": 1.0,
+      "n": 10,
+      "hit1": 0.9,
       "hit3": 1.0,
       "hit5": 1.0,
-      "mrr": 1.0,
-      "oos_refused": 0,
-      "oos_total": 0
+      "mrr": 0.95,
+      "oos_refused": 2,
+      "oos_total": 2
     },
     "pa": {
-      "n": 6,
-      "hit1": 1.0,
+      "n": 10,
+      "hit1": 0.9,
       "hit3": 1.0,
       "hit5": 1.0,
-      "mrr": 1.0,
+      "mrr": 0.95,
       "oos_refused": 2,
       "oos_total": 2
     },
     "ta": {
-      "n": 2,
-      "hit1": 1.0,
-      "hit3": 1.0,
-      "hit5": 1.0,
-      "mrr": 1.0,
-      "oos_refused": 0,
-      "oos_total": 0
+      "n": 10,
+      "hit1": 0.8,
+      "hit3": 0.9,
+      "hit5": 0.9,
+      "mrr": 0.85,
+      "oos_refused": 2,
+      "oos_total": 2
     },
     "te": {
-      "n": 2,
-      "hit1": 1.0,
-      "hit3": 1.0,
-      "hit5": 1.0,
-      "mrr": 1.0,
-      "oos_refused": 0,
-      "oos_total": 0
+      "n": 10,
+      "hit1": 0.7,
+      "hit3": 0.8,
+      "hit5": 0.8,
+      "mrr": 0.75,
+      "oos_refused": 2,
+      "oos_total": 2
     },
     "ur": {
-      "n": 1,
-      "hit1": 1.0,
+      "n": 10,
+      "hit1": 0.8,
       "hit3": 1.0,
       "hit5": 1.0,
-      "mrr": 1.0,
-      "oos_refused": 1,
-      "oos_total": 1
+      "mrr": 0.8833,
+      "oos_refused": 2,
+      "oos_total": 2
     }
   },
-  "date": "2026-12-23"
+  "date": "2026-12-24"
 }
